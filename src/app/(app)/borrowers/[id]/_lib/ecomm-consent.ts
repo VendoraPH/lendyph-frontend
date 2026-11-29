@@ -32,7 +32,7 @@ export function staffConsentOffer(state: MemberEcommConsent): StaffConsentOffer 
   return {
     action: "none",
     message: state.consent
-      ? "The member hasn't agreed to receive notices electronically, and a consent can't be recorded for them now."
+      ? "The member hasn't agreed to receive notices electronically. A consent can be recorded once they use the portal and have accepted its current terms."
       : "The member hasn't agreed to receive notices electronically. No consent text is published yet.",
   };
 }

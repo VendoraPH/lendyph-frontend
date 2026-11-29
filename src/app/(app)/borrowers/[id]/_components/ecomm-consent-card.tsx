@@ -113,7 +113,10 @@ function RecordConsentDialog({
   const save = () => {
     if (!ready) return;
     setBusy(true);
-    const body = give && text ? { consent: true as const, version: text.version } : { consent: false as const };
+    const body =
+      give && text
+        ? { consent: true as const, version: text.version, read_with_member: true as const }
+        : { consent: false as const };
     borrowerService
       .recordEcommConsent(borrowerId, body)
       .then(() => {

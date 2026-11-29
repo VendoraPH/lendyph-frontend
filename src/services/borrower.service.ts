@@ -122,7 +122,11 @@ export const borrowerService = {
   /** The member's consent to electronic notices (borrowers:view). */
   ecommConsent: (id: number) => api.get<MemberEcommConsent>(API_ENDPOINTS.BORROWERS.ECOMM_CONSENT(id)),
 
-  /** Records, at the branch, the member's consent to the text of `version`, or its withdrawal (borrowers:update). */
-  recordEcommConsent: (id: number, body: { consent: true; version: string } | { consent: false }) =>
+  /**
+   * Records, at the branch, the member's consent to the text of `version`
+   * (with the staff member's word that they read it with the member), or its
+   * withdrawal (borrowers:update).
+   */
+  recordEcommConsent: (id: number, body: { consent: true; version: string; read_with_member: true } | { consent: false }) =>
     api.put<MemberEcommConsent>(API_ENDPOINTS.BORROWERS.ECOMM_CONSENT(id), body),
 };
