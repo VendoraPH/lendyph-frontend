@@ -28,7 +28,7 @@ test("on phones the date fields share the width, and from sm keep 160 px", () =>
 });
 
 test("on phones Generate Preview takes its own full-width line", () => {
-  assert.ok(has(REPORT_ACTIONS_LAYOUT.generate, "max-sm:basis-full"));
+  assert.ok(has(REPORT_ACTIONS_LAYOUT.phoneGenerate, "w-full"));
 });
 
 test("widths only: the row sets no field height (field-height.test.ts)", () => {
@@ -44,5 +44,22 @@ test("the report page lays out every date field and the button with these classe
   assert.equal(page.match(/REPORT_ACTIONS_LAYOUT\.field\b/g)?.length, dates);
   assert.equal(page.match(/REPORT_ACTIONS_LAYOUT\.dateInput\b/g)?.length, dates);
   assert.equal(page.match(/REPORT_ACTIONS_LAYOUT\.row\b/g)?.length, 1);
-  assert.equal(page.match(/REPORT_ACTIONS_LAYOUT\.generate\b/g)?.length, 1);
+  assert.equal(page.match(/REPORT_ACTIONS_LAYOUT\.phoneGenerate\b/g)?.length, 1);
+});
+
+test("on phones the filters come first and Generate Preview last, in the page's order too", () => {
+  // Arvin's QA follow-up, 2026-11-29: Branch sat below the button on phones.
+  // The button moves in the markup, not only on screen, so Tab follows the
+  // order the user sees.
+  const page = readFileSync(resolve(process.cwd(), "src/app/(app)/reports/[reportId]/page.tsx"), "utf8");
+  const buttons = [...page.matchAll(/<GenerateButton\b/g)].map((m) => m.index ?? -1);
+  assert.equal(buttons.length, 2, "one place for desktop, one for phones");
+  const [desktop, phone] = buttons;
+  const scope = page.indexOf("{/* Scope row");
+  const branch = page.indexOf("htmlFor={branchFieldId}");
+  assert.ok(desktop < scope, "desktop: the button stays beside the dates");
+  assert.ok(scope < branch && branch < phone, "phones: Branch and the other filters, then the button");
+  assert.match(page.slice(desktop - 40, desktop), /\{!isMobile && \(\s*$/);
+  assert.match(page.slice(phone - 200, phone), /\{isMobile && \(/);
+  assert.ok(page.slice(phone).indexOf("</CardContent>") > 0, "the phone button is the card's last line");
 });
