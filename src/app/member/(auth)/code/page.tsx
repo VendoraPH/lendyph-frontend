@@ -10,6 +10,7 @@ import { PasswordFields } from "@/components/portal/password-fields";
 import { usePasswordRules } from "@/components/portal/portal-config";
 import { TermsConsent } from "@/components/portal/terms-consent";
 import { useSubmitGuard } from "@/hooks/use-submit-guard";
+import { ECOMM_CONSENT_DEFAULT } from "@/lib/portal/ecomm-consent";
 import { fieldErrorsOf, portalErrorMessage } from "@/lib/portal/errors";
 import { passwordReady } from "@/lib/portal/password-rules";
 import { portalService, type CompleteCodeBody } from "@/lib/portal/portal-api";
@@ -40,7 +41,7 @@ export default function CodePage() {
   const [confirmation, setConfirmation] = useState("");
   const [passwordError, setPasswordError] = useState<string | undefined>();
   const [accepted, setAccepted] = useState(false);
-  const [consent, setConsent] = useState(false);
+  const [consent, setConsent] = useState(ECOMM_CONSENT_DEFAULT);
   const [error, setError] = useState<string | null>(null);
   const activation = step?.kind === "activation";
 
