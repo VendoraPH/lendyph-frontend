@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { AuthCard } from "@/components/portal/auth-card";
 import { TermsConsent } from "@/components/portal/terms-consent";
 import { useConfirmedSubmit } from "@/lib/portal/hooks/use-confirmed-submit";
-import { ECOMM_CONSENT_DEFAULT } from "@/lib/portal/ecomm-consent";
+import { termsConsentTick } from "@/lib/portal/ecomm-consent";
+import { usePortalResource } from "@/lib/portal/hooks/use-portal-resource";
 import { portalService } from "@/lib/portal/portal-api";
 import { usePortalSession } from "@/lib/portal/portal-session";
 import { signOutMember } from "@/lib/portal/sign-out";
@@ -24,10 +25,17 @@ export default function TermsPage() {
   const signOut = usePortalSession((s) => s.signOut);
   const { submitting, submit } = useConfirmedSubmit();
   const [accepted, setAccepted] = useState(false);
-  const [consent, setConsent] = useState(ECOMM_CONSENT_DEFAULT);
+  // The member's own choice once known: unticking a consent given before
+  // withdraws it (the server records and audits it).
+  const meFetcher = useCallback(() => portalService.me(), []);
+  const me = usePortalResource(meFetcher, "We couldn't load your account. Please try again.");
+  const [touched, setConsent] = useState<boolean | null>(null);
+  const consent = termsConsentTick(touched, me.data?.account.ecomm_consent);
 
   const accept = (version: string) =>
-    submit(() => portalService.acceptTerms(version, consent), {
+    // Sent only once the choice is known (ticked here, or read from the
+    // account), so a failed read never withdraws a consent by accident.
+    submit(() => portalService.acceptTerms(version, touched ?? me.data?.account.ecomm_consent), {
       expect: CONFIRMS.done,
       success: "Thank you. The updated terms are accepted.",
       failure: "We couldn't save your acceptance. Please try again.",

@@ -70,11 +70,19 @@ export const portalService = {
   completeCode: (body: CompleteCodeBody) => portalApi.postConfirmed<LoginResponse>(E.CODE_COMPLETE, body),
 
   me: () => portalApi.get<MeResponse>(E.ME),
-  acceptTerms: (version: string, ecomm_consent: boolean) =>
-    portalApi.postConfirmed<{ terms_version: string; terms_required: boolean }>(E.TERMS_ACCEPT, { version, ecomm_consent }),
-  /** Gives (true) or withdraws (false) the optional consent to electronic notices. */
-  setEcommConsent: (consent: boolean) =>
-    portalApi.postConfirmed<{ ecomm_consent: boolean }>(E.ECOMM_CONSENT, { consent }),
+  /** `ecomm_consent`: true gives, false withdraws, undefined leaves the consent as it is. */
+  acceptTerms: (version: string, ecomm_consent: boolean | undefined) =>
+    portalApi.postConfirmed<{ terms_version: string; terms_required: boolean }>(
+      E.TERMS_ACCEPT,
+      ecomm_consent === undefined ? { version } : { version, ecomm_consent },
+    ),
+  /**
+   * Gives the optional consent to electronic notices, naming the terms version
+   * whose consent text the member read, or withdraws it (no version).
+   */
+  setEcommConsent: (consent: true, version: string) =>
+    portalApi.postConfirmed<{ ecomm_consent: boolean }>(E.ECOMM_CONSENT, { consent, version }),
+  withdrawEcommConsent: () => portalApi.postConfirmed<{ ecomm_consent: boolean }>(E.ECOMM_CONSENT, { consent: false }),
   changePassword: (current_password: string, password: string, password_confirmation: string) =>
     portalApi.postConfirmed<unknown>(E.PASSWORD_CHANGE, { current_password, password, password_confirmation }),
 

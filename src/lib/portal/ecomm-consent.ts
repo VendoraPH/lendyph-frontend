@@ -11,8 +11,20 @@ export const ECOMM_CONSENT_DEFAULT = false;
 export interface EcommConsentState {
   /** The member has agreed and not withdrawn (`account.ecomm_consent`). */
   consents: boolean;
-  /** A consent text is published (`terms.has_consent`), so one can be given. */
+  /**
+   * The published consent text is on screen to read (loaded from the
+   * terms), so one can be given; withdrawing never needs it.
+   */
   hasConsentText: boolean;
+}
+
+/**
+ * The updated-terms page's consent tick: the member's own current choice
+ * once known, so unticking it there withdraws a consent given before;
+ * unticked until then and for a member who never agreed.
+ */
+export function termsConsentTick(touched: boolean | null, current: boolean | undefined): boolean {
+  return touched ?? current ?? ECOMM_CONSENT_DEFAULT;
 }
 
 export type EcommConsentOffer =

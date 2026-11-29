@@ -24,12 +24,13 @@ export function EcommConsentCard() {
   const terms = usePortalResource(termsFetcher, "We couldn't load the consent text. Please try again.");
   const { submitting, submit } = useConfirmedSubmit();
 
-  const offer = me.data
-    ? ecommConsentOffer({ consents: me.data.account.ecomm_consent, hasConsentText: me.data.terms.has_consent === true })
-    : null;
+  // Giving is offered only once the consent text is on screen to read, and
+  // names the version it came from.
+  const text = me.data?.terms.has_consent === true && terms.data?.consent_body ? terms.data : null;
+  const offer = me.data ? ecommConsentOffer({ consents: me.data.account.ecomm_consent, hasConsentText: text !== null }) : null;
 
-  const change = (consent: boolean, done: string) =>
-    submit(() => portalService.setEcommConsent(consent), {
+  const change = (give: boolean, done: string) =>
+    submit(() => (give && text ? portalService.setEcommConsent(true, text.version) : portalService.withdrawEcommConsent()), {
       expect: CONFIRMS.done,
       success: done,
       failure: "We couldn't save your choice. Please try again.",
@@ -41,14 +42,14 @@ export function EcommConsentCard() {
       <LoadState loading={me.loading} error={me.error} onRetry={me.reload}>
         {offer && (
           <div className="space-y-3 text-sm">
-            {terms.data?.consent_body && (
+            {text && (
               <div
                 className="max-h-40 overflow-y-auto rounded-lg border bg-muted/30 p-3 whitespace-pre-line"
                 tabIndex={0}
                 role="region"
                 aria-label="Consent to electronic communication"
               >
-                {terms.data.consent_body}
+                {text.consent_body}
               </div>
             )}
             <p className="text-muted-foreground">{offer.message}</p>
