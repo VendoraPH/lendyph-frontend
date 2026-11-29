@@ -48,7 +48,7 @@ function LindaSidePanel() {
   const panelRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const modal = open && isMobile;
-  const onTab = useLindaPanelFocus(panelRef, open, modal, minimize);
+  const onTab = useLindaPanelFocus(panelRef, inputRef, open, modal, minimize);
 
   // Leaving the app shell (logout, session end) closes Linda and clears the
   // conversation, so the next sign-in starts with the panel shut, nothing in

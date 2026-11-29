@@ -26,6 +26,17 @@ export function lindaPanelClass(open: boolean): string {
   );
 }
 
+/**
+ * Where focus lands as Linda opens on a phone, where her panel is a
+ * full-screen dialog: the question box, as on desktop, so the user can type at
+ * once (Linda Final QA, 2026-11-29). The dialog itself takes it only while the
+ * box isn't there. Esc still closes Linda and focus still goes back to the
+ * floating button (`useLindaPanelFocus`).
+ */
+export function lindaDialogFocusTarget<T>(composer: T | null | undefined, dialog: T): T {
+  return composer ?? dialog;
+}
+
 export interface LindaRect {
   left: number;
   top: number;
