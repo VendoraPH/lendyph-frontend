@@ -8,9 +8,9 @@ name: Deploy mcc (frontend)
 # ancestry check and public site check, with mcc's app, directory and
 # hostname. mcc has no staging box.
 #
-# Left out on purpose: binhs-coop's staging-only proxy secret delivery and its
-# staging NEXT_PUBLIC_* feature flags. Their production values come with the
-# production promotion. main only moves at promotion, so this first runs
+# Left out on purpose: binhs-coop's staging-only proxy secret delivery. The
+# production module flags are exported in the deploy step (2026-11-29) and
+# reach the site with a promotion. main only moves at promotion, so this runs
 # then; its https check passes once mcc's DNS and TLS are in.
 on:
   push:
@@ -39,11 +39,72 @@ concurrency:
 jobs:
   deploy:
     name: Deploy mcc production
+    # Production secrets live in the `production` environment, whose deployment
+    # branches are main only.
+    environment: production
     runs-on: ubuntu-latest
     steps:
+      # The proxy secret (production; Arvin, 2026-11-29, for receipt share links), delivered exactly as
+      # staging's. Its value is the production environment secret, the same in both repos. It reaches the box over this SSH session's
+      # STDIN, never in a command line: appleboy/ssh-action sends `envs:` as export
+      # lines inside the remote `bash -c` script, and /proc/<pid>/cmdline is readable
+      # by every user on this shared box for the whole deploy. It lands in a 0600
+      # file in the deploy user's home, outside every web root; the deploy step
+      # below exports it before deploy.sh (config:cache / pm2 restart --update-env).
+      # Never fatal: without it the app keeps ignoring X-Forwarded-For, as today.
+      - name: Deliver the proxy secret (production)
+        id: proxy_secret
+        continue-on-error: true
+        env:
+          PROXY_SECRET: ${{ secrets.PROXY_SECRET_MCC_PRODUCTION }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PROXY_SECRET" ]; then
+            echo "::warning title=Proxy secret missing::PROXY_SECRET_MCC_PRODUCTION is not set; the box keeps its last one, if any."
+            exit 1
+          fi
+          # Exactly 64 lowercase hex characters, as `openssl rand -hex 32` makes it.
+          # Anything else is refused, a pasted trailing newline included: the
+          # backend file's line 2 is the allowed-source list, and a stray newline
+          # would push it to line 3, which nothing reads.
+          secret_format='^[0-9a-f]{64}$'
+          if ! [[ $PROXY_SECRET =~ $secret_format ]]; then
+            echo "::warning title=Proxy secret not delivered::PROXY_SECRET_MCC_PRODUCTION is not exactly 64 lowercase hex characters (a trailing newline counts); the box keeps its last one, if any."
+            exit 1
+          fi
+          umask 077
+          key="$RUNNER_TEMP/vps_key"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$VPS_SSH_KEY" > "$key"
+          # Pin the box's host key (VPS_KNOWN_HOSTS, from ssh-keyscan). Each stored
+          # line is re-labelled with VPS_HOST, so it matches whatever name or
+          # address that secret holds. No key, no connection.
+          known="$RUNNER_TEMP/known_hosts"
+          printf '%s\n' "${VPS_KNOWN_HOSTS:-}" | awk -v h="$VPS_HOST" 'NF >= 3 && $1 !~ /^#/ { print h, $2, $3 }' > "$known"
+          if [ ! -s "$known" ]; then
+            echo "::warning title=Host key missing::VPS_KNOWN_HOSTS holds no key; the proxy secret was not delivered."
+            exit 1
+          fi
+          # Only paths in the remote command; the value is read from stdin by cat.
+          remote="set -eu; umask 077; d=\"\$HOME/.lendyph-proxy-secret\"; mkdir -p \"\$d\"; chmod 700 \"\$d\"; f=\"\$d/mcc-frontend-production\"; cat > \"\$f.tmp\"; if [ ! -s \"\$f.tmp\" ]; then rm -f \"\$f.tmp\"; exit 1; fi; chmod 600 \"\$f.tmp\"; mv -f \"\$f.tmp\" \"\$f\"; echo 'proxy secret delivered'"
+          for attempt in 1 2 3; do
+            if printf '%s' "$PROXY_SECRET" | ssh -i "$key" -o BatchMode=yes -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known" -o GlobalKnownHostsFile=/dev/null \
+              -o ConnectTimeout=60 "$VPS_USER@$VPS_HOST" "$remote"; then
+              exit 0
+            fi
+            echo "attempt $attempt to deliver the proxy secret failed"
+            [ "$attempt" -lt 3 ] && sleep 60
+          done
+          exit 1
+
       - name: Deploy to VPS via SSH
         id: deploy
-        uses: appleboy/ssh-action@v1
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         # github.sha and github.ref_name reach the box through the action's
         # envs: input rather than being interpolated into the script text, so
         # the remote shell receives them as real variables and there is no
@@ -70,6 +131,34 @@ jobs:
 
             APP=mcc-frontend
             DEPLOY_BRANCH=main
+            # Production (Arvin, 2026-11-29, "make all things that can be switched on in production,
+            # switch it on"): every module that's ready is on. NEXT_PUBLIC_* is inlined at build time,
+            # and `next build` keeps an exported value over .env. Left off on purpose: CIC (the
+            # lender's provider code and CIC's answers), the Member Portal (the owner's terms text)
+            # and loan origination (applicants' codes need real SMS). The box's .env already holds
+            # NEXT_PUBLIC_ENABLE_CASH_PLEDGE_REFERENCE=true (promotion 1), so only TD's is added here.
+            export NEXT_PUBLIC_ENABLE_LINDA=true
+            export NEXT_PUBLIC_ENABLE_SAVINGS=true
+            export NEXT_PUBLIC_ENABLE_CDA=true
+            export NEXT_PUBLIC_ENABLE_CREDIT_SCORING=true
+            export NEXT_PUBLIC_ENABLE_FEE_FORMULAS=true
+            export NEXT_PUBLIC_ENABLE_PENALTY_CONFIGS=true
+            export NEXT_PUBLIC_ENABLE_EXECUTIVE_DASHBOARD=true
+            export NEXT_PUBLIC_ENABLE_AMLA=true
+            export NEXT_PUBLIC_ENABLE_MULTI_BRANCH=true
+            export NEXT_PUBLIC_ENABLE_RECEIPT_SHARE_LINKS=true
+            export NEXT_PUBLIC_ENABLE_TD_CASH_REFERENCE=true
+            # The proxy secret, delivered by the step before this one (production). Exported so
+            # deploy.sh's children inherit it: never echoed, never on a command line ($(cat) gets
+            # only the path). With it the API sees each visitor's own address (receipt share links).
+            PROXY_SECRET_FILE="$HOME/.lendyph-proxy-secret/mcc-frontend-production"
+            if [ -s "$PROXY_SECRET_FILE" ]; then
+              LENDYPH_PROXY_SECRET="$(cat "$PROXY_SECRET_FILE")"
+              export LENDYPH_PROXY_SECRET
+              echo "proxy secret: loaded"
+            else
+              echo "NOTE: no proxy secret on the box; X-Forwarded-For stays untrusted."
+            fi
             DEPLOY_DIR="/var/www/$APP"
 
             # Hard gate. This was a warning-only tripwire on the stated grounds
@@ -249,7 +338,7 @@ jobs:
       - name: Deploy to VPS via SSH (retry on transient failure)
         if: failure()
         id: deploy_retry
-        uses: appleboy/ssh-action@v1
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         # github.sha and github.ref_name reach the box through the action's
         # envs: input rather than being interpolated into the script text, so
         # the remote shell receives them as real variables and there is no
@@ -276,6 +365,34 @@ jobs:
 
             APP=mcc-frontend
             DEPLOY_BRANCH=main
+            # Production (Arvin, 2026-11-29, "make all things that can be switched on in production,
+            # switch it on"): every module that's ready is on. NEXT_PUBLIC_* is inlined at build time,
+            # and `next build` keeps an exported value over .env. Left off on purpose: CIC (the
+            # lender's provider code and CIC's answers), the Member Portal (the owner's terms text)
+            # and loan origination (applicants' codes need real SMS). The box's .env already holds
+            # NEXT_PUBLIC_ENABLE_CASH_PLEDGE_REFERENCE=true (promotion 1), so only TD's is added here.
+            export NEXT_PUBLIC_ENABLE_LINDA=true
+            export NEXT_PUBLIC_ENABLE_SAVINGS=true
+            export NEXT_PUBLIC_ENABLE_CDA=true
+            export NEXT_PUBLIC_ENABLE_CREDIT_SCORING=true
+            export NEXT_PUBLIC_ENABLE_FEE_FORMULAS=true
+            export NEXT_PUBLIC_ENABLE_PENALTY_CONFIGS=true
+            export NEXT_PUBLIC_ENABLE_EXECUTIVE_DASHBOARD=true
+            export NEXT_PUBLIC_ENABLE_AMLA=true
+            export NEXT_PUBLIC_ENABLE_MULTI_BRANCH=true
+            export NEXT_PUBLIC_ENABLE_RECEIPT_SHARE_LINKS=true
+            export NEXT_PUBLIC_ENABLE_TD_CASH_REFERENCE=true
+            # The proxy secret, delivered by the step before this one (production). Exported so
+            # deploy.sh's children inherit it: never echoed, never on a command line ($(cat) gets
+            # only the path). With it the API sees each visitor's own address (receipt share links).
+            PROXY_SECRET_FILE="$HOME/.lendyph-proxy-secret/mcc-frontend-production"
+            if [ -s "$PROXY_SECRET_FILE" ]; then
+              LENDYPH_PROXY_SECRET="$(cat "$PROXY_SECRET_FILE")"
+              export LENDYPH_PROXY_SECRET
+              echo "proxy secret: loaded"
+            else
+              echo "NOTE: no proxy secret on the box; X-Forwarded-For stays untrusted."
+            fi
             DEPLOY_DIR="/var/www/$APP"
 
             # Hard gate. This was a warning-only tripwire on the stated grounds
@@ -496,3 +613,6 @@ jobs:
           if [ -s "$RUNNER_TEMP/site.html" ]; then head -c 2000 "$RUNNER_TEMP/site.html"; else echo "(no body captured)"; fi
           echo
           exit 1
+      - name: Warn if the production proxy secret was not delivered
+        if: ${{ !cancelled() && steps.proxy_secret.outcome == 'failure' }}
+        run: echo "::warning title=Proxy secret not delivered::The deploy ran with the box's previous proxy secret, or none (X-Forwarded-For stays untrusted, so receipt share links stay off)."
