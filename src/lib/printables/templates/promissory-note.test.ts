@@ -155,7 +155,7 @@ test("promissory note: the penalty clause states the loan's own rate and grace",
 
   assert.match(
     text,
-    /<strong>1\. DEFAULT \/ PENALTY\.<\/strong> If any installment is not paid in full within 3 days after its due date, a penalty of 3% of the unpaid principal of that installment shall be charged when the grace period ends, and again on each monthly anniversary of its due date while it remains unpaid\./
+    /<strong>1\. DEFAULT \/ PENALTY\.<\/strong> If any installment is not paid in full within 3 days after its due date, a penalty of 3% of the unpaid principal of that installment shall be charged when the grace period ends\. A further penalty at the same rate shall be charged two months after the due date, and on each monthly anniversary of the due date after that, while the installment remains unpaid\. No further penalty is charged once the loan is declared in default; penalty already charged remains due\./
   );
   assert.match(text, /without prejudice to the right of the holder to exercise any or all remedies/);
   assert.doesNotMatch(text, /amount in arrears/);
@@ -180,7 +180,7 @@ test("promissory note: a configuration's day ranges are listed in the clause", (
 
   assert.match(
     text,
-    /each charge at the rate for the number of days the installment is late: 1–30 days late: 3%; 31–60 days late: 4%; 61 days or more: 5%\./
+    /Each charge is at the rate for the number of days the installment is late: 1–30 days late: 3%; 31–60 days late: 4%; 61 days or more: 5%\. No further penalty is charged once the loan is declared in default/
   );
   // The configuration's own name is staff's label, not a term of the note.
   assert.doesNotMatch(text, /Standard Loan Penalty/);

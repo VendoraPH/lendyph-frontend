@@ -19,7 +19,8 @@ export type LindaChat = (request: LindaChatRequest, signal?: AbortSignal) => Pro
  *
  * Deliberately not persisted. Linda keeps no history: the conversation lives
  * in memory only, so a reload clears it, and so does closing Linda, "New
- * chat" and signing out. Leaving a page doesn't.
+ * chat" and signing out. Minimizing her, following a link in an answer and
+ * leaving a page don't.
  */
 interface LindaState {
   /** The side panel (a full-screen dialog on phones). */
@@ -51,10 +52,12 @@ interface LindaState {
   /** The large dialog back to the panel, same conversation. */
   collapse: () => void;
   /**
-   * Puts the panel and dialog away without closing Linda: moving to /linda,
-   * or following a link in a reply. The conversation stays.
+   * Puts the panel and dialog away, back to the floating button, without
+   * closing Linda: the Minimize button, following a link in an answer (so the
+   * page it opens isn't covered), or moving to /linda. The conversation, the
+   * question being typed and a question in flight all stay, in memory only.
    */
-  hide: () => void;
+  minimize: () => void;
   /** Clears the conversation, leaving Linda where she is. */
   newChat: () => void;
   /** Closes Linda and clears everything: sign-out, or leaving the app shell. */
@@ -148,7 +151,7 @@ export const useLindaStore = create<LindaState>()((set, get) => {
     },
     expand: () => show(false, true),
     collapse: () => show(true, false),
-    hide: () => show(false, false),
+    minimize: () => show(false, false),
     newChat: () => {
       abortInFlight();
       set(EMPTY_CONVERSATION);

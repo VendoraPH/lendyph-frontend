@@ -7,7 +7,7 @@ import type { LindaListBlock, LindaReply, LindaStatsBlock } from "@/types/linda"
 
 interface LindaReplyViewProps {
   reply: LindaReply;
-  /** Called when a link is followed, so the full-screen mobile panel can close. */
+  /** Called when a link is followed: it minimizes Linda, keeping the conversation. */
   onNavigate: () => void;
 }
 

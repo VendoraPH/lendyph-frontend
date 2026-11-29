@@ -14,7 +14,7 @@ export const FORMULA_EXPRESSION_HELP =
 
 /** The grammar in one line, under the variable buttons. */
 export const FORMULA_GRAMMAR_HELP =
-  "Use numbers, the variables, + − × ÷ (or * and /) and brackets. A % after a number divides it by 100: 2.5% means 0.025.";
+  "Use numbers, the variables, + − × ÷ (or * and /, and x on its own for times) and brackets. A % after a number divides it by 100: 2.5% means 0.025.";
 
 /** The longest formula the server stores. */
 export const FEE_FORMULA_MAX_LENGTH = 255;

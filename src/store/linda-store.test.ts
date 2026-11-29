@@ -137,11 +137,63 @@ test("the panel, the expanded dialog and the /linda page share one conversation"
   assert.equal(linda().messages, before, "collapsing back to the panel keeps it");
   assert.equal(linda().draft, "And last month?", "the question being typed carries over too");
 
-  // Moving to /linda (or following a link in a reply) hides the panel without closing Linda.
-  linda().hide();
+  // Moving to /linda (or following a link in a reply) minimizes Linda without closing her.
+  linda().minimize();
   assert.equal(linda().open, false);
   assert.equal(linda().expanded, false);
   assert.equal(linda().messages, before, "leaving a page keeps the conversation");
+});
+
+test("Minimize puts the panel back to the floating button and keeps the conversation", async () => {
+  linda().openPanel();
+  await linda().send("How many active loans do we have?", answered("12 active loans."));
+  linda().setDraft("And last month?");
+  const before = linda().messages;
+  linda().minimize();
+  assert.equal(linda().open, false);
+  assert.equal(linda().expanded, false);
+  assert.equal(linda().messages, before, "the conversation is kept");
+  assert.equal(linda().draft, "And last month?", "so is the question being typed");
+  linda().openPanel();
+  assert.equal(linda().open, true);
+  assert.equal(linda().messages, before, "reopening shows it again");
+});
+
+test("Minimize from the expanded dialog keeps the conversation too", async () => {
+  linda().openPanel();
+  await linda().send("How much have we disbursed this month?", answered("₱0.00"));
+  const before = linda().messages;
+  linda().expand();
+  linda().minimize();
+  assert.equal(linda().expanded, false);
+  assert.equal(linda().open, false);
+  assert.equal(linda().messages, before);
+});
+
+test("following a report link minimizes Linda and keeps the conversation", async () => {
+  // The answer's links call the store's minimize (linda-conversation.tsx), so
+  // the report it opens isn't covered and the chat is there on reopen.
+  linda().openPanel();
+  await linda().send("How much interest income did we earn last month?", answered("₱465.84"));
+  const before = linda().messages;
+  linda().minimize();
+  assert.equal(linda().open, false);
+  assert.equal(linda().messages, before);
+  linda().openPanel();
+  linda().close();
+  assert.deepEqual(linda().messages, [], "Close still clears it after a reopen");
+});
+
+test("a question in flight when Linda is minimized still lands in the kept conversation", async () => {
+  linda().openPanel();
+  let release: (r: LindaReply) => void = () => {};
+  const slow = () => new Promise<LindaReply>((r) => (release = r));
+  const sent = linda().send("How many active loans do we have?", slow);
+  linda().minimize();
+  release(reply("12 active loans."));
+  assert.equal(await sent, true);
+  assert.equal(linda().messages.length, 2);
+  assert.equal(linda().pending, false);
 });
 
 test("closing the panel clears the conversation and the question being typed", async () => {
@@ -176,6 +228,7 @@ test("signing out clears the conversation and closes Linda", async () => {
   auth.useAuthStore.setState({ user: { id: 7 } as never, isAuthenticated: true });
   linda().openPanel();
   await linda().send("How many active loans do we have?", answered("12"));
+  linda().minimize();
   auth.useAuthStore.getState().clearAuth();
   assert.deepEqual(linda().messages, []);
   assert.equal(linda().open, false);

@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { lindaFabVisible } from "@/lib/linda";
+import { lindaFabLabel, lindaFabVisible } from "@/lib/linda";
 import { useLindaStore } from "@/store";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { LindaGate, useLindaAvailable } from "./linda-gate";
@@ -12,7 +12,8 @@ import { LINDA_FAB_ID } from "./use-linda-panel-focus";
 /**
  * The floating "Ask Linda" button, bottom right on every page but /linda. It
  * opens the panel, and hides while the panel or the expanded chat is open;
- * focus comes back to it when Linda closes. Nothing at all where Linda is off
+ * focus comes back to it when Linda closes or is minimized. After Minimize its
+ * name says the conversation is still there. Nothing at all where Linda is off
  * or the user lacks `linda:use`.
  */
 export function LindaFab() {
@@ -28,6 +29,7 @@ function LindaFabButton() {
   const open = useLindaStore((s) => s.open);
   const expanded = useLindaStore((s) => s.expanded);
   const openPanel = useLindaStore((s) => s.openPanel);
+  const label = lindaFabLabel(useLindaStore((s) => s.messages.length > 0));
   const visible = lindaFabVisible({ available: useLindaAvailable(), pathname, open, expanded });
 
   // While the button shows, the shell carries `data-linda-fab`, so pinned
@@ -51,7 +53,7 @@ function LindaFabButton() {
             // Above the page, below dialogs (z-50). 48 px, 56 px on touch screens and phones.
             <button
               type="button"
-              aria-label="Ask Linda"
+              aria-label={label}
               aria-controls="linda-panel"
               aria-expanded={false}
               onClick={openPanel}
@@ -70,7 +72,7 @@ function LindaFabButton() {
             className="size-full select-none rounded-full object-cover"
           />
         </TooltipTrigger>
-        <TooltipContent side="top" align="end">Ask Linda</TooltipContent>
+        <TooltipContent side="top" align="end">{label}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );

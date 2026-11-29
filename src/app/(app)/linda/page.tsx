@@ -24,7 +24,7 @@ function LindaScreen() {
   // The page shows the conversation itself, so the panel and the expanded
   // chat step aside. Nothing is cleared: what was asked there carries on here.
   useEffect(() => {
-    useLindaStore.getState().hide();
+    useLindaStore.getState().minimize();
   }, []);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -45,7 +45,7 @@ function LindaScreen() {
 
       <Card className={cn(FIT_CLASSES.section, "flex-1")}>
         <CardContent className={cn(FIT_CLASSES.section, "flex-1")}>
-          <LindaConversation layout="page" onNavigate={() => {}} autoFocus={false} inputRef={inputRef} />
+          <LindaConversation layout="page" autoFocus={false} inputRef={inputRef} />
         </CardContent>
       </Card>
     </PageFill>
