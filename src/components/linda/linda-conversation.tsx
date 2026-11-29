@@ -38,8 +38,12 @@ function Suggestions({ onPick, withBust }: { onPick: (q: string) => void; withBu
   );
 }
 
-function Messages({ onNavigate }: { onNavigate: () => void }) {
+function Messages() {
   const messages = useLindaStore((s) => s.messages);
+  // A followed link minimizes Linda, so the page it opens isn't covered; the
+  // conversation is kept for the floating button. On /linda nothing is open,
+  // so this changes nothing there.
+  const onNavigate = useLindaStore((s) => s.minimize);
   const pending = useLindaStore((s) => s.pending);
   return (
     <div className="space-y-4">
@@ -78,8 +82,6 @@ function Messages({ onNavigate }: { onNavigate: () => void }) {
 }
 
 interface LindaConversationProps {
-  /** Called when a link in a reply is followed. */
-  onNavigate: () => void;
   /** Focus the question box on mount (not on phones, where it opens the keyboard). */
   autoFocus: boolean;
   /**
@@ -98,7 +100,7 @@ interface LindaConversationProps {
  * expanded dialog and /linda show one conversation, and it outlives each of
  * them until Linda is closed.
  */
-export function LindaConversation({ onNavigate, autoFocus, layout, inputRef: outerRef }: LindaConversationProps) {
+export function LindaConversation({ autoFocus, layout, inputRef: outerRef }: LindaConversationProps) {
   const count = useLindaStore((s) => s.messages.length);
   const pending = useLindaStore((s) => s.pending);
   const draft = useLindaStore((s) => s.draft);
@@ -126,7 +128,7 @@ export function LindaConversation({ onNavigate, autoFocus, layout, inputRef: out
   const body = count === 0 ? (
     <Suggestions onPick={pick} withBust={layout === "page"} />
   ) : (
-    <Messages onNavigate={onNavigate} />
+    <Messages />
   );
 
   return (

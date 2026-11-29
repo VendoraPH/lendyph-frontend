@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { isLindaPage, lindaAvailable, lindaFabVisible } from "@/lib/linda";
+import { LINDA_HEADER_BUTTONS, isLindaPage, lindaAvailable, lindaFabLabel, lindaFabVisible } from "@/lib/linda";
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
 const holds = (...held: string[]) => (p: string) => held.includes(p);
@@ -55,7 +55,8 @@ test("the floating button is mounted in the app shell beside the panel, inside t
   // FE-S's clearance hook: pinned controls keep clear of the button while it shows.
   assert.match(fab, /data-linda-fab/);
   assert.match(fab, /\[data-app-shell\]/);
-  assert.match(fab, /aria-label="Ask Linda"/);
+  assert.match(fab, /aria-label=\{label\}/);
+  assert.match(fab, /lindaFabLabel\(/);
   assert.match(fab, /\/linda\/linda-face-128\.webp/);
 });
 
@@ -63,7 +64,49 @@ test("the button's tooltip shows above it, right-aligned, clear of a list's pagi
   // Beside the button (side="left") it sat level with the pagination bar and
   // covered its next-page button after Esc returned focus to Linda's button.
   const fab = read("src/components/linda/linda-fab.tsx");
-  assert.match(fab, /<TooltipContent side="top" align="end">Ask Linda<\/TooltipContent>/);
+  assert.match(fab, /<TooltipContent side="top" align="end">\{label\}<\/TooltipContent>/);
+});
+
+test("the floating button reads \"Ask Linda\", and says a minimized conversation is kept", () => {
+  assert.equal(lindaFabLabel(false), "Ask Linda");
+  assert.match(lindaFabLabel(true), /conversation is kept/);
+});
+
+test("the panel and the dialog each have Minimize, apart from Close, both named for screen readers", () => {
+  assert.match(LINDA_HEADER_BUTTONS.minimize.label, /^Minimize Linda/);
+  assert.match(LINDA_HEADER_BUTTONS.minimize.label, /keep this conversation/);
+  assert.match(LINDA_HEADER_BUTTONS.close.label, /^Close Linda/);
+  assert.match(LINDA_HEADER_BUTTONS.close.label, /clear this conversation/);
+  for (const file of ["src/components/linda/linda-panel.tsx", "src/components/linda/linda-modal.tsx"]) {
+    const src = read(file);
+    assert.match(src, /onClick=\{minimize\}\s+aria-label=\{LINDA_HEADER_BUTTONS\.minimize\.label\}/, file);
+    assert.match(src, /onClick=\{close\}\s+aria-label=\{LINDA_HEADER_BUTTONS\.close\.label\}/, file);
+  }
+});
+
+test("a link followed from an answer minimizes Linda, in the panel, the dialog and on phones alike", () => {
+  // One wiring for every place the conversation shows, so no layout can leave
+  // the pop-up over the report the link opened (Linda Final QA, 2026-11-29).
+  const conversation = read("src/components/linda/linda-conversation.tsx");
+  assert.match(conversation, /const onNavigate = useLindaStore\(\(s\) => s\.minimize\)/);
+  assert.match(conversation, /<LindaReplyView reply=\{m\.reply\} onNavigate=\{onNavigate\} \/>/);
+  for (const file of [
+    "src/components/linda/linda-panel.tsx",
+    "src/components/linda/linda-modal.tsx",
+    "src/app/(app)/linda/page.tsx",
+  ]) {
+    assert.doesNotMatch(read(file), /onNavigate=/, `${file} can't override it`);
+  }
+  const reply = read("src/components/linda/linda-reply.tsx");
+  assert.equal(reply.match(/onClick=\{onNavigate\}/g)?.length, 2, "both kinds of link in an answer");
+});
+
+test("a control under the desktop pop-up that takes focus minimizes Linda, and focus stays on it", () => {
+  const focus = read("src/components/linda/use-linda-panel-focus.ts");
+  assert.match(focus, /addEventListener\("focusin"/);
+  assert.match(focus, /hiddenUnderPanel\(target, panel\)\) minimize\(\)/);
+  assert.match(focus, /if \(!open \|\| modal \|\| !panel\) return;/);
+  assert.match(read("src/components/linda/linda-panel.tsx"), /useLindaPanelFocus\(panelRef, open, modal, minimize\)/);
 });
 
 test("focus returns to the floating button when Linda closes", () => {

@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 import { isTabbable, nextTabIndex } from "@/lib/focus-wrap";
+import { lindaFocusSamplePoints } from "@/lib/linda-panel";
 
-/** The floating "Ask Linda" button; focus returns to it when Linda closes. */
+/** The floating "Ask Linda" button; focus returns to it when Linda closes or is minimized. */
 export const LINDA_FAB_ID = "linda-fab";
 
 /** Everything that might take focus; `isTabbable` then drops what can't. */
@@ -37,13 +38,32 @@ function wrapTab(e: KeyboardEvent<HTMLElement>, container: HTMLElement) {
   if (next >= 0) items[next].focus();
 }
 
+/** Whether `el`, outside the panel, sits at least partly under it on screen. */
+function hiddenUnderPanel(el: HTMLElement, panel: HTMLElement): boolean {
+  const points = lindaFocusSamplePoints(el.getBoundingClientRect(), {
+    width: window.innerWidth,
+    height: window.innerHeight,
+  });
+  return points.some(({ x, y }) => {
+    const top = document.elementFromPoint(x, y);
+    return top !== null && panel.contains(top);
+  });
+}
+
 /**
  * Focus for Linda's panel.
  *
  * - `modal` (phones, where the panel covers the screen): focus moves into the
  *   panel, Tab stays inside it, and everything beside it in the app shell is
  *   inert, so nothing hidden behind it can be reached.
- * - Closing hands focus back to the floating button when it was in the panel.
+ * - Desktop (not `modal`): the pop-up covers the page's right edge while the
+ *   page stays usable. When Tab (or anything else) moves focus to a page
+ *   control at least partly under the pop-up, Linda is minimized, keeping the
+ *   conversation, so focus never lands out of sight. Focus stays on that
+ *   control. A popover opened over the pop-up (the header's menus) is on top,
+ *   so it's never "under" Linda.
+ * - Closing or minimizing hands focus back to the floating button when it was
+ *   in the panel.
  *   Otherwise it would drop to the page as the panel turns inert. The button
  *   shows again in the same render that closes the panel, so it is there by
  *   the time this runs. Expanding to the dialog moves focus into the dialog
@@ -55,7 +75,28 @@ export function useLindaPanelFocus(
   panelRef: RefObject<HTMLElement | null>,
   open: boolean,
   modal: boolean,
+  minimize: () => void,
 ) {
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!open || modal || !panel) return;
+    let frame = 0;
+    const onFocusIn = (e: FocusEvent) => {
+      const target = e.target;
+      if (!(target instanceof HTMLElement) || panel.contains(target)) return;
+      // After the browser has scrolled the control into view.
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (document.activeElement === target && hiddenUnderPanel(target, panel)) minimize();
+      });
+    };
+    document.addEventListener("focusin", onFocusIn);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("focusin", onFocusIn);
+    };
+  }, [open, modal, panelRef, minimize]);
+
   useEffect(() => {
     const panel = panelRef.current;
     if (!modal || !panel) return;

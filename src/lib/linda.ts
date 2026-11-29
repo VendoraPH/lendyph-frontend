@@ -55,6 +55,24 @@ export const LINDA_MESSAGES = {
 } as const;
 
 /**
+ * The panel's and dialog's Minimize and Close buttons, as screen readers and
+ * the hover title name them. Minimize keeps the conversation (in memory only);
+ * Close clears it (Linda Final QA, 2026-11-29).
+ */
+export const LINDA_HEADER_BUTTONS = {
+  minimize: { label: "Minimize Linda and keep this conversation", title: "Minimize (keeps this chat)" },
+  close: { label: "Close Linda and clear this conversation", title: "Close and clear this chat" },
+} as const;
+
+/**
+ * The floating button's name: "Ask Linda", or, while a minimized conversation
+ * is waiting, that it reopens it.
+ */
+export function lindaFabLabel(hasConversation: boolean): string {
+  return hasConversation ? "Reopen Linda, your conversation is kept" : "Ask Linda";
+}
+
+/**
  * Whether Linda shows for this user: the build flag
  * (NEXT_PUBLIC_ENABLE_LINDA) and `linda:use`, as the server checks. Revoking
  * the permission in the role editor hides every entry at once.
