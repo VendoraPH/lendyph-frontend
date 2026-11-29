@@ -60,6 +60,23 @@ jobs:
         APP=lendyph-com-frontend
         DEPLOY_DIR=/var/www/lendyph-com-frontend
         DEPLOY_BRANCH=main
+        # Production (Arvin, 2026-11-29, "make all things that can be switched on in production,
+        # switch it on"): every module that's ready is on. NEXT_PUBLIC_* is inlined at build time,
+        # and `next build` keeps an exported value over .env. Left off on purpose: CIC (the
+        # lender's provider code and CIC's answers), the Member Portal (the owner's terms text)
+        # and loan origination (applicants' codes need real SMS). The box's .env already holds
+        # NEXT_PUBLIC_ENABLE_CASH_PLEDGE_REFERENCE=true (promotion 1), so only TD's is added here.
+        export NEXT_PUBLIC_ENABLE_LINDA=true
+        export NEXT_PUBLIC_ENABLE_SAVINGS=true
+        export NEXT_PUBLIC_ENABLE_CDA=true
+        export NEXT_PUBLIC_ENABLE_CREDIT_SCORING=true
+        export NEXT_PUBLIC_ENABLE_FEE_FORMULAS=true
+        export NEXT_PUBLIC_ENABLE_PENALTY_CONFIGS=true
+        export NEXT_PUBLIC_ENABLE_EXECUTIVE_DASHBOARD=true
+        export NEXT_PUBLIC_ENABLE_AMLA=true
+        export NEXT_PUBLIC_ENABLE_MULTI_BRANCH=true
+        export NEXT_PUBLIC_ENABLE_RECEIPT_SHARE_LINKS=true
+        export NEXT_PUBLIC_ENABLE_TD_CASH_REFERENCE=true
 
         # Assert the pm2 app exists BEFORE the deploy touches the build output.
         # A stale app name here once left the site 500ing on every chunk: the

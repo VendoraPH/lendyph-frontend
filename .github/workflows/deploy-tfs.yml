@@ -8,9 +8,9 @@ name: Deploy tfs (frontend)
 # ancestry check and public site check, with tfs's app, directory and
 # hostname. tfs has no staging box.
 #
-# Left out on purpose: binhs-coop's staging-only proxy secret delivery and its
-# staging NEXT_PUBLIC_* feature flags. Their production values come with the
-# production promotion. main only moves at promotion, so this first runs
+# Left out on purpose: binhs-coop's staging-only proxy secret delivery. The
+# production module flags are exported in the deploy step (2026-11-29) and
+# reach the site with a promotion. main only moves at promotion, so this runs
 # then; its https check passes once tfs's DNS and TLS are in.
 on:
   push:
@@ -70,6 +70,23 @@ jobs:
 
             APP=tfs-frontend
             DEPLOY_BRANCH=main
+            # Production (Arvin, 2026-11-29, "make all things that can be switched on in production,
+            # switch it on"): every module that's ready is on. NEXT_PUBLIC_* is inlined at build time,
+            # and `next build` keeps an exported value over .env. Left off on purpose: CIC (the
+            # lender's provider code and CIC's answers), the Member Portal (the owner's terms text)
+            # and loan origination (applicants' codes need real SMS). The box's .env already holds
+            # NEXT_PUBLIC_ENABLE_CASH_PLEDGE_REFERENCE=true (promotion 1), so only TD's is added here.
+            export NEXT_PUBLIC_ENABLE_LINDA=true
+            export NEXT_PUBLIC_ENABLE_SAVINGS=true
+            export NEXT_PUBLIC_ENABLE_CDA=true
+            export NEXT_PUBLIC_ENABLE_CREDIT_SCORING=true
+            export NEXT_PUBLIC_ENABLE_FEE_FORMULAS=true
+            export NEXT_PUBLIC_ENABLE_PENALTY_CONFIGS=true
+            export NEXT_PUBLIC_ENABLE_EXECUTIVE_DASHBOARD=true
+            export NEXT_PUBLIC_ENABLE_AMLA=true
+            export NEXT_PUBLIC_ENABLE_MULTI_BRANCH=true
+            export NEXT_PUBLIC_ENABLE_RECEIPT_SHARE_LINKS=true
+            export NEXT_PUBLIC_ENABLE_TD_CASH_REFERENCE=true
             DEPLOY_DIR="/var/www/$APP"
 
             # Hard gate. This was a warning-only tripwire on the stated grounds
@@ -276,6 +293,23 @@ jobs:
 
             APP=tfs-frontend
             DEPLOY_BRANCH=main
+            # Production (Arvin, 2026-11-29, "make all things that can be switched on in production,
+            # switch it on"): every module that's ready is on. NEXT_PUBLIC_* is inlined at build time,
+            # and `next build` keeps an exported value over .env. Left off on purpose: CIC (the
+            # lender's provider code and CIC's answers), the Member Portal (the owner's terms text)
+            # and loan origination (applicants' codes need real SMS). The box's .env already holds
+            # NEXT_PUBLIC_ENABLE_CASH_PLEDGE_REFERENCE=true (promotion 1), so only TD's is added here.
+            export NEXT_PUBLIC_ENABLE_LINDA=true
+            export NEXT_PUBLIC_ENABLE_SAVINGS=true
+            export NEXT_PUBLIC_ENABLE_CDA=true
+            export NEXT_PUBLIC_ENABLE_CREDIT_SCORING=true
+            export NEXT_PUBLIC_ENABLE_FEE_FORMULAS=true
+            export NEXT_PUBLIC_ENABLE_PENALTY_CONFIGS=true
+            export NEXT_PUBLIC_ENABLE_EXECUTIVE_DASHBOARD=true
+            export NEXT_PUBLIC_ENABLE_AMLA=true
+            export NEXT_PUBLIC_ENABLE_MULTI_BRANCH=true
+            export NEXT_PUBLIC_ENABLE_RECEIPT_SHARE_LINKS=true
+            export NEXT_PUBLIC_ENABLE_TD_CASH_REFERENCE=true
             DEPLOY_DIR="/var/www/$APP"
 
             # Hard gate. This was a warning-only tripwire on the stated grounds
