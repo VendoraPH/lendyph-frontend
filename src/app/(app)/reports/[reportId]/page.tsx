@@ -2,6 +2,7 @@
 
 import { useMenuVisibility } from "@/hooks/use-menu-visibility";
 import { Suspense, useEffect, useId, useState } from "react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { LOADING_BRANCHES } from "@/lib/branch-filter";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -201,6 +202,7 @@ function ReportDetailContent({
   const accountId = report?.accountParam ? accountParam : null;
   const [presetMember, setPresetMember] = useState<MemberOption | null>(null);
   const [doc, setDoc] = useState<ReportDocument | null>(null);
+  const isMobile = useIsMobile();
   const [generating, setGenerating] = useState(false);
   const [exportingFormat, setExportingFormat] = useState<ExportFormat | null>(null);
 
@@ -314,6 +316,8 @@ function ReportDetailContent({
 
   // A cutoff date is a whole real day, never after today (the API's 422).
   const cutoffIssue = report.cutoffDate ? cutoffProblem(cutoff, todayISO()) : null;
+  const generateDisabled =
+    generating || missingSubject || spanTooWide || branchPending || cutoffIssue !== null;
 
   // What the preview and the CSV are scoped to, so the two always agree.
   const scope = {
@@ -542,87 +546,73 @@ function ReportDetailContent({
               </div>
             )}
 
-            <div className={REPORT_ACTIONS_LAYOUT.row}>
-              {report.cutoffDate && (
-                <div className={REPORT_ACTIONS_LAYOUT.field}>
-                  <Label htmlFor="cutoff-date" className="text-xs">
-                    Cutoff Date
-                  </Label>
-                  <Input
-                    id="cutoff-date"
-                    type="date"
-                    value={cutoff}
-                    max={todayISO()}
-                    onChange={(e) => {
-                      setCutoff(e.target.value);
-                      setDoc(null);
-                    }}
-                    className={REPORT_ACTIONS_LAYOUT.dateInput}
+            {/* Phones: a report with no dates has nothing left in this row. */}
+            {(!isMobile || !report.noDateRange) && (
+              <div className={REPORT_ACTIONS_LAYOUT.row}>
+                {report.cutoffDate && (
+                  <div className={REPORT_ACTIONS_LAYOUT.field}>
+                    <Label htmlFor="cutoff-date" className="text-xs">
+                      Cutoff Date
+                    </Label>
+                    <Input
+                      id="cutoff-date"
+                      type="date"
+                      value={cutoff}
+                      max={todayISO()}
+                      onChange={(e) => {
+                        setCutoff(e.target.value);
+                        setDoc(null);
+                      }}
+                      className={REPORT_ACTIONS_LAYOUT.dateInput}
+                    />
+                  </div>
+                )}
+                {!report.noDateRange && !report.cutoffDate && (
+                  <>
+                    <div className={REPORT_ACTIONS_LAYOUT.field}>
+                      <Label htmlFor="from-date" className="text-xs">
+                        From
+                      </Label>
+                      <Input
+                        id="from-date"
+                        type="date"
+                        value={activeRange.from}
+                        onChange={(e) => {
+                          setPreset("custom");
+                          setRange({ ...activeRange, from: e.target.value });
+                          setDoc(null);
+                        }}
+                        className={REPORT_ACTIONS_LAYOUT.dateInput}
+                      />
+                    </div>
+                    <div className={REPORT_ACTIONS_LAYOUT.field}>
+                      <Label htmlFor="to-date" className="text-xs">
+                        To
+                      </Label>
+                      <Input
+                        id="to-date"
+                        type="date"
+                        value={activeRange.to}
+                        onChange={(e) => {
+                          setPreset("custom");
+                          setRange({ ...activeRange, to: e.target.value });
+                          setDoc(null);
+                        }}
+                        className={REPORT_ACTIONS_LAYOUT.dateInput}
+                      />
+                    </div>
+                  </>
+                )}
+                {!isMobile && (
+                  <GenerateButton
+                    onClick={handleGenerate}
+                    disabled={generateDisabled}
+                    generating={generating}
+                    regenerate={doc !== null}
                   />
-                </div>
-              )}
-              {!report.noDateRange && !report.cutoffDate && (
-                <>
-                  <div className={REPORT_ACTIONS_LAYOUT.field}>
-                    <Label htmlFor="from-date" className="text-xs">
-                      From
-                    </Label>
-                    <Input
-                      id="from-date"
-                      type="date"
-                      value={activeRange.from}
-                      onChange={(e) => {
-                        setPreset("custom");
-                        setRange({ ...activeRange, from: e.target.value });
-                        setDoc(null);
-                      }}
-                      className={REPORT_ACTIONS_LAYOUT.dateInput}
-                    />
-                  </div>
-                  <div className={REPORT_ACTIONS_LAYOUT.field}>
-                    <Label htmlFor="to-date" className="text-xs">
-                      To
-                    </Label>
-                    <Input
-                      id="to-date"
-                      type="date"
-                      value={activeRange.to}
-                      onChange={(e) => {
-                        setPreset("custom");
-                        setRange({ ...activeRange, to: e.target.value });
-                        setDoc(null);
-                      }}
-                      className={REPORT_ACTIONS_LAYOUT.dateInput}
-                    />
-                  </div>
-                </>
-              )}
-              <Button
-                onClick={handleGenerate}
-                disabled={generating || missingSubject || spanTooWide || branchPending || cutoffIssue !== null}
-                className={cn(
-                  "bg-brand-orange text-brand-orange-foreground hover:bg-brand-orange-dark",
-                  REPORT_ACTIONS_LAYOUT.generate,
                 )}
-              >
-                {generating ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Generating…
-                  </>
-                ) : doc ? (
-                  <>
-                    <RefreshCw className="mr-2 h-4 w-4" />
-                    Regenerate
-                  </>
-                ) : (
-                  <>
-                    <Play className="mr-2 h-4 w-4" />
-                    Generate Preview
-                  </>
-                )}
-              </Button>
-            </div>
+              </div>
+            )}
           </div>
 
           {/* Scope row — only the reports whose endpoints accept these
@@ -727,6 +717,19 @@ function ReportDetailContent({
                   years. Narrow the date range to generate this report.
                 </p>
               )}
+            </div>
+          )}
+
+          {/* Phones: the filters first, then the action, on its own line. */}
+          {isMobile && (
+            <div className={REPORT_ACTIONS_LAYOUT.phoneGenerateLine}>
+              <GenerateButton
+                onClick={handleGenerate}
+                disabled={generateDisabled}
+                generating={generating}
+                regenerate={doc !== null}
+                className={REPORT_ACTIONS_LAYOUT.phoneGenerate}
+              />
             </div>
           )}
         </CardContent>
@@ -872,6 +875,42 @@ function ExportMenu({ doc, noCsv = false, exportingFormat, onExport }: ExportMen
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
+  );
+}
+
+interface GenerateButtonProps {
+  onClick: () => void;
+  disabled: boolean;
+  generating: boolean;
+  /** A preview is showing, so the button builds it again. */
+  regenerate: boolean;
+  className?: string;
+}
+
+function GenerateButton({ onClick, disabled, generating, regenerate, className }: GenerateButtonProps) {
+  return (
+    <Button
+      onClick={onClick}
+      disabled={disabled}
+      className={cn("bg-brand-orange text-brand-orange-foreground hover:bg-brand-orange-dark", className)}
+    >
+      {generating ? (
+        <>
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          Generating…
+        </>
+      ) : regenerate ? (
+        <>
+          <RefreshCw className="mr-2 h-4 w-4" />
+          Regenerate
+        </>
+      ) : (
+        <>
+          <Play className="mr-2 h-4 w-4" />
+          Generate Preview
+        </>
+      )}
+    </Button>
   );
 }
 
