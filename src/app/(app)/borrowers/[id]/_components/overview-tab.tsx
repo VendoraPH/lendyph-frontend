@@ -9,6 +9,7 @@ import type { Borrower, BorrowerLoanSummary, Loan, CoMaker } from "@/types";
 import { loanNeedsCoMaker } from "../_lib/co-maker-recommendation";
 import { hasMembership } from "../../_lib/member-membership";
 import { MembershipCard } from "./membership-card";
+import { EcommConsentCard } from "./ecomm-consent-card";
 import { NotificationPreferencesCard } from "./notification-preferences-card";
 import { PortalAccessCard } from "./portal-access-card";
 import { env } from "@/config/env";
@@ -51,6 +52,15 @@ export function OverviewTab({ borrower, loans, coMakers, summary, onMembershipSa
     env.features.memberPortal &&
     parts.portalAccess &&
     can("member_portal:view") &&
+    borrower.status !== "pending" &&
+    borrower.status !== "rejected";
+
+  // The member's consent to electronic notices, kept with their portal
+  // account: shown with the portal, to anyone who can view the member.
+  const showConsent =
+    env.features.memberPortal &&
+    parts.portalAccess &&
+    can("borrowers:view") &&
     borrower.status !== "pending" &&
     borrower.status !== "rejected";
 
@@ -162,6 +172,8 @@ export function OverviewTab({ borrower, loans, coMakers, summary, onMembershipSa
       {parts.reminderPreferences && <NotificationPreferencesCard borrowerId={borrower.id} />}
 
       {showPortal && <PortalAccessCard borrowerId={borrower.id} memberName={borrower.full_name} />}
+
+      {showConsent && <EcommConsentCard borrowerId={borrower.id} />}
     </div>
   );
 }

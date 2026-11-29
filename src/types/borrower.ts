@@ -25,6 +25,19 @@ export interface BorrowerMembershipUpdate {
   membership_number?: string | null;
 }
 
+/**
+ * A member's consent to electronic notices (GET /borrowers/{id}/ecomm-consent),
+ * kept with their portal account. `consent` is the published consent text,
+ * null while none is.
+ */
+export interface MemberEcommConsent {
+  has_portal_account: boolean;
+  ecomm_consent: boolean;
+  consented_at: string | null;
+  can_give: boolean;
+  consent: { version: string; body: string } | null;
+}
+
 export interface BorrowerBranch {
   id: number;
   name: string;

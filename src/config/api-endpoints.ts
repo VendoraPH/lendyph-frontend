@@ -40,6 +40,7 @@ export const API_ENDPOINTS = {
       `/borrowers/${id}/valid-ids/${validIdId}`,
     LEDGER: (id: number) => `/borrowers/${id}/ledger`,
     LOAN_SUMMARY: (id: number) => `/borrowers/${id}/loan-summary`,
+    ECOMM_CONSENT: (id: number) => `/borrowers/${id}/ecomm-consent`,
     // Phase 6 MB-BE4: moving a member to another branch (borrowers:view and borrowers:transfer).
     TRANSFER: (id: number) => `/borrowers/${id}/transfer`,
     // Finish run round 2: the membership date, member type and number (borrowers:update).
