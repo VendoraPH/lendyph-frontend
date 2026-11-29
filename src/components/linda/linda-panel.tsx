@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Maximize2, X } from "lucide-react";
+import { Maximize2, Minus, X } from "lucide-react";
 import { lindaPanelClass } from "@/lib/linda-panel";
 import { isImeComposing } from "@/lib/linda";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { LINDA_HEADER_BUTTONS } from "@/lib/linda";
 import { useLindaStore } from "@/store";
 import { Button } from "@/components/ui/button";
 import { LindaAvatar } from "./linda-avatar";
@@ -21,7 +22,9 @@ import { useLindaPanelFocus } from "./use-linda-panel-focus";
  * (`LindaModal`).
  *
  * The conversation is the store's (`useLindaStore`), so it survives moving
- * between the panel, the dialog and /linda. Closing clears it.
+ * between the panel, the dialog and /linda. Minimize puts Linda back to her
+ * floating button and keeps it (so does following a link in an answer);
+ * Close clears it.
  *
  * With `NEXT_PUBLIC_ENABLE_LINDA` off this renders nothing and runs no hooks,
  * so the app is exactly as it is without Linda. Without `linda:use` it renders
@@ -39,13 +42,13 @@ function LindaSidePanel() {
   const open = useLindaStore((s) => s.open);
   const close = useLindaStore((s) => s.close);
   const expand = useLindaStore((s) => s.expand);
-  const hide = useLindaStore((s) => s.hide);
+  const minimize = useLindaStore((s) => s.minimize);
   const reset = useLindaStore((s) => s.reset);
   const isMobile = useIsMobile();
   const panelRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const modal = open && isMobile;
-  const onTab = useLindaPanelFocus(panelRef, open, modal);
+  const onTab = useLindaPanelFocus(panelRef, open, modal, minimize);
 
   // Leaving the app shell (logout, session end) closes Linda and clears the
   // conversation, so the next sign-in starts with the panel shut, nothing in
@@ -92,21 +95,30 @@ function LindaSidePanel() {
                 <Maximize2 aria-hidden="true" className="h-4 w-4" />
               </Button>
             )}
-            <Button variant="ghost" size="icon-sm" onClick={close} className="rounded-full max-md:size-11">
-              <X className="h-4 w-4" />
-              <span className="sr-only">Close Linda</span>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={minimize}
+              aria-label={LINDA_HEADER_BUTTONS.minimize.label}
+              title={LINDA_HEADER_BUTTONS.minimize.title}
+              className="rounded-full max-md:size-11"
+            >
+              <Minus aria-hidden="true" className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={close}
+              aria-label={LINDA_HEADER_BUTTONS.close.label}
+              title={LINDA_HEADER_BUTTONS.close.title}
+              className="rounded-full max-md:size-11"
+            >
+              <X aria-hidden="true" className="h-4 w-4" />
             </Button>
           </div>
         </header>
         {open && (
-          <LindaConversation
-            layout="fill"
-            // On phones the panel covers the page, so a followed link puts it
-            // away (the conversation stays for the floating button).
-            onNavigate={isMobile ? hide : () => {}}
-            autoFocus={!isMobile}
-            inputRef={inputRef}
-          />
+          <LindaConversation layout="fill" autoFocus={!isMobile} inputRef={inputRef} />
         )}
       </div>
     </aside>

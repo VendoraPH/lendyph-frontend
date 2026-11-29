@@ -123,7 +123,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <HiddenModuleGate>{children}</HiddenModuleGate>
             </main>
           </div>
-          {/* Beside the page, not over it: opening Linda narrows the content. */}
+          {/* Over the page's right edge, below the header: opening Linda never moves the page or the sidebar. */}
           <LindaPanel />
           {/* The floating button that opens the panel, and the panel's expanded chat. */}
           <LindaFab />
