@@ -104,7 +104,7 @@ jobs:
 
       - name: Deploy to VPS via SSH
         id: deploy
-        uses: appleboy/ssh-action@v1
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         # github.sha and github.ref_name reach the box through the action's
         # envs: input rather than being interpolated into the script text, so
         # the remote shell receives them as real variables and there is no
@@ -338,7 +338,7 @@ jobs:
       - name: Deploy to VPS via SSH (retry on transient failure)
         if: failure()
         id: deploy_retry
-        uses: appleboy/ssh-action@v1
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         # github.sha and github.ref_name reach the box through the action's
         # envs: input rather than being interpolated into the script text, so
         # the remote shell receives them as real variables and there is no
