@@ -11,7 +11,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { lindaFocusSamplePoints, lindaPanelClass } from "./linda-panel";
+import { lindaDialogFocusTarget, lindaFocusSamplePoints, lindaPanelClass } from "./linda-panel";
 
 const tokens = (classes: string) => classes.split(/\s+/).filter(Boolean);
 const has = (classes: string, token: string) => tokens(classes).includes(token);
@@ -73,4 +73,25 @@ test("a focused control is sampled at its centre and corners, inside the window 
   // No size, or wholly off screen: nothing to look at.
   assert.deepEqual(lindaFocusSamplePoints({ left: 10, top: 10, right: 10, bottom: 40 }, view), []);
   assert.deepEqual(lindaFocusSamplePoints({ left: 10, top: 900, right: 60, bottom: 930 }, view), []);
+});
+
+test("on phones opening Linda focuses the question box, the dialog only while the box isn't there", () => {
+  // Linda Final QA, 2026-11-29: the full-screen dialog took focus itself, so a
+  // phone user had to tap the box before typing; desktop already focused it.
+  const composer = { name: "composer" };
+  const dialog = { name: "dialog" };
+  assert.equal(lindaDialogFocusTarget(composer, dialog), composer);
+  assert.equal(lindaDialogFocusTarget(null, dialog), dialog);
+  assert.equal(lindaDialogFocusTarget(undefined, dialog), dialog);
+});
+
+test("the phone dialog hands focus to the panel's own question box, and keeps Esc and focus return", () => {
+  const read = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
+  const hook = read("src/components/linda/use-linda-panel-focus.ts");
+  assert.match(hook, /lindaDialogFocusTarget\(composerRef\.current, panel\)\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(hook, /getElementById\(LINDA_FAB_ID\)\?\.focus\(\)/, "closing still returns focus to the floating button");
+  const panel = read("src/components/linda/linda-panel.tsx");
+  assert.match(panel, /useLindaPanelFocus\(panelRef, inputRef, open, modal, minimize\)/);
+  assert.match(panel, /inputRef=\{inputRef\}/, "the box the hook focuses is the conversation's");
+  assert.match(panel, /e\.key === "Escape"[^\n]*close\(\)/, "Esc still closes Linda");
 });

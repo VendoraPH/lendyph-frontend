@@ -106,7 +106,7 @@ test("a control under the desktop pop-up that takes focus minimizes Linda, and f
   assert.match(focus, /addEventListener\("focusin"/);
   assert.match(focus, /hiddenUnderPanel\(target, panel\)\) minimize\(\)/);
   assert.match(focus, /if \(!open \|\| modal \|\| !panel\) return;/);
-  assert.match(read("src/components/linda/linda-panel.tsx"), /useLindaPanelFocus\(panelRef, open, modal, minimize\)/);
+  assert.match(read("src/components/linda/linda-panel.tsx"), /useLindaPanelFocus\(panelRef, inputRef, open, modal, minimize\)/);
 });
 
 test("focus returns to the floating button when Linda closes", () => {
