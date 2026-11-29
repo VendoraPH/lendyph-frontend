@@ -7,6 +7,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { AuthCard } from "@/components/portal/auth-card";
 import { TermsConsent } from "@/components/portal/terms-consent";
 import { useConfirmedSubmit } from "@/lib/portal/hooks/use-confirmed-submit";
+import { ECOMM_CONSENT_DEFAULT } from "@/lib/portal/ecomm-consent";
 import { portalService } from "@/lib/portal/portal-api";
 import { usePortalSession } from "@/lib/portal/portal-session";
 import { signOutMember } from "@/lib/portal/sign-out";
@@ -23,7 +24,7 @@ export default function TermsPage() {
   const signOut = usePortalSession((s) => s.signOut);
   const { submitting, submit } = useConfirmedSubmit();
   const [accepted, setAccepted] = useState(false);
-  const [consent, setConsent] = useState(false);
+  const [consent, setConsent] = useState(ECOMM_CONSENT_DEFAULT);
 
   const accept = (version: string) =>
     submit(() => portalService.acceptTerms(version, consent), {

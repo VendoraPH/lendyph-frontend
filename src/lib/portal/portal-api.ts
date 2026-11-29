@@ -72,6 +72,9 @@ export const portalService = {
   me: () => portalApi.get<MeResponse>(E.ME),
   acceptTerms: (version: string, ecomm_consent: boolean) =>
     portalApi.postConfirmed<{ terms_version: string; terms_required: boolean }>(E.TERMS_ACCEPT, { version, ecomm_consent }),
+  /** Gives (true) or withdraws (false) the optional consent to electronic notices. */
+  setEcommConsent: (consent: boolean) =>
+    portalApi.postConfirmed<{ ecomm_consent: boolean }>(E.ECOMM_CONSENT, { consent }),
   changePassword: (current_password: string, password: string, password_confirmation: string) =>
     portalApi.postConfirmed<unknown>(E.PASSWORD_CHANGE, { current_password, password, password_confirmation }),
 

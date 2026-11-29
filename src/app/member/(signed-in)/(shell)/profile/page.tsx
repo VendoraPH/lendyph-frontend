@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageFill, ScrollBox } from "@/components/common/page-fill";
+import { EcommConsentCard } from "@/components/portal/ecomm-consent-card";
 import { LoadState } from "@/components/portal/load-state";
 import { PortalPageHeader } from "@/components/portal/page-header";
 import { SectionCard } from "@/components/portal/section-card";
@@ -15,7 +16,8 @@ import { NewRequestDialog } from "../requests/_components/new-request-dialog";
 /**
  * The member's own profile, masked by the server (portal design §1): mobile
  * and email partly hidden, the birth year only, the street line "On file",
- * IDs by type and last 4. A change goes through a request staff review.
+ * IDs by type and last 4. A change goes through a request staff review. The
+ * optional consent to electronic notices is given or withdrawn here.
  */
 export default function ProfilePage() {
   const fetcher = useCallback(() => portalService.profile(), []);
@@ -32,7 +34,7 @@ export default function ProfilePage() {
       />
       <LoadState loading={loading} error={error} onRetry={reload}>
         {data && (
-          <ScrollBox className="p-px">
+          <ScrollBox className="space-y-5 p-px">
             <SectionCard title="Your details">
               <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {data.fields.map((field, index) => (
@@ -48,6 +50,7 @@ export default function ProfilePage() {
                 ))}
               </dl>
             </SectionCard>
+            <EcommConsentCard />
           </ScrollBox>
         )}
       </LoadState>

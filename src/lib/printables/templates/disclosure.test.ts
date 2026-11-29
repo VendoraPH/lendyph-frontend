@@ -266,7 +266,7 @@ test("disclosure: without a rate frequency the contractual rate is quoted per mo
 test("disclosure: the late payment penalty is stated under Rate Information", () => {
   assert.equal(
     fieldValue(buildDisclosureDoc(PAYLOAD), "Late Payment Penalty"),
-    "3% of a late installment's unpaid principal, charged after a 3-day grace period and again each month it stays unpaid"
+    "3% of a late installment's unpaid principal, charged when a 3-day grace period ends, then monthly from two months after the due date while it stays unpaid; no further penalty once the loan is declared in default"
   );
 
   const brackets = buildDisclosureDoc({
@@ -283,7 +283,7 @@ test("disclosure: the late payment penalty is stated under Rate Information", ()
   });
   assert.equal(
     fieldValue(brackets, "Late Payment Penalty"),
-    "1–30 days late: 3%; 31 days or more: 5%, of a late installment's unpaid principal, charged after a 3-day grace period and again each month it stays unpaid"
+    "1–30 days late: 3%; 31 days or more: 5%, of a late installment's unpaid principal, charged when a 3-day grace period ends, then monthly from two months after the due date while it stays unpaid; no further penalty once the loan is declared in default"
   );
 
   const none = buildDisclosureDoc({ ...PAYLOAD, loan_terms: { ...PAYLOAD.loan_terms, penalty_rate: 0 } });

@@ -19,6 +19,7 @@ export const PORTAL_ENDPOINTS = {
   LOGOUT: "/portal/auth/logout",
   ME: "/portal/auth/me",
   TERMS_ACCEPT: "/portal/auth/terms/accept",
+  ECOMM_CONSENT: "/portal/auth/ecomm-consent",
   PASSWORD_CHANGE: "/portal/auth/password/change",
 
   SESSIONS: "/portal/security/sessions",

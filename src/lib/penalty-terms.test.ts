@@ -68,13 +68,17 @@ test("document terms are read off the payload, grace absent as none", () => {
   assert.equal(readDocumentPenaltyTerms(null), null);
 });
 
-test("clause: a fixed rate is charged on the late instalment's unpaid principal, then monthly", () => {
+test("clause: a fixed rate is charged when grace ends, then monthly from the second month, never after default", () => {
   assert.equal(
     penaltyClauseText({ penaltyRate: 3, brackets: null, graceDays: 3 }),
     "If any installment is not paid in full within 3 days after its due date, a penalty of 3% of " +
-      "the unpaid principal of that installment shall be charged when the grace period ends, and " +
-      "again on each monthly anniversary of its due date while it remains unpaid.",
+      "the unpaid principal of that installment shall be charged when the grace period ends. " +
+      "A further penalty at the same rate shall be charged two months after the due date, and on each monthly " +
+      "anniversary of the due date after that, while the installment remains unpaid. No further penalty is " +
+      "charged once the loan is declared in default; penalty already charged remains due.",
   );
+  // The server's rule (1 month late is 1 charge): never "again" one month after the due date.
+  assert.doesNotMatch(penaltyClauseText({ penaltyRate: 3, brackets: null, graceDays: 3 }), /and again on each monthly anniversary of its due date/);
   assert.match(
     penaltyClauseText({ penaltyRate: 1.125, brackets: null, graceDays: 1 }),
     /^If any installment is not paid in full within 1 day after its due date, a penalty of 1\.125% /,
@@ -85,10 +89,12 @@ test("clause: day ranges list each range, each charge at the rate for the days l
   assert.equal(
     penaltyClauseText({ penaltyRate: 0, brackets: BRACKETS, graceDays: 3 }),
     "If any installment is not paid in full within 3 days after its due date, a penalty on the " +
-      "unpaid principal of that installment shall be charged when the grace period ends, and again " +
-      "on each monthly anniversary of its due date while it remains unpaid, each charge at the rate " +
-      "for the number of days the installment is late: 1–30 days late: 3%; 31–60 days late: 4%; " +
-      "61 days or more: 5%.",
+      "unpaid principal of that installment shall be charged when the grace period ends. A further " +
+      "penalty shall be charged two months after the due date, and on each monthly anniversary of the " +
+      "due date after that, while the installment remains unpaid. Each charge is at the rate for the " +
+      "number of days the installment is late: 1–30 days late: 3%; 31–60 days late: 4%; 61 days or " +
+      "more: 5%. No further penalty is charged once the loan is declared in default; penalty already " +
+      "charged remains due.",
   );
 });
 
@@ -107,28 +113,33 @@ test("clause: with no grace, the first charge falls the day after the due date",
   assert.equal(
     penaltyClauseText({ penaltyRate: 3, brackets: null, graceDays: 0 }),
     "If any installment is not paid in full on its due date, a penalty of 3% of the unpaid " +
-      "principal of that installment shall be charged on the day after its due date, and again on " +
-      "each monthly anniversary of its due date while it remains unpaid.",
+      "principal of that installment shall be charged on the day after its due date. " +
+      "A further penalty at the same rate shall be charged two months after the due date, and on each monthly " +
+      "anniversary of the due date after that, while the installment remains unpaid. No further penalty is " +
+      "charged once the loan is declared in default; penalty already charged remains due.",
   );
   assert.match(
     penaltyClauseText({ penaltyRate: 0, brackets: BRACKETS, graceDays: 0 }),
-    /^If any installment is not paid in full on its due date, a penalty on the unpaid principal of that installment shall be charged on the day after its due date, /,
+    /^If any installment is not paid in full on its due date, a penalty on the unpaid principal of that installment shall be charged on the day after its due date\. A further penalty /,
   );
 });
 
 test("short form: the disclosure's one line, for each case", () => {
   assert.equal(
     penaltyShortText({ penaltyRate: 3, brackets: null, graceDays: 3 }),
-    "3% of a late installment's unpaid principal, charged after a 3-day grace period and again each month it stays unpaid",
+    "3% of a late installment's unpaid principal, charged when a 3-day grace period ends, then monthly from " +
+      "two months after the due date while it stays unpaid; no further penalty once the loan is declared in default",
   );
   assert.equal(
     penaltyShortText({ penaltyRate: 0, brackets: BRACKETS, graceDays: 1 }),
     "1–30 days late: 3%; 31–60 days late: 4%; 61 days or more: 5%, of a late installment's unpaid " +
-      "principal, charged after a 1-day grace period and again each month it stays unpaid",
+      "principal, charged when a 1-day grace period ends, then monthly from two months after the due date " +
+      "while it stays unpaid; no further penalty once the loan is declared in default",
   );
   assert.equal(
     penaltyShortText({ penaltyRate: 3, brackets: null, graceDays: 0 }),
-    "3% of a late installment's unpaid principal, charged the day after its due date and again each month it stays unpaid",
+    "3% of a late installment's unpaid principal, charged the day after its due date, then monthly from " +
+      "two months after the due date while it stays unpaid; no further penalty once the loan is declared in default",
   );
   assert.equal(penaltyShortText({ penaltyRate: 0, brackets: null, graceDays: 3 }), "None");
 });

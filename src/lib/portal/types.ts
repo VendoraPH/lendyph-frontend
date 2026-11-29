@@ -86,7 +86,8 @@ export interface MeResponse {
     ecomm_consent: boolean;
   };
   terms_required: boolean;
-  terms: { version: string | null };
+  /** `has_consent`: a consent to electronic notices is published, so one can be given. */
+  terms: { version: string | null; has_consent?: boolean };
   session: { expires_at: string | null; idle_minutes: number };
   features: PortalFeatures;
 }
