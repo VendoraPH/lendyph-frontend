@@ -33,9 +33,9 @@ export default function TermsPage() {
   const consent = termsConsentTick(touched, me.data?.account.ecomm_consent);
 
   const accept = (version: string) =>
-    // Sent only once the choice is known (ticked here, or read from the
-    // account), so a failed read never withdraws a consent by accident.
-    submit(() => portalService.acceptTerms(version, touched ?? me.data?.account.ecomm_consent), {
+    // Sent only when the member changed the tick here, so neither a failed
+    // read nor a choice changed elsewhere since the page loaded is undone.
+    submit(() => portalService.acceptTerms(version, touched ?? undefined), {
       expect: CONFIRMS.done,
       success: "Thank you. The updated terms are accepted.",
       failure: "We couldn't save your acceptance. Please try again.",
