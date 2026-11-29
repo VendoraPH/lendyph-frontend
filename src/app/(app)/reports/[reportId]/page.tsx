@@ -68,6 +68,7 @@ import {
 import { borrowerService, reportService } from "@/services";
 import { REPORT_CATALOG, reportAccess, visibleReports } from "../_lib/report-catalog";
 import { reportIcon3D } from "../_lib/report-icons-3d";
+import { REPORT_ACTIONS_LAYOUT } from "../_lib/report-actions-layout";
 import { Icon3D } from "@/components/common/icon-3d";
 import { csvFileName } from "../_lib/export-file-name";
 import { PRESETS, presetRange, type Preset } from "../_lib/report-period";
@@ -541,9 +542,9 @@ function ReportDetailContent({
               </div>
             )}
 
-            <div className="flex items-end gap-2">
+            <div className={REPORT_ACTIONS_LAYOUT.row}>
               {report.cutoffDate && (
-                <div className="space-y-1">
+                <div className={REPORT_ACTIONS_LAYOUT.field}>
                   <Label htmlFor="cutoff-date" className="text-xs">
                     Cutoff Date
                   </Label>
@@ -556,13 +557,13 @@ function ReportDetailContent({
                       setCutoff(e.target.value);
                       setDoc(null);
                     }}
-                    className="w-40"
+                    className={REPORT_ACTIONS_LAYOUT.dateInput}
                   />
                 </div>
               )}
               {!report.noDateRange && !report.cutoffDate && (
                 <>
-                  <div className="space-y-1">
+                  <div className={REPORT_ACTIONS_LAYOUT.field}>
                     <Label htmlFor="from-date" className="text-xs">
                       From
                     </Label>
@@ -575,10 +576,10 @@ function ReportDetailContent({
                         setRange({ ...activeRange, from: e.target.value });
                         setDoc(null);
                       }}
-                      className="w-40"
+                      className={REPORT_ACTIONS_LAYOUT.dateInput}
                     />
                   </div>
-                  <div className="space-y-1">
+                  <div className={REPORT_ACTIONS_LAYOUT.field}>
                     <Label htmlFor="to-date" className="text-xs">
                       To
                     </Label>
@@ -591,7 +592,7 @@ function ReportDetailContent({
                         setRange({ ...activeRange, to: e.target.value });
                         setDoc(null);
                       }}
-                      className="w-40"
+                      className={REPORT_ACTIONS_LAYOUT.dateInput}
                     />
                   </div>
                 </>
@@ -599,7 +600,10 @@ function ReportDetailContent({
               <Button
                 onClick={handleGenerate}
                 disabled={generating || missingSubject || spanTooWide || branchPending || cutoffIssue !== null}
-                className="bg-brand-orange text-brand-orange-foreground hover:bg-brand-orange-dark"
+                className={cn(
+                  "bg-brand-orange text-brand-orange-foreground hover:bg-brand-orange-dark",
+                  REPORT_ACTIONS_LAYOUT.generate,
+                )}
               >
                 {generating ? (
                   <>

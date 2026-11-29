@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 import { isTabbable, nextTabIndex } from "@/lib/focus-wrap";
-import { lindaFocusSamplePoints } from "@/lib/linda-panel";
+import { lindaDialogFocusTarget, lindaFocusSamplePoints } from "@/lib/linda-panel";
 
 /** The floating "Ask Linda" button; focus returns to it when Linda closes or is minimized. */
 export const LINDA_FAB_ID = "linda-fab";
@@ -53,9 +53,11 @@ function hiddenUnderPanel(el: HTMLElement, panel: HTMLElement): boolean {
 /**
  * Focus for Linda's panel.
  *
- * - `modal` (phones, where the panel covers the screen): focus moves into the
- *   panel, Tab stays inside it, and everything beside it in the app shell is
- *   inert, so nothing hidden behind it can be reached.
+ * - `modal` (phones, where the panel covers the screen): focus moves to the
+ *   question box (`composerRef`), as it does on desktop, or to the panel
+ *   while the box isn't there. Tab stays inside the panel, and everything
+ *   beside it in the app shell is inert, so nothing hidden behind it can be
+ *   reached.
  * - Desktop (not `modal`): the pop-up covers the page's right edge while the
  *   page stays usable. When Tab (or anything else) moves focus to a page
  *   control at least partly under the pop-up, Linda is minimized, keeping the
@@ -73,6 +75,7 @@ function hiddenUnderPanel(el: HTMLElement, panel: HTMLElement): boolean {
  */
 export function useLindaPanelFocus(
   panelRef: RefObject<HTMLElement | null>,
+  composerRef: RefObject<HTMLElement | null>,
   open: boolean,
   modal: boolean,
   minimize: () => void,
@@ -104,11 +107,11 @@ export function useLindaPanelFocus(
       (el): el is HTMLElement => el !== panel && el instanceof HTMLElement && !el.inert,
     );
     for (const el of behind) el.inert = true;
-    panel.focus({ preventScroll: true });
+    lindaDialogFocusTarget(composerRef.current, panel).focus({ preventScroll: true });
     return () => {
       for (const el of behind) el.inert = false;
     };
-  }, [modal, panelRef]);
+  }, [modal, panelRef, composerRef]);
 
   const wasOpen = useRef(open);
   useEffect(() => {
