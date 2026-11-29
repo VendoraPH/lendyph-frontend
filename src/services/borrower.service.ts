@@ -2,7 +2,7 @@ import { api } from "@/lib/api-client";
 import { API_ENDPOINTS } from "@/config/api-endpoints";
 import { fetchAllPages, type DrainResult } from "@/lib/paginate";
 import type { Borrower, BorrowerLoanSummary, PaginatedResponse } from "@/types";
-import type { BorrowerLedgerResponse, BorrowerMembershipUpdate } from "@/types/borrower";
+import type { BorrowerLedgerResponse, BorrowerMembershipUpdate, MemberEcommConsent } from "@/types/borrower";
 
 /** A valid-ID entry as returned grouped (front/back pair) by the API. */
 export interface BorrowerValidId {
@@ -118,4 +118,11 @@ export const borrowerService = {
 
   loanSummary: (id: number) =>
     api.get<BorrowerLoanSummary>(API_ENDPOINTS.BORROWERS.LOAN_SUMMARY(id)),
+
+  /** The member's consent to electronic notices (borrowers:view). */
+  ecommConsent: (id: number) => api.get<MemberEcommConsent>(API_ENDPOINTS.BORROWERS.ECOMM_CONSENT(id)),
+
+  /** Records, at the branch, the member's consent to the text of `version`, or its withdrawal (borrowers:update). */
+  recordEcommConsent: (id: number, body: { consent: true; version: string } | { consent: false }) =>
+    api.put<MemberEcommConsent>(API_ENDPOINTS.BORROWERS.ECOMM_CONSENT(id), body),
 };
