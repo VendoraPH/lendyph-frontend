@@ -406,6 +406,19 @@ export interface BranchReminderConfig {
  * they are set (`has_credentials`). To change them the client sends
  * `api_key`/`api_secret` on PUT; omitting them keeps what is stored.
  */
+/** Whether this deployment can really send text messages. */
+export type LiveSendingState = "on" | "off" | "key_missing";
+
+/**
+ * The server's live-sending status, with its own label in words ("Live
+ * sending: off (waiting for sign-off)"). The screen shows the label as sent and
+ * styles it by `state`; it never builds the words itself.
+ */
+export interface LiveSendingStatus {
+  state: LiveSendingState;
+  label: string;
+}
+
 export interface ReminderSettings {
   /** The cooperative's own switch. It starts off. */
   enabled: boolean;
@@ -418,6 +431,8 @@ export interface ReminderSettings {
    * contract: R2 to send it, read-only (a PUT ignores it).
    */
   test_mode?: boolean;
+  /** Read-only; older servers leave it out, and then nothing is shown. */
+  live_sending?: LiveSendingStatus;
   timezone: string;
   default_send_time: string;
   channels: { sms: boolean; email: boolean };
@@ -441,7 +456,7 @@ export interface ReminderSettings {
 }
 
 export interface ReminderSettingsUpdate
-  extends Omit<ReminderSettings, "sms_provider" | "email_provider" | "test_mode"> {
+  extends Omit<ReminderSettings, "sms_provider" | "email_provider" | "test_mode" | "live_sending"> {
   sms_provider: Omit<ReminderSettings["sms_provider"], "has_credentials"> & {
     api_key?: string;
     api_secret?: string;

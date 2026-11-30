@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Lock } from "lucide-react";
 import { ScrollBox } from "@/components/common/page-fill";
+import { LiveSendingBadge } from "@/components/reminders/live-sending-status";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -206,6 +207,14 @@ export function SettingsForm({ settings, onSaved }: { settings: ReminderSettings
                 is sent to members, whatever this switch says.
               </p>
             </div>
+            {settings.live_sending && (
+              <div className="space-y-1">
+                <LiveSendingBadge status={settings.live_sending} />
+                <p className="text-xs text-muted-foreground">
+                  Set on the server, not here: whether this deployment really sends text messages.
+                </p>
+              </div>
+            )}
             <div className="grid gap-4 md:grid-cols-2">
               <Field id="set-tz" label="Timezone">
                 <NativeSelect id="set-tz" className="w-full" value={form.timezone} onChange={(e) => patch({ timezone: e.target.value })}>
