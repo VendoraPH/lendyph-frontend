@@ -55,14 +55,11 @@ export function OverviewTab({ borrower, loans, coMakers, summary, onMembershipSa
     borrower.status !== "pending" &&
     borrower.status !== "rejected";
 
-  // The member's consent to electronic notices, kept with their portal
-  // account: shown with the portal, to anyone who can view the member.
-  const showConsent =
-    env.features.memberPortal &&
-    parts.portalAccess &&
-    can("borrowers:view") &&
-    borrower.status !== "pending" &&
-    borrower.status !== "rejected";
+  // The member's consent to electronic notices belongs to the member, portal
+  // or not, so it shows to anyone who can view the member, whatever the
+  // Member Portal's switch or Menu Visibility, so a withdrawal can always be
+  // recorded.
+  const showConsent = can("borrowers:view") && borrower.status !== "pending" && borrower.status !== "rejected";
 
   const totalCoMakers = coMakers.length;
   const loansNeedingCoMaker = loans.filter(loanNeedsCoMaker).length;

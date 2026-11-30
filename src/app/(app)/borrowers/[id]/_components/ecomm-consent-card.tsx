@@ -22,13 +22,13 @@ import { formatDate } from "@/lib/format";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { borrowerService } from "@/services";
 import type { MemberEcommConsent } from "@/types/borrower";
-import { staffConsentOffer } from "../_lib/ecomm-consent";
+import { portalNote, staffConsentOffer } from "../_lib/ecomm-consent";
 
 /**
  * The member's consent to electronic notices: staff record what a member
  * tells them at the branch, given (after reading the published text with
- * them) or withdrawn. The server keeps it with the member's portal account,
- * audits each change and tells the member in the portal.
+ * them) or withdrawn, for any member. It belongs to the member; the server
+ * audits each change and tells a member who uses the portal there.
  */
 export function EcommConsentCard({ borrowerId }: { borrowerId: number }) {
   const fetcher = useCallback(() => borrowerService.ecommConsent(borrowerId), [borrowerId]);
@@ -65,6 +65,7 @@ function ConsentBody({ borrowerId, data, onChanged }: { borrowerId: number; data
       {data.ecomm_consent && data.consented_at && (
         <p className="text-xs text-muted-foreground">Agreed on {formatDate(data.consented_at)}.</p>
       )}
+      {portalNote(data) && <p className="text-xs text-muted-foreground">{portalNote(data)}</p>}
       {offer.action !== "none" && (
         <PermissionButton permission="borrowers:update" variant="outline" size="sm" onClick={() => setOpen(true)}>
           {offer.action === "give" ? "Record the member's consent" : "Record a withdrawal"}
