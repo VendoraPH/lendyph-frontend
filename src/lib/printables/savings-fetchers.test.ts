@@ -1,3 +1,4 @@
+import "@/test-support/menu-flags-off";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { borrowerService, savingsService, timeDepositService } from "@/services";
@@ -57,7 +58,7 @@ test("the seven savings documents are in the catalog, behind the savings switch 
   assert.equal(subjects.savings_opening_form, "savings_account");
   assert.equal(subjects.savings_withdrawal_slip, "savings_withdrawal");
   assert.equal(subjects.time_deposit_early_termination, "time_deposit");
-  // NEXT_PUBLIC_ENABLE_SAVINGS is unset here: even a user with every permission sees none of them.
+  // NEXT_PUBLIC_ENABLE_SAVINGS is off here (menu-flags-off): even a user with every permission sees none of them.
   const visible = visiblePrintables(() => true).map((p) => p.id);
   for (const id of SAVINGS_IDS) assert.equal(visible.includes(id as never), false, id);
   assert.ok(visible.includes("official_receipt"));

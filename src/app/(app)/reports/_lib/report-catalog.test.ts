@@ -5,6 +5,7 @@
  * `src/services/list-truncation.test.ts` does, because a wrong path or a dropped
  * parameter is invisible to the types.
  */
+import "@/test-support/menu-flags-off";
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
@@ -121,7 +122,7 @@ const SAVINGS_REPORT_IDS = [
 
 test("the savings reports stay off the list unless savings is switched on and the user can read it", async () => {
   const { visibleReports } = await import("./report-catalog");
-  // NEXT_PUBLIC_ENABLE_SAVINGS is unset here, so even an all-powerful user
+  // NEXT_PUBLIC_ENABLE_SAVINGS is off here (menu-flags-off), so even an all-powerful user
   // doesn't see them; the loan reports are unaffected.
   const ids = visibleReports(() => true).map((r) => r.id);
   for (const id of SAVINGS_REPORT_IDS) {
@@ -212,7 +213,7 @@ test("a report the user can't read says No access; an unknown or switched-off on
   assert.equal(reportAccess("share_capital", () => true), "open");
   assert.equal(reportAccess("cash_flow", withoutShareCapital), "open");
   assert.equal(reportAccess("no_such_report", () => true), "not_found");
-  // NEXT_PUBLIC_ENABLE_SAVINGS is unset here: a switched-off module is never
+  // NEXT_PUBLIC_ENABLE_SAVINGS is off here (menu-flags-off): a switched-off module is never
   // revealed, whatever the user holds.
   assert.equal(reportAccess("savings_balances", () => true), "not_found");
   assert.equal(reportAccess("savings_balances", () => false), "not_found");

@@ -24,6 +24,7 @@ import {
 } from "./_components/borrower-filters";
 import { BorrowerTable } from "./_components/borrower-table";
 import { RegistrationsTab } from "./_components/registrations-tab";
+import { RegistrationLinkButton } from "./_components/registration-link-button";
 import { useRegistrations } from "@/hooks/use-registrations";
 import { cn } from "@/lib/utils";
 import { FIT_CLASSES } from "@/lib/page-fill";
@@ -363,13 +364,16 @@ function BorrowersContent() {
           </p>
         </div>
         <PermissionGate permission="borrowers:create">
-          <Link
-            href="/borrowers/new"
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-orange px-4 py-2 text-sm font-medium text-brand-orange-foreground hover:bg-brand-orange-dark transition-colors"
-          >
-            <UserPlus className="h-4 w-4" />
-            Add Member
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <RegistrationLinkButton />
+            <Link
+              href="/borrowers/new"
+              className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-orange px-4 py-2 text-sm font-medium text-brand-orange-foreground hover:bg-brand-orange-dark transition-colors"
+            >
+              <UserPlus className="h-4 w-4" />
+              Add Member
+            </Link>
+          </div>
         </PermissionGate>
       </div>
 

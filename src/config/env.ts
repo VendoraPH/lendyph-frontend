@@ -74,6 +74,15 @@ const getNumberEnvVar = (key: string, defaultValue: number): number => {
   return isNaN(num) ? defaultValue : num;
 };
 
+/**
+ * The side menu's modules (ClickUp 14zfbg0fb7b): on by default on every
+ * deployment, so every subscriber has every menu and Settings → Menu
+ * Visibility decides what shows. Set a module's flag to "false" only on a
+ * deployment whose backend can't serve it yet; Menu Visibility can't switch
+ * on a module the build leaves out.
+ */
+const MENU_DEFAULT = true;
+
 export const env = {
   app: {
     name: getEnvVar("NEXT_PUBLIC_APP_NAME", "Lendy.PH"),
@@ -151,11 +160,9 @@ export const env = {
     binhsAmortization: parseBoolEnvValue(
       process.env.NEXT_PUBLIC_ENABLE_BINHS_AMORTIZATION,
     ),
-    // Linda, the AI lending assistant. Off by default: the header icon and
-    // panel stay hidden on a deployment until its backend serves
-    // POST /linda/chat, so production never offers an assistant that can only
-    // answer "not available". Literal reference for the same reason as above.
-    linda: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_LINDA),
+    // Linda, the AI lending assistant (header icon and panel). A menu module:
+    // on by default (MENU_DEFAULT). Literal reference for the same reason as above.
+    linda: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_LINDA, MENU_DEFAULT),
     // Receipt share links: "Share link" on the payment receipt and the public
     // /r/{token} page that opens one receipt, masked, without signing in. Off
     // by default until the backend serves them (RECEIPT_SHARE_LINKS_ENABLED);
@@ -169,30 +176,21 @@ export const env = {
     // [0001]): Place Time Deposit locks the Reference field on Cash and shows
     // the next one. Off until the backend assigns them. Literal reference.
     timeDepositCashReference: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_TD_CASH_REFERENCE),
-    // Savings & Deposits (staff side). Off by default: the menu and every
-    // /savings route stay hidden. Turned on for staging only, where the
-    // backend serves the /savings endpoints. Literal reference, as above.
-    savings: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_SAVINGS),
-    // CDA Compliance (the annual CDA reports, registers and filings). Off by
-    // default: the menu and every /cda route stay hidden. Turned on for
-    // staging only, where the backend serves /cda. Literal reference, as above.
-    cda: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_CDA),
-    // Member Portal (members' own sign-in under /member, plus the staff portal
-    // screens). Off by default: /member and the staff portal menu stay hidden.
-    // Turned on for staging only, where the backend serves /portal and
-    // /portal-admin. Literal reference, as above.
-    memberPortal: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_MEMBER_PORTAL),
-    // Credit Scoring. Off by default: the menu and every route stay hidden until
-    // its endpoints stop answering 501. Literal reference for the same reason.
-    creditScoring: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_CREDIT_SCORING),
-    // CIC reporting (Credit Information Corporation submission files: /cic and
-    // Settings → CIC). Off by default; turn it on only where the backend has
-    // CIC_ENABLED on. Literal reference, as above.
-    cic: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_CIC),
-    // Loan Origination (online applications: Loans → Loan Origination and the
-    // public /apply/{token} pages). Off by default until the backend serves
-    // /loan-origination and /public/apply. Literal reference, as above.
-    loanOrigination: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_LOAN_ORIGINATION),
+    // The menu modules below are on by default (MENU_DEFAULT); "false" leaves
+    // the module, its routes and its Menu Visibility switch out of the build.
+    // Literal references, as above.
+    // Savings & Deposits (staff side: the menu and every /savings route).
+    savings: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_SAVINGS, MENU_DEFAULT),
+    // CDA Compliance (the annual CDA reports, registers and filings).
+    cda: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_CDA, MENU_DEFAULT),
+    // Member Portal (members' own sign-in under /member, plus the staff portal screens).
+    memberPortal: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_MEMBER_PORTAL, MENU_DEFAULT),
+    // Credit Scoring; its screens read "Not connected yet" while the backend answers 501.
+    creditScoring: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_CREDIT_SCORING, MENU_DEFAULT),
+    // CIC reporting (/cic and Settings → CIC); the backend needs CIC_ENABLED.
+    cic: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_CIC, MENU_DEFAULT),
+    // Loan Origination (Loans → Loan Origination and the public /apply/{token} pages).
+    loanOrigination: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_LOAN_ORIGINATION, MENU_DEFAULT),
     // Formula fees written as an expression (Settings → Fees). Off by default:
     // the Formula type keeps only its rate recipe until the backend stores and
     // evaluates `formula_expression`. Literal reference, as above.
@@ -203,13 +201,11 @@ export const env = {
     // instead of its Penalty Rate input. Literal reference, as above.
     penaltyConfigs: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_PENALTY_CONFIGS),
     // The Executive Dashboard (/dashboard/executive and its link on the
-    // Dashboard). Off by default; turned on for staging builds only. Literal
-    // reference, as above.
-    executiveDashboard: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_EXECUTIVE_DASHBOARD),
+    // Dashboard). A menu module: on by default. Literal reference, as above.
+    executiveDashboard: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_EXECUTIVE_DASHBOARD, MENU_DEFAULT),
     // AMLA Compliance (Phase 6: monitoring, cases, CTR and STR, screening and
-    // the AMLA log). Off by default: no AMLA screen shows until the backend
-    // serves /amla. Literal reference, as above.
-    amla: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_AMLA),
+    // the AMLA log). A menu module: on by default. Literal reference, as above.
+    amla: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_AMLA, MENU_DEFAULT),
     // Multi-branch operations (Phase 6: branch management, member transfers,
     // interbranch transfers and the branch selector). Off by default until the
     // backend serves them. Literal reference, as above.
