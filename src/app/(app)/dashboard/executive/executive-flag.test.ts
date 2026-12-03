@@ -1,6 +1,6 @@
 /**
  * The Executive Dashboard stays behind NEXT_PUBLIC_ENABLE_EXECUTIVE_DASHBOARD,
- * off by default, like Credit Scoring and Linda. Read from source: layouts and
+ * on by default, like every side-menu module. Read from source: layouts and
  * pages are components, which `tsx --test` doesn't render.
  */
 import { test } from "node:test";
@@ -13,12 +13,12 @@ const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 test("the flag is read literally, so Next inlines it into the browser bundle", () => {
   assert.match(
     read("src/config/env.ts"),
-    /executiveDashboard: parseBoolEnvValue\(process\.env\.NEXT_PUBLIC_ENABLE_EXECUTIVE_DASHBOARD\)/,
+    /executiveDashboard: parseBoolEnvValue\(process\.env\.NEXT_PUBLIC_ENABLE_EXECUTIVE_DASHBOARD, MENU_DEFAULT\)/,
   );
 });
 
-test("the flag is documented in .env.example and off there", () => {
-  assert.match(read(".env.example"), /^NEXT_PUBLIC_ENABLE_EXECUTIVE_DASHBOARD=false$/m);
+test("the flag is documented in .env.example and on there", () => {
+  assert.match(read(".env.example"), /^NEXT_PUBLIC_ENABLE_EXECUTIVE_DASHBOARD=true$/m);
 });
 
 test("a direct URL answers not found while the flag is off", () => {

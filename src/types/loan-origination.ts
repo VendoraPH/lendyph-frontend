@@ -14,6 +14,7 @@
 import type { TermUnit } from "@/lib/loan-terms";
 import type { PaginatedResponse } from "./api";
 import type { TurnaroundStretch } from "./executive-dashboard";
+import type { LiveSendingStatus } from "./reminder";
 import type { MoneyString } from "./savings";
 
 // ── Statuses ────────────────────────────────────────────────────────────────
@@ -845,6 +846,8 @@ export interface OriginationSettings extends OriginationSettingsInput {
     public_url_problem: string | null;
     pdf_check: string;
     scanner: string;
+    /** Whether applicant codes can be texted; older servers leave it out. */
+    live_sending?: LiveSendingStatus;
   };
   updated_by: StaffRef | null;
   updated_at: string | null;

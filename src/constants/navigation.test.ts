@@ -1,3 +1,4 @@
+import "@/test-support/menu-flags-off";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -8,7 +9,7 @@ import { CDA_NAV, CIC_NAV, EXECUTIVE_DASHBOARD_NAV, INTERBRANCH_TRANSFERS_NAV, L
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
 const LAYOUT = "src/app/(app)/credit-scoring/layout.tsx";
 
-test("Credit Scoring is off when the flag isn't set", () => {
+test("Credit Scoring is off when its flag is false", () => {
   assert.equal(env.features.creditScoring, false);
   assert.equal(SIDEBAR_NAV.some((item) => item.href === "/credit-scoring"), false);
 });
@@ -25,8 +26,8 @@ test("every Credit Scoring route answers not found while the flag is off", () =>
   assert.doesNotMatch(layout, /"use client"/);
 });
 
-test(".env.example documents the flag, off", () => {
-  assert.match(read(".env.example"), /^NEXT_PUBLIC_ENABLE_CREDIT_SCORING=false$/m);
+test(".env.example documents the flag, on", () => {
+  assert.match(read(".env.example"), /^NEXT_PUBLIC_ENABLE_CREDIT_SCORING=true$/m);
 });
 
 test("Opening Balances sits under Accounting, after Period Closing, for accounting:settings", () => {
@@ -60,11 +61,11 @@ test("the Allowance for Credit Losses page exists and opens on accounting:view",
   assert.match(page, /<RouteGuard permission="accounting:view"/);
 });
 
-test("CDA Compliance is off when the flag isn't set, and its routes answer not found", () => {
+test("CDA Compliance is off when its flag is false, and its routes answer not found", () => {
   assert.equal(env.features.cda, false);
   assert.equal(SIDEBAR_NAV.some((item) => item.href === "/cda"), false);
   assert.match(read("src/config/env.ts"), /process\.env\.NEXT_PUBLIC_ENABLE_CDA/);
-  assert.match(read(".env.example"), /^NEXT_PUBLIC_ENABLE_CDA=false$/m);
+  assert.match(read(".env.example"), /^NEXT_PUBLIC_ENABLE_CDA=true$/m);
   const layout = read("src/app/(app)/cda/layout.tsx");
   assert.match(layout, /env\.features\.cda/);
   assert.match(layout, /notFound\(\)/);
@@ -98,7 +99,7 @@ test("a section without alsoRequires opens on its permission alone", () => {
   assert.equal(navItemAllowed(item, (p) => p === "reports:view"), true);
 });
 
-test("the Member Portal is off when the flag isn't set, and its staff routes answer not found", () => {
+test("the Member Portal is off when its flag is false, and its staff routes answer not found", () => {
   assert.equal(env.features.memberPortal, false);
   assert.equal(SIDEBAR_NAV.some((item) => item.href === "/member-portal"), false);
   const settings = SIDEBAR_NAV.find((item) => item.href === "/settings");
@@ -165,7 +166,7 @@ test("Settings → Member Portal also needs every branch, as its page does", () 
   assert.equal(navChildAllowed({ title: "Profile", href: "/settings/profile" }, holds()), true);
 });
 
-test("Settings → Penalties is off when the flag isn't set, and its route answers not found", () => {
+test("Settings → Penalties is off when its flag is false, and its route answers not found", () => {
   assert.equal(env.features.penaltyConfigs, false);
   const settings = SIDEBAR_NAV.find((item) => item.href === "/settings");
   assert.equal(settings?.children?.some((c) => c.href === "/settings/penalties"), false);
@@ -183,7 +184,7 @@ test("Settings → Penalties needs penalties:view, as its page does", () => {
   assert.match(read("src/app/(app)/settings/penalties/page.tsx"), /<RouteGuard permission="penalties:view"/);
 });
 
-test("Settings → Linda is off when the flag isn't set, and its route answers not found", () => {
+test("Settings → Linda is off when its flag is false, and its route answers not found", () => {
   assert.equal(env.features.linda, false);
   const settings = SIDEBAR_NAV.find((item) => item.href === "/settings");
   assert.equal(settings?.children?.some((c) => c.href === "/settings/linda"), false);
@@ -194,7 +195,7 @@ test("Settings → Linda is off when the flag isn't set, and its route answers n
   assert.match(read("src/constants/navigation.ts"), /env\.features\.linda \? \[LINDA_SETTINGS_NAV\]/);
 });
 
-test("the Linda menu item is off when the flag isn't set", () => {
+test("the Linda menu item is off when its flag is false", () => {
   assert.equal(env.features.linda, false);
   assert.equal(SIDEBAR_NAV.some((item) => item.href === "/linda"), false);
   assert.match(read("src/constants/navigation.ts"), /env\.features\.linda \? \[LINDA_NAV\]/);
@@ -214,7 +215,7 @@ test("Settings → Linda needs linda:settings and every branch, as its page and 
   assert.match(page, /<RouteGuard permission="branches:view_all"/);
 });
 
-test("AMLA is off when the flag isn't set: no Settings link, and its routes answer not found", () => {
+test("AMLA is off when its flag is false: no Settings link, and its routes answer not found", () => {
   assert.equal(env.features.amla, false);
   const settings = SIDEBAR_NAV.find((item) => item.href === "/settings");
   assert.equal(settings?.children?.some((c) => c.href === "/settings/amla"), false);
@@ -232,7 +233,7 @@ test("Executive Dashboard is its own menu item right below Dashboard, behind its
   assert.equal(EXECUTIVE_DASHBOARD_NAV.title, "Executive Dashboard");
   assert.equal(EXECUTIVE_DASHBOARD_NAV.href, "/dashboard/executive");
   assert.equal(EXECUTIVE_DASHBOARD_NAV.icon3d, "icon-trend");
-  // The flag is off in tests, so the item isn't listed.
+  // The flag is off in this file, so the item isn't listed.
   assert.equal(env.features.executiveDashboard, false);
   assert.equal(SIDEBAR_NAV.some((item) => item.href === "/dashboard/executive"), false);
   // Listed straight after Dashboard when the flag is on.
@@ -285,12 +286,12 @@ test("Interbranch Transfers needs interbranch_transfers:view, as its page does",
   );
 });
 
-test("CIC reporting is off when the flag isn't set: no menu, no Settings link, and its routes answer not found", () => {
+test("CIC reporting is off when its flag is false: no menu, no Settings link, and its routes answer not found", () => {
   assert.equal(env.features.cic, false);
   assert.equal(SIDEBAR_NAV.some((item) => item.href === "/cic"), false);
   const settings = SIDEBAR_NAV.find((item) => item.href === "/settings");
   assert.equal(settings?.children?.some((c) => c.href === "/settings/cic"), false);
-  assert.match(read("src/config/env.ts"), /cic: parseBoolEnvValue\(process\.env\.NEXT_PUBLIC_ENABLE_CIC\)/);
+  assert.match(read("src/config/env.ts"), /cic: parseBoolEnvValue\(process\.env\.NEXT_PUBLIC_ENABLE_CIC, MENU_HELD\)/);
   assert.match(read(".env.example"), /^NEXT_PUBLIC_ENABLE_CIC=false$/m);
   assert.match(read("src/constants/navigation.ts"), /env\.features\.cic \? \[CIC_NAV\]/);
   const layout = read("src/app/(app)/cic/layout.tsx");

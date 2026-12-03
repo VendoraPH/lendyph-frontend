@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { staffConsentOffer } from "./ecomm-consent";
+import { portalNote, staffConsentOffer } from "./ecomm-consent";
 
 const TEXT = { version: "2026-11", body: "I agree to receive notices electronically." };
 const BASE = { has_portal_account: true, ecomm_consent: false, consented_at: null, can_give: true, consent: TEXT };
@@ -16,8 +16,9 @@ test("a consent is offered only when the server says one can be given", () => {
   assert.match(staffConsentOffer({ ...BASE, can_give: false, consent: null }).message, /No consent text is published/);
 });
 
-test("a member without a portal account is told to be invited first", () => {
-  const offer = staffConsentOffer({ ...BASE, has_portal_account: false, can_give: false });
-  assert.equal(offer.action, "none");
-  assert.match(offer.message, /invite them to the portal first/);
+test("a member without a portal account can have a consent recorded too", () => {
+  const offer = staffConsentOffer({ ...BASE, has_portal_account: false });
+  assert.equal(offer.action, "give");
+  assert.equal(portalNote({ ...BASE, has_portal_account: false }), null);
+  assert.match(String(portalNote(BASE)), /Member Portal profile/);
 });

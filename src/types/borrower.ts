@@ -26,9 +26,10 @@ export interface BorrowerMembershipUpdate {
 }
 
 /**
- * A member's consent to electronic notices (GET /borrowers/{id}/ecomm-consent),
- * kept with their portal account. `consent` is the published consent text,
- * null while none is.
+ * A member's consent to electronic notices (GET /borrowers/{id}/ecomm-consent).
+ * It belongs to the member, portal or not; `has_portal_account` only says
+ * whether they also see it in the portal. `consent` is the published consent
+ * text, null while none is.
  */
 export interface MemberEcommConsent {
   has_portal_account: boolean;

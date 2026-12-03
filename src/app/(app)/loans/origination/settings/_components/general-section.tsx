@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { LiveSendingBadge } from "@/components/reminders/live-sending-status";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -90,11 +92,15 @@ export function ServerSection({
   updatedBy: StaffRef | null;
   updatedAt: string | null;
 }) {
-  const rows: [string, string][] = [
+  const rows: [string, ReactNode][] = [
     ["Online applications on the server", server.enabled ? "On" : "Off"],
     ["Public address for links", server.public_url ?? server.public_url_problem ?? "Not set up"],
     ["Uploaded PDFs", server.pdf_check],
     ["Virus scanning", server.scanner],
+    // Older servers don't send it; then the row is left out.
+    ...(server.live_sending?.label
+      ? [["Applicant codes by text message", <LiveSendingBadge key="live-sending" status={server.live_sending} />] as [string, ReactNode]]
+      : []),
     ["Assessment rules", `Revision ${rulesVersion}`],
   ];
   return (

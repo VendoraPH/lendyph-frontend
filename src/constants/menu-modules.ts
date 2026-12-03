@@ -16,6 +16,7 @@ export type MenuModuleKey =
   | "executive_dashboard"
   | "linda"
   | "members"
+  | "members.registration_link"
   | "loans"
   | "loans.reminders"
   | "loans.origination"
@@ -35,7 +36,8 @@ export type MenuModuleKey =
   | "users"
   | "reports"
   | "documents"
-  | "audit_trail";
+  | "audit_trail"
+  | "data_import";
 
 export interface MenuModule {
   key: MenuModuleKey;
@@ -43,7 +45,11 @@ export interface MenuModule {
   parent: MenuModuleKey | null;
   /** Whether this deployment's build has the module (its feature flag in `env.features`). */
   inBuild: boolean;
-  /** The page paths it owns, its Settings pages included. */
+  /**
+   * The page paths it owns, its Settings pages included. Empty for a switch
+   * that owns no page, only a control on another module's page (Member
+   * Registration Link: the button beside Add Member).
+   */
   paths: readonly string[];
 }
 
@@ -58,6 +64,15 @@ export const MENU_MODULES: readonly MenuModule[] = [
   },
   { key: "linda", label: "Linda", parent: null, inBuild: env.features.linda, paths: ["/linda", "/settings/linda"] },
   { key: "members", label: "Members", parent: null, inBuild: true, paths: ["/borrowers"] },
+  // The "Member Registration Link" button on All Members (ClickUp 14zfbg0fb7r).
+  // Hiding it hides the button only: the public /register page stays open.
+  {
+    key: "members.registration_link",
+    label: "Member Registration Link",
+    parent: "members",
+    inBuild: true,
+    paths: [],
+  },
   {
     key: "loans",
     label: "Loans",
@@ -115,6 +130,14 @@ export const MENU_MODULES: readonly MenuModule[] = [
   { key: "reports", label: "Reports", parent: null, inBuild: true, paths: ["/reports"] },
   { key: "documents", label: "Documents", parent: null, inBuild: true, paths: ["/printables"] },
   { key: "audit_trail", label: "Audit Trail", parent: null, inBuild: true, paths: ["/audit-trail"] },
+  // Settings → Data Import and its workbook in Documents (ClickUp 14zfbg0fb7b).
+  {
+    key: "data_import",
+    label: "Data Import",
+    parent: null,
+    inBuild: true,
+    paths: ["/settings/data-import", "/printables/data-template"],
+  },
 ];
 
 const BY_KEY: ReadonlyMap<string, MenuModule> = new Map(MENU_MODULES.map((m) => [m.key, m]));

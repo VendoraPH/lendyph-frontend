@@ -697,6 +697,7 @@ export const SIDEBAR_NAV: NavItem[] = [
         title: "Data Import",
         href: "/settings/data-import",
         permission: "imports:process",
+        module: "data_import",
       },
     ],
   },
