@@ -60,6 +60,7 @@ import { cn } from "@/lib/utils";
 import { formatCurrency, formatDate as formatShortDate, todayISO } from "@/lib/format";
 import { INSURANCE_PREMIUM_LABEL } from "@/lib/insurance-premium";
 import { currencyOrDash } from "@/lib/report-format";
+import { TotalAmountDue } from "./_components/total-amount-due";
 import {
   dueNowOnDate,
   dueNowPeriodLabel,
@@ -706,31 +707,13 @@ function PaymentsContent() {
                 <PaymentStatusPill loan={selectedLoan} size="md" />
               </div>
 
-              {/* The figure the cashier checks before recording: set apart
-                  from the other amounts. The breakdown below is its parts. */}
-              <div
-                role="group"
-                aria-labelledby="total-amount-due-label"
-                className="flex flex-col gap-1 rounded-lg border-2 border-brand-orange/40 bg-brand-orange/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-              >
-                <div className="min-w-0">
-                  <p
-                    id="total-amount-due-label"
-                    className="text-xs font-semibold uppercase tracking-wide text-brand-orange-dark"
-                  >
-                    Total Amount Due
-                  </p>
-                  {dueNowPeriodLabel(dueNow) !== null && (
-                    <p className="text-xs text-muted-foreground break-words">{dueNowPeriodLabel(dueNow)}</p>
-                  )}
-                  {selected.loaded && dueNow === null && selectedLoan.amount_due_now !== null && (
-                    <p className="text-xs text-muted-foreground">Shown for today&apos;s date only</p>
-                  )}
-                </div>
-                <p className="text-3xl font-bold tabular-nums text-foreground break-all sm:text-right">
-                  {currencyOrDash(dueNow?.amount)}
-                </p>
-              </div>
+              {/* The figure the cashier checks before recording. The
+                  breakdown below is its parts. */}
+              <TotalAmountDue
+                amount={dueNow?.amount}
+                periodLabel={dueNowPeriodLabel(dueNow)}
+                todayOnly={selected.loaded && dueNow === null && selectedLoan.amount_due_now !== null}
+              />
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div>
