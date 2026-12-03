@@ -105,7 +105,7 @@ test("the Member Portal is off when its flag is false, and its staff routes answ
   const settings = SIDEBAR_NAV.find((item) => item.href === "/settings");
   assert.equal(settings?.children?.some((c) => c.href === "/settings/member-portal"), false);
   assert.match(read("src/config/env.ts"), /process\.env\.NEXT_PUBLIC_ENABLE_MEMBER_PORTAL/);
-  assert.match(read(".env.example"), /^NEXT_PUBLIC_ENABLE_MEMBER_PORTAL=true$/m);
+  assert.match(read(".env.example"), /^NEXT_PUBLIC_ENABLE_MEMBER_PORTAL=false$/m);
   for (const layout of ["src/app/(app)/member-portal/layout.tsx", "src/app/(app)/settings/member-portal/layout.tsx"]) {
     const text = read(layout);
     assert.match(text, /env\.features\.memberPortal/, layout);
@@ -291,8 +291,8 @@ test("CIC reporting is off when its flag is false: no menu, no Settings link, an
   assert.equal(SIDEBAR_NAV.some((item) => item.href === "/cic"), false);
   const settings = SIDEBAR_NAV.find((item) => item.href === "/settings");
   assert.equal(settings?.children?.some((c) => c.href === "/settings/cic"), false);
-  assert.match(read("src/config/env.ts"), /cic: parseBoolEnvValue\(process\.env\.NEXT_PUBLIC_ENABLE_CIC, MENU_DEFAULT\)/);
-  assert.match(read(".env.example"), /^NEXT_PUBLIC_ENABLE_CIC=true$/m);
+  assert.match(read("src/config/env.ts"), /cic: parseBoolEnvValue\(process\.env\.NEXT_PUBLIC_ENABLE_CIC, MENU_HELD\)/);
+  assert.match(read(".env.example"), /^NEXT_PUBLIC_ENABLE_CIC=false$/m);
   assert.match(read("src/constants/navigation.ts"), /env\.features\.cic \? \[CIC_NAV\]/);
   const layout = read("src/app/(app)/cic/layout.tsx");
   assert.match(layout, /env\.features\.cic/);

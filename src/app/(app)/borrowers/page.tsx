@@ -364,11 +364,11 @@ function BorrowersContent() {
           </p>
         </div>
         <PermissionGate permission="borrowers:create">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="mt-2 flex flex-wrap items-center gap-2 sm:mt-0">
             <RegistrationLinkButton />
             <Link
               href="/borrowers/new"
-              className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-orange px-4 py-2 text-sm font-medium text-brand-orange-foreground hover:bg-brand-orange-dark transition-colors"
+              className="inline-flex h-8 items-center justify-center gap-2 rounded-md bg-brand-orange px-3 text-sm font-medium text-brand-orange-foreground hover:bg-brand-orange-dark transition-colors"
             >
               <UserPlus className="h-4 w-4" />
               Add Member

@@ -80,8 +80,16 @@ const getNumberEnvVar = (key: string, defaultValue: number): number => {
  * Visibility decides what shows. Set a module's flag to "false" only on a
  * deployment whose backend can't serve it yet; Menu Visibility can't switch
  * on a module the build leaves out.
+ *
+ * Three modules stay off by default (`MENU_HELD`): CIC (the lender's provider
+ * code and CIC's answers), the Member Portal (the owner's terms text) and Loan
+ * Origination (real SMS for applicants' codes). Production holds them off until
+ * those sign-offs (promotion 7, 2026-11-30), and its deploy scripts leave their
+ * flags unset, so a default of on would switch them on at the next promotion.
+ * Staging turns them on in its own deploy scripts.
  */
 const MENU_DEFAULT = true;
+const MENU_HELD = false;
 
 export const env = {
   app: {
@@ -176,21 +184,21 @@ export const env = {
     // [0001]): Place Time Deposit locks the Reference field on Cash and shows
     // the next one. Off until the backend assigns them. Literal reference.
     timeDepositCashReference: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_TD_CASH_REFERENCE),
-    // The menu modules below are on by default (MENU_DEFAULT); "false" leaves
-    // the module, its routes and its Menu Visibility switch out of the build.
-    // Literal references, as above.
+    // The menu modules below are on by default (MENU_DEFAULT), or held off
+    // (MENU_HELD); "false" leaves the module, its routes and its Menu
+    // Visibility switch out of the build. Literal references, as above.
     // Savings & Deposits (staff side: the menu and every /savings route).
     savings: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_SAVINGS, MENU_DEFAULT),
     // CDA Compliance (the annual CDA reports, registers and filings).
     cda: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_CDA, MENU_DEFAULT),
     // Member Portal (members' own sign-in under /member, plus the staff portal screens).
-    memberPortal: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_MEMBER_PORTAL, MENU_DEFAULT),
+    memberPortal: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_MEMBER_PORTAL, MENU_HELD),
     // Credit Scoring; its screens read "Not connected yet" while the backend answers 501.
     creditScoring: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_CREDIT_SCORING, MENU_DEFAULT),
     // CIC reporting (/cic and Settings → CIC); the backend needs CIC_ENABLED.
-    cic: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_CIC, MENU_DEFAULT),
+    cic: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_CIC, MENU_HELD),
     // Loan Origination (Loans → Loan Origination and the public /apply/{token} pages).
-    loanOrigination: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_LOAN_ORIGINATION, MENU_DEFAULT),
+    loanOrigination: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_LOAN_ORIGINATION, MENU_HELD),
     // Formula fees written as an expression (Settings → Fees). Off by default:
     // the Formula type keeps only its rate recipe until the backend stores and
     // evaluates `formula_expression`. Literal reference, as above.
