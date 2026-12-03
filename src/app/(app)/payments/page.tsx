@@ -60,6 +60,7 @@ import { cn } from "@/lib/utils";
 import { formatCurrency, formatDate as formatShortDate, todayISO } from "@/lib/format";
 import { INSURANCE_PREMIUM_LABEL } from "@/lib/insurance-premium";
 import { currencyOrDash } from "@/lib/report-format";
+import { TotalAmountDue } from "./_components/total-amount-due";
 import {
   dueNowOnDate,
   dueNowPeriodLabel,
@@ -706,24 +707,18 @@ function PaymentsContent() {
                 <PaymentStatusPill loan={selectedLoan} size="md" />
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {/* The figure the cashier checks before recording. The
+                  breakdown below is its parts. */}
+              <TotalAmountDue
+                amount={dueNow?.amount}
+                periodLabel={dueNowPeriodLabel(dueNow)}
+                todayOnly={selected.loaded && dueNow === null && selectedLoan.amount_due_now !== null}
+              />
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div>
                   <p className="text-[10px] text-muted-foreground uppercase">Outstanding</p>
                   <p className="text-sm font-bold tabular-nums">{currencyOrDash(selectedLoan.total_outstanding)}</p>
-                </div>
-                <div>
-                  <p className="text-[10px] text-muted-foreground uppercase">
-                    Total Due
-                    {dueNowPeriodLabel(dueNow) !== null && (
-                      <span className="normal-case"> · {dueNowPeriodLabel(dueNow)}</span>
-                    )}
-                  </p>
-                  <p className="text-sm font-bold tabular-nums">
-                    {currencyOrDash(dueNow?.amount)}
-                  </p>
-                  {selected.loaded && dueNow === null && selectedLoan.amount_due_now !== null && (
-                    <p className="text-[10px] text-muted-foreground">Today&apos;s date only</p>
-                  )}
                 </div>
                 <div>
                   <p className="text-[10px] text-muted-foreground uppercase">Next Due Date</p>
