@@ -12,6 +12,8 @@
  * WHAT IT DOES NOT PROVE: that each page's own guard matches its menu entry,
  * which the navigation tests cover.
  */
+// Menu modules off: these cases are about a build without them.
+import "@/test-support/menu-flags-off";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

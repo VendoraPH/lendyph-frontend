@@ -125,6 +125,7 @@ test("every side-menu item shows its agreed 3D icon; only Linda keeps her own", 
   const byHref = Object.fromEntries(nav.SIDEBAR_NAV.map((item) => [item.href, item.icon3d]));
   assert.deepEqual(byHref, {
     "/dashboard": "icon-dashboard",
+    "/dashboard/executive": "icon-trend",
     "/linda": undefined,
     "/borrowers": "empty-members",
     "/loans": "empty-loans",

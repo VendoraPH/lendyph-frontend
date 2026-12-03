@@ -4,6 +4,8 @@
  * `report-catalog.test.ts` does, because a wrong path or a dropped parameter
  * is invisible to the types.
  */
+// Menu modules off: these cases are about a build without them.
+import "@/test-support/menu-flags-off";
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";

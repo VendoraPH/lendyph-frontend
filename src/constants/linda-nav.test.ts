@@ -19,9 +19,10 @@ before(async () => {
 const holds = (...held: string[]) => (p: string) => held.includes(p);
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
 
-test("with the flag on, Linda sits in the menu right after Dashboard", () => {
+test("with the flag on, Linda sits in the menu right after the dashboards", () => {
   assert.equal(nav.SIDEBAR_NAV[0].href, "/dashboard");
-  assert.equal(nav.SIDEBAR_NAV[1], nav.LINDA_NAV);
+  assert.equal(nav.SIDEBAR_NAV[1].href, "/dashboard/executive");
+  assert.equal(nav.SIDEBAR_NAV[2], nav.LINDA_NAV);
   assert.equal(nav.LINDA_NAV.title, "Linda");
   assert.equal(nav.LINDA_NAV.href, "/linda");
   assert.equal(nav.LINDA_NAV.children, undefined);

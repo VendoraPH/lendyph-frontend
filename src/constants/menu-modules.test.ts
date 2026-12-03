@@ -46,6 +46,7 @@ const CONTRACT_KEYS = [
   "executive_dashboard",
   "linda",
   "members",
+  "members.registration_link",
   "loans",
   "loans.reminders",
   "loans.origination",
@@ -66,6 +67,7 @@ const CONTRACT_KEYS = [
   "reports",
   "documents",
   "audit_trail",
+  "data_import",
 ];
 
 /** Settings' own pages: no module owns them, so they are never hidden. */
@@ -75,7 +77,6 @@ const SETTINGS_OWN = [
   "/settings/branches",
   "/settings/user-roles",
   "/settings/approval-workflow",
-  "/settings/data-import",
   "/settings/menu-visibility",
 ];
 
@@ -86,7 +87,8 @@ test("the module map holds exactly the contract's keys, in the side menu's order
   );
   for (const m of mods.MENU_MODULES) {
     if (m.parent) assert.ok(mods.menuModule(m.parent), m.key);
-    assert.ok(m.paths.length > 0, m.key);
+    // A switch for a button, not a page, owns no path.
+    if (m.key !== "members.registration_link") assert.ok(m.paths.length > 0, m.key);
   }
 });
 
@@ -135,6 +137,18 @@ test("every Settings page carries the module it belongs to, or is one of Setting
   assert.equal(owned("/settings/amla"), "amla");
   assert.equal(owned("/settings/member-portal"), "member_portal");
   assert.equal(owned("/settings/gcash"), "gcash");
+  assert.equal(owned("/settings/data-import"), "data_import");
+});
+
+test("Data Import owns its page and its workbook; the registration link switch sits under Members", () => {
+  assert.equal(mods.moduleForPath("/settings/data-import"), "data_import");
+  assert.equal(mods.moduleForPath("/printables/data-template"), "data_import");
+  assert.equal(mods.moduleForPath("/printables"), "documents");
+  assert.equal(mods.menuModule("members.registration_link")?.parent, "members");
+  assert.equal(mods.moduleHidden("members.registration_link", new Set(["members"])), true);
+  assert.equal(mods.moduleHidden("members", new Set(["members.registration_link"])), false);
+  const settings = nav.visibleNav(nav.SIDEBAR_NAV, hiding("data_import")).find((i) => i.href === "/settings");
+  assert.equal(settings?.children?.some((c) => c.href === "/settings/data-import"), false);
 });
 
 /** Every page folder under `src/app/(app)`, as its URL path (dynamic and private segments left out). */

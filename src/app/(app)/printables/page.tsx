@@ -88,13 +88,16 @@ export default function PrintablesPage() {
     return bySubject;
   }, [query, catalog]);
 
+  // The workbook goes with Data Import when Menu Visibility hides it.
+  const templateShown = !isHidden("data_import");
   const templateMatches = useMemo(() => {
+    if (!templateShown) return false;
     const needle = query.trim().toLowerCase();
     if (!needle) return true;
     return `${IMPORT_TEMPLATE.title} ${IMPORT_TEMPLATE.description} ${IMPORT_TEMPLATE.keywords}`
       .toLowerCase()
       .includes(needle);
-  }, [query]);
+  }, [query, templateShown]);
 
   const hasResults =
     templateMatches || Array.from(grouped.values()).some((v) => v.length > 0);
