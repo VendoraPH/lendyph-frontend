@@ -6,7 +6,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { keyAfterFailure, keyForAttempt } from "./confirm-attempt";
-import { adjustmentOwnsErrors, conflictAction, conflictKind, isStaleDraft, staleDraftDestination } from "./refusals";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  adjustmentOwnsErrors,
+  conflictAction,
+  conflictCode,
+  conflictKind,
+  isStaleDraft,
+  staleDraftDestination,
+} from "./refusals";
 import { looseMessages, stepForRefusal } from "./wizard-steps";
 
 test("a Loan No. another loan took since step 2 sends the user back to Original Details", () => {
@@ -81,25 +90,37 @@ test("a refused Idempotency-Key is never sent again: the next attempt makes a ne
   assert.equal(keyAfterFailure("key-1", { response: { status: 409, data: { message: "…" } } }), null);
 });
 
-test("each 409 keeps the server's sentence and asks for what it needs", () => {
-  const busy = "Another registration was being saved at that moment. Save again.";
-  assert.equal(conflictKind(busy), "busy");
-  const fees =
-    "The fees deducted from proceeds changed since the balances were compared with your record (a Settings → Fees rule may have changed). Open the Fees step and check them, then compare the balances again.";
-  assert.equal(conflictKind(fees), "fees");
+const conflict = (code: string | undefined, message = "Any sentence the server words.") => ({
+  isAxiosError: true,
+  request: {},
+  response: { status: 409, data: code === undefined ? { message } : { message, code } },
+});
+
+test("each 409 is told apart by its code, never its sentence, and asks for what it needs", () => {
+  assert.equal(conflictKind(conflictCode(conflict("registration_busy"))), "busy");
+  assert.equal(conflictKind(conflictCode(conflict("registration_fees_changed"))), "fees");
   assert.deepEqual(conflictAction("fees"), { label: "Re-read the fees", step: "fees" });
-  const balances =
-    "The balances changed since they were compared with your record (a loan product setting may have changed). Open the Reconciliation step, compare them again, then save.";
-  assert.equal(conflictKind(balances), "balances");
+  assert.equal(conflictKind(conflictCode(conflict("registration_balances_changed"))), "balances");
   assert.deepEqual(conflictAction("balances"), { label: "Re-read the balances", step: "reconciliation" });
-  for (const stale of [
-    "This draft is already registered as OLD-0001.",
-    "This draft was already registered as loan OLD-0001.",
-    "This draft changed while it was being saved. Reload and try again.",
+  for (const code of [
+    "registration_already_registered",
+    "registration_loan_no_taken",
+    "registration_changed_while_saving",
+    "registration_member_changed",
+    "registration_not_a_draft",
   ]) {
-    assert.equal(conflictKind(stale), "stale", stale);
+    assert.equal(conflictKind(conflictCode(conflict(code))), "stale", code);
   }
   assert.deepEqual(conflictAction("stale"), { label: "Reload draft", step: null });
+  // A sentence alone decides nothing: no code reads as stale.
+  assert.equal(conflictKind(conflictCode(conflict(undefined, "Another registration was being saved at that moment. Save again."))), "stale");
+  assert.equal(conflictCode(new Error("boom")), null);
+});
+
+test("the wizard keeps showing the server's message and acts on the code", () => {
+  const hook = readFileSync(join(process.cwd(), "src/app/(app)/loans/existing/(wizard)/_hooks/use-wizard-draft.ts"), "utf8");
+  assert.match(hook, /conflictKind\(conflictCode\(err\)\)/);
+  assert.match(hook, /const message = getErrorMessage\(err, STALE_DRAFT_FALLBACK\)/);
 });
 
 test("a voided registration opens its loan on reload", () => {

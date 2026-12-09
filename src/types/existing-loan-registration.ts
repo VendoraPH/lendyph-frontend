@@ -121,6 +121,13 @@ export interface OpeningBalancesQuestion {
  * server works it out for the saved terms. Picked as `{fee_id, status}`: the
  * amount is never sent.
  */
+/** A saved co-maker, named by the server beside `co_maker_ids`. */
+export interface RegistrationCoMaker {
+  id: number;
+  name: string;
+  member_code: string | null;
+}
+
 export interface RegistrationCatalogFee {
   fee_id: number;
   name: string;
@@ -142,6 +149,8 @@ export interface RegistrationDraft {
   account_officer?: { id: number; name: string } | null;
   /** The catalog fees the saved product and terms take; empty until step 2 is saved, and on a registered draft. */
   catalog_fees?: RegistrationCatalogFee[];
+  /** The saved co-makers by name (`co_maker_ids` order); absent on an older draft. */
+  co_makers?: RegistrationCoMaker[];
   steps: RegistrationSteps;
   completed_steps: RegistrationServerStep[];
   confirmed: boolean;

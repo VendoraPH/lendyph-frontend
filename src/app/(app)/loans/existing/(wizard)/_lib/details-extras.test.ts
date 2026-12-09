@@ -6,7 +6,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { staffListParams, STAFF_PICKER_PURPOSES, CHOOSE_MEMBER_FIRST } from "@/lib/staff-search";
 import type { Collateral, CollateralType } from "@/types/collateral";
-import { coMakerExclusions, collateralChoices, toggleId, unnamedIds } from "./details-extras";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { CO_MAKER_ON_FILE, coMakerExclusions, coMakerOption, collateralChoices, toggleId } from "./details-extras";
 
 const TYPES = [{ id: 1, name: "Vehicle" }, { id: 2, name: "Land Title" }] as CollateralType[];
 
@@ -37,7 +39,19 @@ test("ticking adds or takes off a collateral; co-makers never offer the member o
   assert.deepEqual(toggleId([1, 2], 3), [1, 2, 3]);
   assert.deepEqual(toggleId([1, 2], 1), [2]);
   assert.deepEqual(coMakerExclusions(9, [12]), [9, 12]);
-  assert.deepEqual(unnamedIds([12, 14], { 12: {} }), [14]);
+});
+
+test("saved co-makers are named by the draft, picks by the picker, with no read per co-maker", () => {
+  const saved = [
+    { id: 12, name: "Ana Cruz", member_code: "BRW-0012" },
+    { id: 14, name: "Ben Reyes", member_code: null },
+  ];
+  assert.deepEqual(coMakerOption(12, {}, saved), { id: 12, full_name: "Ana Cruz", borrower_code: "BRW-0012" });
+  assert.deepEqual(coMakerOption(14, {}, saved), { id: 14, full_name: "Ben Reyes" });
+  assert.deepEqual(coMakerOption(20, { 20: { id: 20, full_name: "Cora Lim" } }, saved), { id: 20, full_name: "Cora Lim" });
+  assert.deepEqual(coMakerOption(30, {}, saved), { id: 30, full_name: CO_MAKER_ON_FILE });
+  const step = readFileSync(join(process.cwd(), "src/app/(app)/loans/existing/(wizard)/_components/details-step.tsx"), "utf8");
+  assert.doesNotMatch(step, /borrowerService/);
 });
 
 test("the officer list asks for the member's branch, and only once a member is chosen", () => {

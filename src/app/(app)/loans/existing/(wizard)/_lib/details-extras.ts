@@ -4,6 +4,8 @@
  * pick against the member it holds; these only shape the screen. Pure, so it
  * runs under `tsx --test`.
  */
+import type { MemberOption } from "@/hooks/use-member-search";
+import type { RegistrationCoMaker } from "@/types/existing-loan-registration";
 import { collateralLock } from "@/lib/collateral-lock";
 import { loanNumberLabel } from "@/lib/loan-number";
 import type { Collateral, CollateralType } from "@/types/collateral";
@@ -64,7 +66,21 @@ export function coMakerExclusions(borrowerId: number | null, coMakerIds: readonl
   return [borrowerId, ...coMakerIds];
 }
 
-/** The saved co-makers whose names aren't known yet, to read once. */
-export function unnamedIds(ids: readonly number[], known: Readonly<Record<number, unknown>>): number[] {
-  return ids.filter((id) => !(id in known));
+/**
+ * A co-maker's name, from the picks made on this screen first, then the
+ * draft's own `co_makers` (the server names each saved co-maker). One the
+ * draft doesn't name (a member gone from the records) reads "Co-maker on
+ * file".
+ */
+export function coMakerOption(
+  id: number,
+  picked: Readonly<Record<number, MemberOption>>,
+  saved: readonly RegistrationCoMaker[],
+): MemberOption {
+  const pick = picked[id];
+  if (pick) return pick;
+  const named = saved.find((c) => c.id === id);
+  return named
+    ? { id, full_name: named.name, ...(named.member_code ? { borrower_code: named.member_code } : {}) }
+    : { id, full_name: CO_MAKER_ON_FILE };
 }

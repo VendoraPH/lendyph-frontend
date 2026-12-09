@@ -203,6 +203,7 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
             officer={officer}
             onOfficerChange={setOfficer}
             today={today}
+            savedCoMakers={draft.co_makers ?? []}
           />
         </FormStep>
         <FormStep id="fees">

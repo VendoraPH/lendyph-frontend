@@ -9,6 +9,7 @@ import { errorsWithout, firstMessages, formAfterSave, formFromDraft, stepBody, w
 import {
   STALE_DRAFT_FALLBACK,
   conflictAction,
+  conflictCode,
   conflictKind,
   isStaleDraft,
   staleDraftDestination,
@@ -63,7 +64,7 @@ export function useWizardDraft(
   function failed(err: unknown, clearFields: readonly string[] = [], fallback = "We couldn't save this step. Please try again.") {
     if (isStaleDraft(err)) {
       const message = getErrorMessage(err, STALE_DRAFT_FALLBACK);
-      const kind = conflictKind(message);
+      const kind = conflictKind(conflictCode(err));
       if (kind === "busy") {
         setLoose(message);
         toast.error(message);

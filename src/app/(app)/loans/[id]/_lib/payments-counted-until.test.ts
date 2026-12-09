@@ -69,3 +69,26 @@ test("Payment Entry's loan carries the as-of date from the server's row", async 
   assert.equal(paymentsCountedUntil(mapLoanToActiveLoan(row)), "2026-06-30");
   assert.equal(mapLoanToActiveLoan({ id: 5, status: "ongoing" } as Parameters<typeof mapLoanToActiveLoan>[0]).payments_counted_until, null);
 });
+
+test("Payment Entry's summary row says a loan is registered, so it reads the registered sentence", async () => {
+  const { mapLoanToActiveLoan } = await import("@/app/(app)/payments/_lib/active-loans");
+  const { isRegisteredExistingLoan } = await import("./imported-loan");
+  type Row = Parameters<typeof mapLoanToActiveLoan>[0];
+  const registered = mapLoanToActiveLoan({
+    id: 6,
+    status: "ongoing",
+    payments_counted_until: "2026-06-30",
+    registration_source: "existing_loan",
+    registration_source_label: "Registered existing loan",
+  } as Row);
+  assert.equal(registered.registration_source, "existing_loan");
+  assert.equal(
+    countedUntilHint(paymentsCountedUntil(registered), isRegisteredExistingLoan(registered)),
+    "This loan was registered with its payments up to Jun 30, 2026. Record only payments made after that date.",
+  );
+  const imported = mapLoanToActiveLoan({ id: 7, status: "ongoing", payments_counted_until: "2026-06-30", registration_source: "csv_import" } as Row);
+  assert.equal(
+    countedUntilHint(paymentsCountedUntil(imported), isRegisteredExistingLoan(imported)),
+    "The imported file counts payments up to Jun 30, 2026",
+  );
+});

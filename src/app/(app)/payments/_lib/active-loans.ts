@@ -194,7 +194,7 @@ export interface ActiveLoan {
   /**
    * Whether the loan can be extended (`is_one_month_term`, the server's rule
    * behind Extend Loan), which decides whether a partial payment asks
-   * "Extend loan?" first; null when not sent (a summary row).
+   * "Extend loan?" first; null when not sent.
    */
   is_one_month_term: boolean | null;
   /**
@@ -216,7 +216,7 @@ export interface ActiveLoan {
   /**
    * How the loan entered Lendy (`registration_source`): a registered existing
    * loan's payment-date hint reads the server's own sentence. Null when not
-   * sent (a summary row).
+   * sent.
    */
   registration_source: string | null;
 }

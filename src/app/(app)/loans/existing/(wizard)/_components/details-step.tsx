@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Info } from "lucide-react";
 import { StaffPicker } from "@/components/common/staff-picker";
 import { Input } from "@/components/ui/input";
@@ -8,6 +9,8 @@ import { ratePeriodWord, readRateFrequency, readTermUnit, termUnitNoun } from "@
 import { PESO_DECIMALS, RATE_DECIMALS } from "@/lib/percent";
 import type { LoanProduct } from "@/types/loan";
 import type { StaffMember } from "@/types/staff";
+import type { RegistrationCoMaker } from "@/types/existing-loan-registration";
+import { rememberMembers, type MemberOption } from "@/hooks/use-member-search";
 import { CHOOSE_MEMBER_FIRST } from "@/lib/staff-search";
 import type { DetailsForm } from "../_lib/draft-form";
 import {
@@ -15,11 +18,11 @@ import {
   COLLATERAL_NEEDS_UPDATE,
   COLLATERAL_NEEDS_VIEW,
   OFFICER_NEEDS_MEMBER,
+  coMakerOption,
   collateralChoices,
   toggleId,
 } from "../_lib/details-extras";
 import { productDefaultFrequency } from "../../_lib/existing-loan-form";
-import { useCoMakerNames } from "../_hooks/use-co-maker-names";
 import { useMemberCollaterals } from "../_hooks/use-member-collaterals";
 import { CoMakersField } from "./co-makers-field";
 import { CollateralField } from "./collateral-field";
@@ -52,12 +55,15 @@ export function DetailsStep({
   officer,
   onOfficerChange,
   today,
+  savedCoMakers,
 }: WizardStepProps & {
   products: readonly LoanProduct[];
   productsNote: string | null;
   officer: StaffMember | null;
   onOfficerChange: (officer: StaffMember | null) => void;
   today: string;
+  /** The draft's co-makers by name, as the server sends them. */
+  savedCoMakers: readonly RegistrationCoMaker[];
 }) {
   const { can } = usePermission();
   const d = form.details;
@@ -66,7 +72,8 @@ export function DetailsStep({
   const canViewCollaterals = can("collaterals:view");
   const collateralNote = collateralLock(borrowerId, canViewCollaterals, can("collaterals:update"));
   const memberCollaterals = useMemberCollaterals(borrowerId, collateralNote === null);
-  const coMakers = useCoMakerNames(d.co_maker_ids, canSearchMembers);
+  // Picks made here, by id; saved ones are named by the draft.
+  const [picked, setPicked] = useState<Record<number, MemberOption>>({});
   const product = products.find((p) => p.id === d.loan_product_id) ?? null;
   const set = (field: keyof DetailsForm, value: DetailsForm[keyof DetailsForm]) =>
     update((f) => ({ ...f, details: { ...f.details, [field]: value } }), field);
@@ -259,11 +266,11 @@ export function DetailsStep({
       <CoMakersField
         borrowerId={borrowerId}
         ids={d.co_maker_ids}
-        nameOf={coMakers.nameOf}
+        nameOf={(id) => coMakerOption(id, picked, savedCoMakers)}
         canSearch={canSearchMembers}
         errors={errors}
         onAdd={(member) => {
-          coMakers.remember(member);
+          setPicked((p) => rememberMembers(p, [member]));
           update((f) => ({ ...f, details: { ...f.details, co_maker_ids: [...f.details.co_maker_ids, member.id] } }), "co_maker_ids", "step");
         }}
         onRemove={(index) =>

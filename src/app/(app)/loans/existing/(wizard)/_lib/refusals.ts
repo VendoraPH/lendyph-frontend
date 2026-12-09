@@ -15,25 +15,35 @@ export function isStaleDraft(err: unknown): boolean {
 }
 
 /**
- * What a 409 asks of the user, read from the server's sentence (a 409 carries
- * only `message`; `RegistrationRegistrar` words each one):
- * - `busy`: another registration was being saved at that moment ("… Save
- *   again."); nothing is wrong with this draft, so the user saves again;
- * - `fees`: the fees deducted from proceeds changed since the balances were
- *   compared (a Settings → Fees rule); re-read the draft and check the Fees step;
- * - `balances`: the balances changed since they were compared; re-read and
- *   compare them again on the Reconciliation step;
- * - `stale`: anything else (registered as …, discarded, changed while saving):
- *   reload the draft to see where it stands.
+ * What a 409 asks of the user, read from its `code` (every wizard 409 answers
+ * `{message, code}`; `RegistrationRegistrar::conflict()`). The message is
+ * still what the user reads.
+ * - `busy` (`registration_busy`): another registration was being saved at
+ *   that moment; nothing is wrong with this draft, so the user saves again;
+ * - `fees` (`registration_fees_changed`): the fees deducted from proceeds
+ *   changed since the balances were compared; re-read and check the Fees step;
+ * - `balances` (`registration_balances_changed`): the balances changed since
+ *   they were compared; re-read and compare them again on Reconciliation;
+ * - `stale`: every other code (already registered, Loan No. taken, changed
+ *   while saving, member changed, no longer a draft) or none: reload the draft
+ *   to see where it stands.
  */
 export type ConflictKind = "busy" | "fees" | "balances" | "stale";
 
-export function conflictKind(message: string): ConflictKind {
-  const said = message.toLowerCase();
-  if (said.includes("fees deducted from proceeds changed")) return "fees";
-  if (said.includes("balances changed since")) return "balances";
-  if (said.includes("was being saved at that moment")) return "busy";
-  return "stale";
+const CONFLICT_KINDS: Record<string, ConflictKind> = {
+  registration_busy: "busy",
+  registration_fees_changed: "fees",
+  registration_balances_changed: "balances",
+};
+
+/** The `code` of a 409's body, or null when it sent none. */
+export function conflictCode(err: unknown): string | null {
+  const code = (err as { response?: { data?: { code?: unknown } } } | null)?.response?.data?.code;
+  return typeof code === "string" && code !== "" ? code : null;
+}
+
+export function conflictKind(code: string | null): ConflictKind {
+  return (code !== null && CONFLICT_KINDS[code]) || "stale";
 }
 
 /** The conflict alert's button, and the step it opens once the draft is read again (null: where it stands). */
