@@ -45,7 +45,7 @@ function WizardFallback() {
  * A Server Component on purpose, and the only one of the two things it does is
  * the `<Suspense>` boundary. `DataImportView` reaches `useSearchParams` through
  * the reattach hook, and per
- * `node_modules/next/dist/docs/01-app/03-api-reference/04-functions/use-search-params.md`
+ * `node_modules/next/dist/docs/app/api-reference/functions/use-search-params.md`
  * an unwrapped call forces the client tree up to the NEAREST boundary to be
  * client-rendered — with no boundary that is the whole route, and a static
  * build fails outright with "Missing Suspense boundary with useSearchParams".
