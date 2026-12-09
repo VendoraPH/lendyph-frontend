@@ -82,6 +82,10 @@ test("Record Payment and Payment Entry block the counted days and days after tod
   assert.match(entry, /max=\{todayISO\(\)\}/);
   assert.match(entry, /countedUntilHint\(entryCountedUntil, isRegisteredExistingLoan\(selectedLoan\)\)/);
   assert.match(entry, /id="payment-date-error"/);
+  assert.match(entry, /const entryDayAfterToday = paymentDayAfterToday\(paymentDate, todayISO\(\)\);/);
+  assert.match(entry, /entryDayCounted \|\|\s+entryDayAfterToday \|\|/);
+  assert.match(entry, /"Choose another payment date\."/);
+  assert.doesNotMatch(entry, /imported file counts\./);
 });
 
 test("Payment Entry's loan carries the as-of date from the server's row", async () => {
