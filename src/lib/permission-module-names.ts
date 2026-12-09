@@ -17,6 +17,10 @@ const MODULE_NAMES: Record<string, string> = {
 export const PERMISSION_ACTION_WORDS: Readonly<Record<string, string>> = {
   "loans:edit_in_approval": "Edit loans at their approval step",
   "menu_visibility:manage": "Manage menu visibility",
+  "existing_loans:view": "View existing loan registrations",
+  "existing_loans:create": "Register existing loans",
+  "existing_loans:reconcile": "Add reconciliation adjustments",
+  "usage:view": "View billable usage",
 };
 
 /** Short words that stay lower case in a title, unless they come first. */

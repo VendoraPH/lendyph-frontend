@@ -52,10 +52,12 @@ import type { Action, Module } from "@/types";
  * `cic` is offered too (Phase 10, CIC Reporting): the backend seeds
  * `cic:view|prepare|submit|review|settings` for admin and super_admin. Each
  * works only with `branches:view_all`.
+ *
+ * `existing_loans` and `usage` are offered too (Existing Loans wizard): the
+ * backend seeds `existing_loans:view|create|reconcile` and `usage:view` for
+ * admin and super_admin (migration 2026_12_09_100500).
  */
-// `existing_loans` is seeded by the API for admin and super_admin; the role
-// editor has no checkboxes for it yet.
-export type UIModule = Exclude<Module, "collections" | "loan_adjustments" | "auto_credit" | "existing_loans">;
+export type UIModule = Exclude<Module, "collections" | "loan_adjustments" | "auto_credit">;
 
 // Applicable actions per module — only the actions that make sense for each area
 export const MODULE_ACTIONS: Record<UIModule, Action[]> = {
@@ -81,6 +83,9 @@ export const MODULE_ACTIONS: Record<UIModule, Action[]> = {
   loan_products: ["manage"],
   // Online applications (Loans → Loan Origination), in the server's order.
   loan_origination: ["view", "update", "assess", "convert", "settings"],
+  // Loans that started before Lendy (Loans → Existing Loans): read the list
+  // and drafts, keep drafts and register, document a reconciliation difference.
+  existing_loans: ["view", "create", "reconcile"],
   payments: ["view", "create", "update", "void"],
   share_capital: ["view", "create", "update"],
   collaterals: ["view", "create", "update", "delete"],
@@ -95,6 +100,8 @@ export const MODULE_ACTIONS: Record<UIModule, Action[]> = {
   // `manage` opens Settings → Menu Visibility; the server also asks for the
   // administrator password before anything shows.
   menu_visibility: ["manage"],
+  // Settings → Usage: the deployment's billable usage, read only.
+  usage: ["view"],
   audit_logs: ["view", "export"],
   auto_pay: ["view", "process", "toggle"],
   gcash: ["view", "transact", "settings"],
@@ -220,6 +227,12 @@ export const MODULE_ACTION_LABELS: Partial<Record<UIModule, Partial<Record<Actio
   },
   borrowers: { transfer: "Move members to another branch" },
   menu_visibility: { manage: "Manage menu visibility" },
+  existing_loans: {
+    view: "View existing loan registrations",
+    create: "Register existing loans",
+    reconcile: "Add reconciliation adjustments",
+  },
+  usage: { view: "View billable usage" },
   branches: { manage: "Add, edit, open and close branches" },
   interbranch_transfers: {
     view: "View interbranch transfers",
