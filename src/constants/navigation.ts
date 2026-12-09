@@ -444,6 +444,17 @@ export const EXECUTIVE_DASHBOARD_NAV: NavItem = {
   permission: EXECUTIVE_DASHBOARD_PERMISSION,
 };
 
+/**
+ * Loans → Existing Loans: the registration wizard's list (ClickUp 14zfbg0fjzv),
+ * for `existing_loans:view`. Its pages answer not found while the flag is off.
+ */
+export const EXISTING_LOANS_NAV: NavSubItem = {
+  title: "Existing Loans",
+  href: "/loans/existing",
+  permission: "existing_loans:view",
+  module: "data_import",
+};
+
 export const SIDEBAR_NAV: NavItem[] = [
   {
     title: "Dashboard",
@@ -477,6 +488,10 @@ export const SIDEBAR_NAV: NavItem[] = [
     children: [
       { title: "All Loans", href: "/loans" },
       { title: "New Application", href: "/loans/new", permission: "loans:create" },
+      // NEXT_PUBLIC_ENABLE_EXISTING_LOANS only. Data Import owns /loans/existing
+      // in Menu Visibility, as the backend's wizard routes answer 404 while it
+      // hides Data Import.
+      ...(env.features.existingLoans ? [EXISTING_LOANS_NAV] : []),
       { title: "Amortization Calculator", href: "/loans/amortization" },
       // binhs-coop only — gated on NEXT_PUBLIC_ENABLE_BINHS_AMORTIZATION at
       // build time. The route itself also 404s when the flag is off.

@@ -53,7 +53,9 @@ import type { Action, Module } from "@/types";
  * `cic:view|prepare|submit|review|settings` for admin and super_admin. Each
  * works only with `branches:view_all`.
  */
-export type UIModule = Exclude<Module, "collections" | "loan_adjustments" | "auto_credit">;
+// `existing_loans` is seeded by the API for admin and super_admin; the role
+// editor has no checkboxes for it yet.
+export type UIModule = Exclude<Module, "collections" | "loan_adjustments" | "auto_credit" | "existing_loans">;
 
 // Applicable actions per module — only the actions that make sense for each area
 export const MODULE_ACTIONS: Record<UIModule, Action[]> = {

@@ -81,6 +81,10 @@ export type Module =
   // without an approval chain. The backend migration grants `imports:process`
   // to `super_admin` and `admin` only.
   | "imports"
+  // The Existing Loans Registration wizard: `view` reads drafts and the list,
+  // `create` saves drafts and registers, `reconcile` adds a documented
+  // reconciliation adjustment. Seeded for admin and super_admin only.
+  | "existing_loans"
   // ── Accounting ──
   //
   // Split across five modules rather than collapsed into one, because the
