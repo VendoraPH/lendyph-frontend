@@ -56,6 +56,8 @@ import { FIT_CLASSES } from "@/lib/page-fill";
 import { FormStep, FormStepper, type FormStepperHandle, type StepErrors } from "@/components/common/form-stepper";
 import { FORM_STEP_GRID } from "@/lib/form-stepper";
 import { todayISO } from "@/lib/format";
+import type { SubmitPhase } from "@/lib/submit-phase";
+import { memberSubmitLock } from "../../_lib/member-submit";
 import {
   editMemberPayload,
   memberFieldErrors,
@@ -151,7 +153,10 @@ function EditBorrowerContent() {
   const [borrower, setBorrower] = useState<Borrower | null>(null);
   const [form, setForm] = useState<BorrowerFormData>(emptyForm());
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  // One save at a time, and none after a save succeeded (as New Loan, #735).
+  // A failed or refused save, or a failed upload, frees the form.
+  const [submitPhase, setSubmitPhase] = useState<SubmitPhase>("idle");
+  const [submitLock] = useState(() => memberSubmitLock(setSubmitPhase));
   const stepperRef = useRef<FormStepperHandle>(null);
   const steps = memberFormSteps({ mode: "edit", married: form.civil_status === "married" });
 
@@ -385,6 +390,10 @@ function EditBorrowerContent() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    await submitLock.run(saveMember);
+  }
+
+  async function saveMember() {
 
     // A missing branch means the member isn't assigned to one — a
     // configuration problem, not something the operator can fix on this form.
@@ -426,7 +435,6 @@ function EditBorrowerContent() {
       return;
     }
 
-    setSubmitting(true);
     try {
       const payload = editMemberPayload(form);
 
@@ -475,6 +483,8 @@ function EditBorrowerContent() {
         return;
       }
 
+      // Saved: the form stays locked while the member's page opens.
+      submitLock.succeed();
       toast.success("Member updated");
       router.push(`/borrowers/${borrowerId}`);
     } catch (err: unknown) {
@@ -482,8 +492,6 @@ function EditBorrowerContent() {
       const response = (err as { response?: { status?: number; data?: { errors?: StepErrors } } })?.response;
       if (response?.status === 422 && response.data?.errors) stepperRef.current?.showErrors(response.data.errors);
       notifyError(err, "We couldn't save your changes. Please check the details and try again.");
-    } finally {
-      setSubmitting(false);
     }
   }
 
@@ -529,7 +537,7 @@ function EditBorrowerContent() {
           onInvalid={notifyStepErrors}
           submitLabel="Save Changes"
           submittingLabel="Saving..."
-          submitting={submitting}
+          submitting={submitPhase !== "idle"}
           actions={
             <Link
               href={`/borrowers/${borrowerId}`}
