@@ -48,6 +48,8 @@ import { FIT_CLASSES } from "@/lib/page-fill";
 import { FormStep, FormStepper, type FormStepperHandle, type StepErrors } from "@/components/common/form-stepper";
 import { FORM_STEP_GRID } from "@/lib/form-stepper";
 import { todayISO } from "@/lib/format";
+import type { SubmitPhase } from "@/lib/submit-phase";
+import { memberSubmitLock } from "../_lib/member-submit";
 import {
   memberFieldErrors,
   memberFormSteps,
@@ -131,7 +133,11 @@ function NewBorrowerContent() {
   const { can } = usePermission();
   const { user } = useAuth();
   const [form, setForm] = useState<BorrowerFormData>(emptyForm());
-  const [submitting, setSubmitting] = useState(false);
+  // One save at a time, and none after the member was created (as New Loan,
+  // #735): the lock refuses a second click before the next render, and the
+  // phase keeps the button busy until the page changes.
+  const [submitPhase, setSubmitPhase] = useState<SubmitPhase>("idle");
+  const [submitLock] = useState(() => memberSubmitLock(setSubmitPhase));
   // Surface the backend's Levenshtein/birthdate duplicate detection as a
   // confirmation dialog instead of leaking "Pass force=true to create
   // anyway" through the field-errors panel. See handleSubmit for wiring.
@@ -149,7 +155,6 @@ function NewBorrowerContent() {
   // Running the pre-check is a list fetch, not instant. Show a spinner on
   // the submit button while it's in flight so the form doesn't feel stuck.
   const [checkingDuplicate, setCheckingDuplicate] = useState(false);
-  const [creatingAnyway, setCreatingAnyway] = useState(false);
   const stepperRef = useRef<FormStepperHandle>(null);
   const steps = memberFormSteps({ mode: "create", married: form.civil_status === "married" });
 
@@ -357,6 +362,10 @@ function NewBorrowerContent() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    await submitLock.run(checkAndSubmit);
+  }
+
+  async function checkAndSubmit() {
 
     // A missing branch means the signed-in user isn't assigned to one — a
     // configuration problem, not something the operator can fix on this form.
@@ -597,15 +606,16 @@ function NewBorrowerContent() {
     };
   }
 
+  // Runs inside submitLock.run: handleSubmit's, or Create Anyway's.
   async function submitBorrower(force: boolean) {
-    if (force) setCreatingAnyway(true);
-    else setSubmitting(true);
     const idRows = validIdRowsToSend(validIds);
     try {
       // The member and their valid IDs go in one request, so the server stores
       // them together: a refused ID saves no member. Only blank rows stay home.
       const created = await borrowerService.createWithValidIds(newMemberFormData(form, force, validIds, idRows));
       const borrowerId = (created as unknown as { id: number }).id;
+      // The member exists from here, so the form stays locked until the page changes.
+      submitLock.succeed();
 
       // Then the photo. The IDs are already on file.
       const uploads = await uploadMemberFiles({
@@ -657,9 +667,6 @@ function NewBorrowerContent() {
       // error marks the form row it came from.
       if (apiError?.response?.status === 422) stepperRef.current?.showErrors(validIdErrorsOnFormRows(errs, idRows));
       notifyError(err, "We couldn't save this member. Please check the details and try again.");
-    } finally {
-      setSubmitting(false);
-      setCreatingAnyway(false);
     }
   }
 
@@ -689,7 +696,7 @@ function NewBorrowerContent() {
           onInvalid={notifyStepErrors}
           submitLabel="Create Member"
           submittingLabel={checkingDuplicate ? "Checking..." : "Creating..."}
-          submitting={submitting || checkingDuplicate}
+          submitting={submitPhase !== "idle"}
           actions={
             <Link
               href="/borrowers"
@@ -1437,18 +1444,18 @@ function NewBorrowerContent() {
             <Button
               variant="outline"
               onClick={() => setDuplicateMatch(null)}
-              disabled={creatingAnyway}
+              disabled={submitPhase !== "idle"}
             >
               Review Details
             </Button>
             <Button
               className="bg-brand-orange text-brand-orange-foreground hover:bg-brand-orange-dark"
               onClick={async () => {
-                await submitBorrower(true);
+                await submitLock.run(() => submitBorrower(true));
               }}
-              disabled={creatingAnyway}
+              disabled={submitPhase !== "idle"}
             >
-              {creatingAnyway ? "Creating..." : "Create Anyway"}
+              {submitPhase !== "idle" ? "Creating..." : "Create Anyway"}
             </Button>
           </div>
         </DialogContent>
