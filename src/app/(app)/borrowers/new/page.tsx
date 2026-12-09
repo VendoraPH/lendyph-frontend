@@ -9,7 +9,6 @@ import { toast } from "sonner";
 import { idFileNameProblem } from "@/lib/file-validation";
 import { notifyError, notifyValidation } from "@/lib/notify";
 import { sentencesMessage } from "@/app/(app)/borrowers/_components/utils";
-import { isBlankValidId, validateValidIds } from "@/lib/valid-id";
 import { isDuplicateNameMessage } from "@/lib/duplicate-error";
 import { afterCreate, uploadFailureMessage, uploadMemberFiles } from "../[id]/_lib/member-uploads";
 import { usePermission } from "@/hooks/use-permission";
@@ -53,9 +52,12 @@ import {
   memberFieldErrors,
   memberFormSteps,
   memberStepMessage,
-  newMemberPayload,
+  newMemberFormData,
   requiredMemberFieldErrors,
   validateMemberStep,
+  validIdErrorsOnFormRows,
+  validIdRowsToSend,
+  validIdStepErrors,
   type NewMemberFormData,
 } from "../_lib/member-form-steps";
 
@@ -389,13 +391,12 @@ function NewBorrowerContent() {
       return;
     }
 
-    // IDs are optional here — staff can add a member now and collect IDs later
-    // — but an ID that was started must be complete. Incomplete rows used to be
-    // filtered out at upload time, so the member was created and the ID quietly
-    // went nowhere.
-    const idCheck = validateValidIds(validIds, { requireAtLeastOne: false });
-    if (!idCheck.ok) {
-      toast.error(sentencesMessage(idCheck.errors.map((e) => e.message)));
+    // At least one valid ID, with its type, number and picture (ClickUp
+    // 14zfbg0fyd8), and every ID that was started must be complete.
+    const idProblems = validIdStepErrors(validIds, { requireOne: true });
+    if (Object.keys(idProblems).length > 0) {
+      toast.error(sentencesMessage(Object.values(idProblems)));
+      stepperRef.current?.showErrors(idProblems);
       return;
     }
 
@@ -599,53 +600,33 @@ function NewBorrowerContent() {
   async function submitBorrower(force: boolean) {
     if (force) setCreatingAnyway(true);
     else setSubmitting(true);
+    const idRows = validIdRowsToSend(validIds);
     try {
-      const created = await borrowerService.create(
-        newMemberPayload(form, force) as Parameters<typeof borrowerService.create>[0]
-      );
+      // The member and their valid IDs go in one request, so the server stores
+      // them together: a refused ID saves no member. Only blank rows stay home.
+      const created = await borrowerService.createWithValidIds(newMemberFormData(form, force, validIds, idRows));
       const borrowerId = (created as unknown as { id: number }).id;
 
-      // Then the photo and the IDs (front and back separately). Only blank ID
-      // rows are dropped — completeness was already enforced above, and
-      // filtering on it here is what used to discard an ID in silence.
+      // Then the photo. The IDs are already on file.
       const uploads = await uploadMemberFiles({
         photo: borrowerId ? profilePhoto : null,
-        ids: borrowerId ? validIds.filter((v) => !isBlankValidId(v)) : [],
+        ids: [],
         uploadPhoto: (photo) => {
           const photoData = new FormData();
           photoData.append("photo", photo);
           return borrowerService.uploadPhoto(borrowerId, photoData);
         },
-        uploadId: (entry) => {
-          const idData = new FormData();
-          idData.append("type", entry.type);
-          if (entry.type === "others" && entry.custom_type_name.trim()) {
-            idData.append("custom_type_name", entry.custom_type_name.trim());
-          }
-          if (entry.id_number.trim()) idData.append("id_number", entry.id_number.trim());
-          if (entry.front_file) idData.append("front_file", entry.front_file);
-          if (entry.back_file) idData.append("back_file", entry.back_file);
-          return borrowerService.uploadValidId(borrowerId, idData);
-        },
+        uploadId: () => Promise.resolve(),
       });
 
       // The member exists now, so a failed upload is never retried from this
       // form, which would create them twice: the edit page takes it instead.
       const next = afterCreate(borrowerId, uploads.anyFailed, can);
-      const options = {
-        saved: "Member saved",
-        hint: next.retryHere ? "Add it again on this page." : undefined,
-        // The edit page lists the IDs on file; the member's page has them on its Documents tab.
-        uncertainHint: next.retryHere
-          ? "Check the list below before adding it again."
-          : "Check the member's Documents tab before adding it again.",
-      };
       if (uploads.photoError !== null) {
-        const { title, description } = uploadFailureMessage("photo", uploads.photoError, options);
-        toast.error(title, { description });
-      }
-      for (const failed of uploads.failedIds) {
-        const { title, description } = uploadFailureMessage("ID", failed.error, options);
+        const { title, description } = uploadFailureMessage("photo", uploads.photoError, {
+          saved: "Member saved",
+          hint: next.retryHere ? "Add it again on this page." : undefined,
+        });
         toast.error(title, { description });
       }
 
@@ -672,8 +653,9 @@ function NewBorrowerContent() {
         return;
       }
 
-      // Open the step holding the first field the server refused.
-      if (apiError?.response?.status === 422) stepperRef.current?.showErrors(errs);
+      // Open the step holding the first field the server refused; an ID's
+      // error marks the form row it came from.
+      if (apiError?.response?.status === 422) stepperRef.current?.showErrors(validIdErrorsOnFormRows(errs, idRows));
       notifyError(err, "We couldn't save this member. Please check the details and try again.");
     } finally {
       setSubmitting(false);
@@ -703,7 +685,7 @@ function NewBorrowerContent() {
           ref={stepperRef}
           steps={steps}
           mode="create"
-          validateStep={(id) => validateMemberStep(steps.find((s) => s.id === id), form, validIds)}
+          validateStep={(id) => validateMemberStep(steps.find((s) => s.id === id), form, validIds, todayISO(), "create")}
           onInvalid={notifyStepErrors}
           submitLabel="Create Member"
           submittingLabel={checkingDuplicate ? "Checking..." : "Creating..."}
@@ -1123,7 +1105,8 @@ function NewBorrowerContent() {
           {/* Valid IDs */}
           <FormStep id="valid_ids">
             <Card>
-              <CardContent className="pt-6 fit:pt-0 space-y-4">
+              {/* data-field: a missing ID focuses "Add ID". */}
+              <CardContent className="pt-6 fit:pt-0 space-y-4" data-field="valid_ids">
                 <div className="flex items-center justify-end">
                   <Button
                     type="button"
@@ -1138,7 +1121,7 @@ function NewBorrowerContent() {
 
                 {validIds.length === 0 ? (
                   <p className="text-sm text-muted-foreground py-4 text-center">
-                    No valid IDs added. Click &quot;Add ID&quot; to attach identification documents.
+                    No valid IDs added yet. A new member needs at least one: click &quot;Add ID&quot;, then choose its type, enter its number and add a picture.
                   </p>
                 ) : (
                   <div className="grid gap-4 xl:grid-cols-2">

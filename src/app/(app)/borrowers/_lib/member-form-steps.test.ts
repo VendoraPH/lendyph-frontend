@@ -6,9 +6,13 @@ import {
   memberFieldErrors,
   memberFormSteps,
   memberStepMessage,
+  NEW_MEMBER_VALID_ID_REQUIRED,
+  newMemberFormData,
   newMemberPayload,
   requiredMemberFieldErrors,
   validateMemberStep,
+  validIdErrorsOnFormRows,
+  validIdRowsToSend,
   validIdStepErrors,
   type MemberFormData,
   type NewMemberFormData,
@@ -302,4 +306,87 @@ test("a step's toast: missing fields by name, and full sentences as they are", (
     memberStepMessage({ city: "City / Municipality", date_hired: "The date hired cannot be in the future." }),
     "Please enter a valid City / Municipality. The date hired cannot be in the future.",
   );
+});
+
+function picture(name: string): File {
+  return new File(["x"], name, { type: "image/jpeg" });
+}
+
+const passport = { ...blankId, type: "passport", id_number: " P123 ", front_file: picture("front.jpg") };
+
+test("Add Member's Valid IDs step needs at least one complete ID, checked on Next", () => {
+  const steps = memberFormSteps({ mode: "create", married: false });
+  const ids = steps.find((s) => s.id === "valid_ids");
+  const required = { valid_ids: NEW_MEMBER_VALID_ID_REQUIRED };
+  assert.deepEqual(validateMemberStep(ids, filledForm(), [], TODAY, "create"), required);
+  assert.deepEqual(validateMemberStep(ids, filledForm(), [blankId], TODAY, "create"), required);
+  assert.equal(validateMemberStep(ids, filledForm(), [passport], TODAY, "create"), true);
+  assert.equal(validateMemberStep(ids, filledForm(), [blankId, passport], TODAY, "create"), true);
+  // A started row reports its own missing parts, not the "at least one" line.
+  assert.deepEqual(validateMemberStep(ids, filledForm(), [{ ...blankId, type: "passport" }], TODAY, "create"), {
+    "valid_ids.0.id_number": "Enter the ID number for ID 1.",
+    "valid_ids.0.front_file": "Upload the front of ID 1.",
+  });
+  // An "others" ID needs its name too.
+  assert.deepEqual(
+    validateMemberStep(ids, filledForm(), [{ ...passport, type: "others" }], TODAY, "create"),
+    { "valid_ids.0.custom_type_name": "Name the ID type for ID 1." },
+  );
+  // The other steps don't carry the ID rule.
+  assert.equal(validateMemberStep(steps.find((s) => s.id === "personal"), filledForm(), [], TODAY, "create"), true);
+});
+
+test("Edit Member never needs an ID", () => {
+  const ids = memberFormSteps({ mode: "edit", married: false }).find((s) => s.id === "valid_ids");
+  assert.equal(validateMemberStep(ids, filledForm(), [], TODAY, "edit"), true);
+  assert.equal(validateMemberStep(ids, filledForm(), [], TODAY), true);
+  assert.deepEqual(validIdStepErrors([]), {});
+  assert.deepEqual(validIdStepErrors([], { requireOne: true }), { valid_ids: NEW_MEMBER_VALID_ID_REQUIRED });
+});
+
+test("Add Member sends its fields and IDs as one multipart body, blank rows left out", () => {
+  const back = picture("back.png");
+  const other = { ...blankId, type: "others", custom_type_name: " Barangay ID ", id_number: "B-1", front_file: picture("b.jpg"), back_file: back };
+  const validIds = [blankId, passport, blankId, other];
+  const rows = validIdRowsToSend(validIds);
+  assert.deepEqual(rows, [1, 3]);
+
+  const body = newMemberFormData(filledForm({ civil_status: "single" }), true, validIds, rows);
+  assert.equal(body.get("first_name"), "Juan");
+  assert.equal(body.get("branch_id"), "2");
+  assert.equal(body.get("pledge_amount"), "500");
+  assert.equal(body.get("force"), "1");
+  assert.equal(body.get("valid_ids[0][type]"), "passport");
+  assert.equal(body.get("valid_ids[0][id_number]"), "P123");
+  assert.equal(body.get("valid_ids[0][custom_type_name]"), null);
+  assert.equal((body.get("valid_ids[0][front_file]") as File).name, "front.jpg");
+  assert.equal(body.get("valid_ids[0][back_file]"), null);
+  assert.equal(body.get("valid_ids[1][type]"), "others");
+  assert.equal(body.get("valid_ids[1][custom_type_name]"), "Barangay ID");
+  assert.equal((body.get("valid_ids[1][back_file]") as File).name, "back.png");
+  assert.equal(body.get("valid_ids[2][type]"), null);
+
+  // Every member field the JSON create sent still goes, as text.
+  for (const key of Object.keys(newMemberPayload(filledForm({ civil_status: "single" }), true))) {
+    assert.ok(body.has(key), key);
+  }
+  assert.equal(newMemberFormData(filledForm(), false, []).has("force"), false);
+});
+
+test("the server's ID errors land on the form row they came from", () => {
+  const errors = {
+    "valid_ids.0.front_file": ["The ID's front must be a picture (JPG or PNG) or a PDF."],
+    "valid_ids.1.id_number": ["Enter the ID number."],
+    valid_ids: ["Add at least one valid ID: its type, its number and a picture of it."],
+    first_name: ["Taken."],
+  };
+  assert.deepEqual(validIdErrorsOnFormRows(errors, [1, 3]), {
+    "valid_ids.1.front_file": errors["valid_ids.0.front_file"],
+    "valid_ids.3.id_number": errors["valid_ids.1.id_number"],
+    valid_ids: errors.valid_ids,
+    first_name: errors.first_name,
+  });
+  const steps = memberFormSteps({ mode: "create", married: false });
+  assert.equal(steps[stepIndexForField("valid_ids", steps)]?.id, "valid_ids");
+  assert.equal(steps[stepIndexForField("valid_ids.3.id_number", steps)]?.id, "valid_ids");
 });
