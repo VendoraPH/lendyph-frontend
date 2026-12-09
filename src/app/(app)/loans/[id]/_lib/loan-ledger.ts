@@ -48,6 +48,10 @@ export interface LedgerViewRow {
    */
   insurance: { amount: number | null; restored: boolean };
   balances: LedgerBalancesView;
+  /** A registered existing loan's history (`historical`): recorded at registration, never a Lendy receipt. */
+  historical: boolean;
+  /** A past payment's own reference and amount, as the record shows them; null on any other row. */
+  history: { reference: string | null; amountPaid: number | null } | null;
 }
 
 export interface LedgerView {
@@ -63,12 +67,28 @@ const KIND_LABELS: Record<string, string> = {
   penalty_charge: "Penalty charged",
   adjustment: "Adjustment",
   void: "Payment voided",
+  // A registered existing loan's history, recorded at registration.
+  historical_penalty: "Penalty charged before Lendy",
+  historical_payment: "Payment before Lendy",
+  reconciliation_adjustment: "Reconciliation adjustment",
 };
 
+/** What marks a history row on screen. */
+export const HISTORY_MARK = "Recorded at registration";
+
+/**
+ * A history row's remarks without the server's lead-in ("Recorded at
+ * registration: payment OR-1", "Reconciliation adjustment at registration:
+ * Principal Balance"), since its badge and Entry already say it.
+ */
+export function historyDescription(description: string): string {
+  return description.replace(/^(?:Recorded at registration|Reconciliation adjustment at registration):\s*/i, "");
+}
+
 /** Kinds whose positive figures raise what is owed. */
-const RAISES = new Set(["release", "extension_charge", "penalty_charge", "void"]);
+const RAISES = new Set(["release", "extension_charge", "penalty_charge", "void", "historical_penalty"]);
 /** Kinds whose positive figures lower what is owed. */
-const LOWERS = new Set(["repayment", "extension_payment"]);
+const LOWERS = new Set(["repayment", "extension_payment", "historical_payment"]);
 /** Kinds that record a payment (and so name the repayment it was). */
 const PAYMENTS = new Set(["repayment", "extension_payment"]);
 
@@ -133,6 +153,14 @@ export function readLoanLedger(raw: unknown): LedgerView | null {
       scb: cell(kind, figure(r.scb)),
       insurance: { amount: figure(r.insurance), restored: kind === "void" },
       balances: balancesOf(r.balances),
+      historical: r.historical === true,
+      history:
+        kind === "historical_payment"
+          ? {
+              reference: typeof r.reference_number === "string" && r.reference_number !== "" ? r.reference_number : null,
+              amountPaid: figure(r.amount_paid),
+            }
+          : null,
     };
   });
   return { rows, closing: balancesOf(data.closing) };
@@ -173,10 +201,14 @@ interface LedgerRepayment {
  * payment.
  */
 export function ledgerRowPayment(
-  row: { kind: string; repaymentId: number | null },
+  row: { kind: string; repaymentId: number | null; history?: LedgerViewRow["history"] },
   repayment: LedgerRepayment | undefined,
   loanStatus: string,
 ): { refNo: string; amountPaid: number | null; voided: boolean; canVoid: boolean } {
+  // A payment from before Lendy: its own reference and amount, and no Void.
+  if (row.history) {
+    return { refNo: row.history.reference ?? "—", amountPaid: row.history.amountPaid, voided: false, canVoid: false };
+  }
   if (row.repaymentId === null || repayment === undefined) {
     return { refNo: "—", amountPaid: null, voided: false, canVoid: false };
   }

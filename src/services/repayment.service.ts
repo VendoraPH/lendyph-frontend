@@ -93,6 +93,15 @@ export const repaymentService = {
     ),
 
   /**
+   * A registered existing loan's past payments (`historical_payments`), read
+   * from the same list: every page carries them whole and unpaginated beside
+   * the receipts, so one row of receipts is asked for. Never receipts
+   * themselves; empty on any other loan.
+   */
+  historicalPayments: async (loanId: number): Promise<unknown> =>
+    api.getRaw<unknown>(API_ENDPOINTS.REPAYMENTS.LIST(loanId), { params: { per_page: 1 } }),
+
+  /**
    * ONE PAGE of `GET /repayments` — every loan's repayments, not one loan's.
    *
    * This was called `listAll`, which in this codebase means "drained across

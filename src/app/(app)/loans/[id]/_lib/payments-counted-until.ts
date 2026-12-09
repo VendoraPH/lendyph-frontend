@@ -31,9 +31,16 @@ function dayInWords(day: string): string {
   return `${MONTHS[Number(month) - 1]} ${Number(date)}, ${year}`;
 }
 
-/** The hint under the payment date, or null when the loan has no as-of date. */
-export function countedUntilHint(until: string | null): string | null {
-  return until === null ? null : `The imported file counts payments up to ${dayInWords(until)}`;
+/**
+ * The hint under the payment date, or null when the loan has no as-of date. A
+ * registered existing loan reads the server's own sentence for it
+ * (`ImportedPaymentsCutoff::message()`), since it has no imported file.
+ */
+export function countedUntilHint(until: string | null, registered = false): string | null {
+  if (until === null) return null;
+  return registered
+    ? `This loan was registered with its payments up to ${dayInWords(until)}. Record only payments made after that date.`
+    : `The imported file counts payments up to ${dayInWords(until)}`;
 }
 
 /** The first day a payment may be dated (`Y-m-d`), the day after the as-of date; null when there is none. */

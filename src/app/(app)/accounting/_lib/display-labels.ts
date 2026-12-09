@@ -26,6 +26,8 @@ const JOURNAL_SOURCE_LABELS: Record<string, string> = {
   savings_interest: "Savings interest",
   time_deposit: "Time deposit placement",
   time_deposit_settlement: "Time deposit settlement",
+  // A registered existing loan's opening position (Existing Loans).
+  existing_loan: "Existing loan opening position",
 };
 
 /** The source is a string, not `JournalSource`: the server has values the union doesn't. */

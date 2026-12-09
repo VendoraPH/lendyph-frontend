@@ -11,6 +11,8 @@ import { currencyOrDash } from "@/lib/report-format";
 import { cn } from "@/lib/utils";
 import type { Repayment } from "@/types";
 import {
+  HISTORY_MARK,
+  historyDescription,
   ledgerRowDescription,
   ledgerRowPayment,
   type LedgerBalancesView,
@@ -99,10 +101,18 @@ function LedgerRow({
   actionLoading: boolean;
 }) {
   const payment = ledgerRowPayment(row, repayment, loanStatus);
-  const description = ledgerRowDescription(row.description, payment.voided);
+  const description = row.historical
+    ? historyDescription(row.description)
+    : ledgerRowDescription(row.description, payment.voided);
   const repaymentId = row.repaymentId;
   return (
-    <tr className={cn("border-b transition-colors hover:bg-muted/30", row.kind === "release" && "bg-blue-50/40 dark:bg-blue-950/20")}>
+    <tr
+      className={cn(
+        "border-b transition-colors hover:bg-muted/30",
+        row.kind === "release" && "bg-blue-50/40 dark:bg-blue-950/20",
+        row.historical && "bg-muted/20",
+      )}
+    >
       <td className="border-r px-3 py-2 text-left whitespace-nowrap">{row.date ? formatDate(row.date) : "—"}</td>
       <td className="border-r px-3 py-2 text-center text-muted-foreground">{payment.refNo}</td>
       <td className="border-r px-3 py-2 text-left font-medium whitespace-nowrap">{row.label}</td>
@@ -115,6 +125,9 @@ function LedgerRow({
       <td className="px-3 py-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-muted-foreground">{description || dash}</span>
+          {row.historical && (
+            <Badge variant="outline" className="shrink-0 text-[10px] px-1 py-0">{HISTORY_MARK}</Badge>
+          )}
           {payment.voided && (
             <Badge variant="destructive" className="shrink-0 text-[10px] px-1 py-0">Voided</Badge>
           )}

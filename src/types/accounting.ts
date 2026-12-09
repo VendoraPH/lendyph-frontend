@@ -124,7 +124,10 @@ export type JournalSource =
   | "savings"
   | "savings_interest"
   | "time_deposit"
-  | "time_deposit_settlement";
+  | "time_deposit_settlement"
+  // A registered existing loan's opening position (Existing Loans), and its
+  // reversal when the loan is voided.
+  | "existing_loan";
 
 /**
  * `draft` is editable and affects nothing. `posted` is live and immutable —

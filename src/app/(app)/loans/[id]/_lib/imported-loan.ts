@@ -47,7 +47,16 @@ export function isRegisteredExistingLoan(loan: { registration_source?: string | 
   return loan?.registration_source === "existing_loan";
 }
 
-export const REGISTERED_APPROVAL_TITLE = "Registered existing loan (no approval chain)";
+/** How the loan entered Lendy, in the server's words (`registration_source_label`): "Registered existing loan". */
+export function registrationSourceLabel(loan: { registration_source_label?: string | null } | null | undefined): string {
+  const label = loan?.registration_source_label?.trim();
+  return label ? label : "Registered existing loan";
+}
+
+/** The approval card's title for a registered loan: "Registered existing loan (no approval chain)". */
+export function registeredApprovalTitle(loan: { registration_source_label?: string | null } | null | undefined): string {
+  return `${registrationSourceLabel(loan)} (no approval chain)`;
+}
 
 export function registeredApprovalNote(loan: { display_number?: string | null } | null | undefined): string {
   const number = loan?.display_number?.trim() ? loan.display_number.trim() : null;

@@ -213,6 +213,12 @@ export interface ActiveLoan {
    * this day, so a payment on it or before is refused. Null on any other loan.
    */
   payments_counted_until: string | null;
+  /**
+   * How the loan entered Lendy (`registration_source`): a registered existing
+   * loan's payment-date hint reads the server's own sentence. Null when not
+   * sent (a summary row).
+   */
+  registration_source: string | null;
 }
 
 /** The schedule row fields the penalty note reads, as sent. */
@@ -274,6 +280,7 @@ export function mapLoanToActiveLoan(loan: Loan): ActiveLoan {
     member_status: typeof l.borrower?.status === "string" ? l.borrower.status : null,
     has_build_up: loanHasBuildUp(l.scb_amount),
     payments_counted_until: typeof l.payments_counted_until === "string" ? l.payments_counted_until : null,
+    registration_source: typeof l.registration_source === "string" ? l.registration_source : null,
   };
 }
 

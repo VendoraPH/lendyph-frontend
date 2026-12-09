@@ -1287,6 +1287,7 @@ function normalizeSoaTransactionRow(raw: Record<string, unknown>): Record<string
   const referenceText = reference ? `Ref. ${reference}` : null;
   const line = normalizeTransactionRow(raw);
   const voided = pick(raw, ["voided"]) === true;
+  const historical = soaLineIsHistory(raw);
   const type = pick(raw, ["type"]);
   const isPayment = typeof type !== "string" || /payment/.test(type);
   const showsParts = isPayment || type === "paid_before_import";
@@ -1294,6 +1295,8 @@ function normalizeSoaTransactionRow(raw: Record<string, unknown>): Record<string
 
   return {
     ...line,
+    // A registered existing loan's history has no Lendy receipt: its Reference says where it came from.
+    reference: historical ? SOA_HISTORY_MARK : line.reference,
     particulars: voided
       ? voidedParticulars(line.particulars, pick(raw, ["amount_paid"]))
       : line.particulars,
@@ -1310,6 +1313,22 @@ function normalizeSoaTransactionRow(raw: Record<string, unknown>): Record<string
     overpayment_applied: part("overpayment_applied"),
     principal_balance: pick(raw, ["principal_balance", "balance"]),
   };
+}
+
+/** The Reference of a registered existing loan's past payment, penalty or reconciliation line. */
+export const SOA_HISTORY_MARK = "Recorded at registration";
+
+const SOA_HISTORY_KINDS = new Set(["historical_payment", "historical_penalty", "reconciliation_adjustment"]);
+
+/**
+ * Whether a Statement of Account line is a registered existing loan's history
+ * (`historical`, or one of its kinds: `historical_payment`,
+ * `historical_penalty`, `reconciliation_adjustment`).
+ */
+export function soaLineIsHistory(raw: Record<string, unknown>): boolean {
+  if (pick(raw, ["historical"]) === true) return true;
+  const kind = pick(raw, ["kind", "type"]);
+  return typeof kind === "string" && SOA_HISTORY_KINDS.has(kind);
 }
 
 /** A voided line's words: the mark, capitalised, and the receipt's amount when sent. */
