@@ -1,23 +1,47 @@
 import { Info } from "lucide-react";
 import { StaffPicker } from "@/components/common/staff-picker";
 import { Input } from "@/components/ui/input";
+import { usePermission } from "@/hooks";
 import { INTEREST_METHOD_LABELS, PAYMENT_FREQUENCY_OPTIONS } from "@/constants";
 import { FORM_STEP_GRID } from "@/lib/form-stepper";
 import { ratePeriodWord, readRateFrequency, readTermUnit, termUnitNoun } from "@/lib/loan-terms";
 import { PESO_DECIMALS, RATE_DECIMALS } from "@/lib/percent";
 import type { LoanProduct } from "@/types/loan";
 import type { StaffMember } from "@/types/staff";
+import { CHOOSE_MEMBER_FIRST } from "@/lib/staff-search";
 import type { DetailsForm } from "../_lib/draft-form";
+import {
+  COLLATERAL_NEEDS_MEMBER,
+  COLLATERAL_NEEDS_UPDATE,
+  COLLATERAL_NEEDS_VIEW,
+  OFFICER_NEEDS_MEMBER,
+  collateralChoices,
+  toggleId,
+} from "../_lib/details-extras";
 import { productDefaultFrequency } from "../../_lib/existing-loan-form";
+import { useCoMakerNames } from "../_hooks/use-co-maker-names";
+import { useMemberCollaterals } from "../_hooks/use-member-collaterals";
+import { CoMakersField } from "./co-makers-field";
+import { CollateralField } from "./collateral-field";
 import { FieldShell, FormInput, SelectField } from "./fields";
 import type { WizardStepProps } from "./step-props";
 
 const FREQUENCY_ITEMS = PAYMENT_FREQUENCY_OPTIONS.map((o) => ({ value: o.value as string, label: o.label }));
 
+/** The collateral list's note for what this user may do, or null when they can pledge. */
+function collateralLock(borrowerId: number | null, canView: boolean, canUpdate: boolean): string | null {
+  if (!canUpdate) return COLLATERAL_NEEDS_UPDATE;
+  if (!canView) return COLLATERAL_NEEDS_VIEW;
+  return borrowerId === null ? COLLATERAL_NEEDS_MEMBER : null;
+}
+
 /**
  * Step 2: the loan as it was released. Interest Type, the rate's period and
- * the term's unit are the product's, as on the loan form. Co-makers,
- * collateral and a first-payment-date anchor aren't part of this step yet.
+ * the term's unit are the product's, as on the loan form. The first payment
+ * date, co-makers, collateral and the account officer are optional; the
+ * officer, co-makers and collateral are checked against the member the
+ * draft holds: the server's "Fill in the Member step first." reads as the
+ * wizard's banner.
  */
 export function DetailsStep({
   form,
@@ -35,7 +59,14 @@ export function DetailsStep({
   onOfficerChange: (officer: StaffMember | null) => void;
   today: string;
 }) {
+  const { can } = usePermission();
   const d = form.details;
+  const borrowerId = form.borrower_id;
+  const canSearchMembers = can("borrowers:view");
+  const canViewCollaterals = can("collaterals:view");
+  const collateralNote = collateralLock(borrowerId, canViewCollaterals, can("collaterals:update"));
+  const memberCollaterals = useMemberCollaterals(borrowerId, collateralNote === null);
+  const coMakers = useCoMakerNames(d.co_maker_ids, canSearchMembers);
   const product = products.find((p) => p.id === d.loan_product_id) ?? null;
   const set = (field: keyof DetailsForm, value: DetailsForm[keyof DetailsForm]) =>
     update((f) => ({ ...f, details: { ...f.details, [field]: value } }), field);
@@ -167,12 +198,33 @@ export function DetailsStep({
         onChange={(v) => set("as_of_date", v)}
         error={errors.as_of_date}
       />
-      <FieldShell id="registration-officer" field="account_officer_id" label="Account Officer" error={errors.account_officer_id}>
+      <FormInput
+        id="registration-first-payment"
+        field="first_payment_date"
+        label="First Payment Date"
+        kind="date"
+        hint="Optional. The first instalment's due date in your record, when it isn't one period after release."
+        value={d.first_payment_date}
+        onChange={(v) => set("first_payment_date", v)}
+        error={errors.first_payment_date}
+      />
+      <FieldShell
+        id="registration-officer"
+        field="account_officer_id"
+        label="Account Officer"
+        hint={borrowerId === null ? OFFICER_NEEDS_MEMBER : "Optional. Staff who can create loans in the member's branch."}
+        error={errors.account_officer_id}
+      >
         <StaffPicker
+          // A new member lists another branch's officers, so the list starts over.
+          key={borrowerId ?? "none"}
           id="registration-officer"
+          purpose="existing_loans"
+          borrowerId={borrowerId}
           value={officer}
           clearable
-          placeholder="Optional"
+          disabled={borrowerId === null}
+          placeholder={borrowerId === null ? CHOOSE_MEMBER_FIRST : "Optional"}
           onChange={(picked) => {
             onOfficerChange(picked);
             set("account_officer_id", picked?.id ?? null);
@@ -203,6 +255,40 @@ export function DetailsStep({
         value={d.purpose}
         onChange={(v) => set("purpose", v)}
         error={errors.purpose}
+      />
+      <CoMakersField
+        borrowerId={borrowerId}
+        ids={d.co_maker_ids}
+        nameOf={coMakers.nameOf}
+        canSearch={canSearchMembers}
+        errors={errors}
+        onAdd={(member) => {
+          coMakers.remember(member);
+          update((f) => ({ ...f, details: { ...f.details, co_maker_ids: [...f.details.co_maker_ids, member.id] } }), "co_maker_ids", "step");
+        }}
+        onRemove={(index) =>
+          update(
+            (f) => ({ ...f, details: { ...f.details, co_maker_ids: f.details.co_maker_ids.filter((_, i) => i !== index) } }),
+            "co_maker_ids",
+            `co_maker_ids.${index}`,
+          )
+        }
+      />
+      <CollateralField
+        choices={collateralChoices(memberCollaterals.collaterals, memberCollaterals.types, d.collateral_ids)}
+        picked={d.collateral_ids}
+        locked={collateralNote}
+        loading={memberCollaterals.loading}
+        loadError={memberCollaterals.error}
+        onRetry={memberCollaterals.retry}
+        errors={errors}
+        onToggle={(id) =>
+          update(
+            (f) => ({ ...f, details: { ...f.details, collateral_ids: toggleId(f.details.collateral_ids, id) } }),
+            "collateral_ids",
+            "step",
+          )
+        }
       />
     </div>
   );

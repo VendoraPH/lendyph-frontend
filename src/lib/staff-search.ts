@@ -29,10 +29,12 @@ export function normaliseStaffQuery(raw: string): string {
  * included); the savings opening form asks with `for=savings`,
  * which the server also lets `savings:create` read (gap round S4); the online
  * applications' assign picker asks with `for=origination`, which lists only
- * the holders of `loan_origination:update` (LO-B3). Either way the rows are the
+ * the holders of `loan_origination:update` (LO-B3); the Existing Loans
+ * wizard asks with `for=existing_loans` and the member's `borrower_id`, which
+ * lists exactly the officers its step 2 accepts. Either way the rows are the
  * same names-only list.
  */
-export type StaffPickerPurpose = "loans" | "savings" | "origination";
+export type StaffPickerPurpose = "loans" | "savings" | "origination" | "existing_loans";
 
 export const STAFF_PICKER_PURPOSES: Record<
   StaffPickerPurpose,
@@ -51,15 +53,28 @@ export const STAFF_PICKER_PURPOSES: Record<
     permissions: ["loan_origination:update"],
     lockedNote: "Assigning an officer needs the permission to update online applications, which your role does not have.",
   },
+  existing_loans: {
+    permissions: ["existing_loans:create"],
+    lockedNote: "Choosing an account officer needs the permission to register existing loans, which your role does not have.",
+  },
 };
 
-/** The `GET /staff` query for one search: `for` names any purpose but the loan forms'. */
+/** What the Existing Loans officer picker reads while no member is chosen: the server refuses the list without one. */
+export const CHOOSE_MEMBER_FIRST = "Choose the member first";
+
+/**
+ * The `GET /staff` query for one search: `for` names any purpose but the loan
+ * forms'. The Existing Loans picker also names the member (`borrower_id`),
+ * whose branch the officers are listed for.
+ */
 export function staffListParams(
   purpose: StaffPickerPurpose,
   search: string,
-): { for?: Exclude<StaffPickerPurpose, "loans">; search?: string; per_page: number } {
+  borrowerId: number | null = null,
+): { for?: Exclude<StaffPickerPurpose, "loans">; borrower_id?: number; search?: string; per_page: number } {
   return {
     ...(purpose === "loans" ? {} : { for: purpose }),
+    ...(purpose === "existing_loans" && borrowerId !== null ? { borrower_id: borrowerId } : {}),
     ...(search ? { search } : {}),
     per_page: STAFF_PAGE_SIZE,
   };

@@ -1,6 +1,7 @@
-import type { RegistrationPreview } from "@/types/existing-loan-registration";
-import type { FeeRow } from "../_lib/draft-form";
-import { FEE_TYPE_OPTIONS, feeStatusOptions } from "../_lib/labels";
+import type { RegistrationCatalogFee, RegistrationPreview } from "@/types/existing-loan-registration";
+import { catalogFeeRow, type FeeRow } from "../_lib/draft-form";
+import { FEE_TYPE_OPTIONS, feeStatusOptions, labelOf } from "../_lib/labels";
+import { CatalogFees } from "./catalog-fees";
 import { SelectBox, CellError } from "./fields";
 import { Figure, FigureGrid, PreviewNote, peso } from "./figures";
 import { CellInput, RemoveRow, RowList } from "./row-editor";
@@ -9,10 +10,11 @@ import type { WizardStepProps } from "./step-props";
 const ROW = "grid grid-cols-1 items-start gap-2 rounded-md border p-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto] md:border-0 md:p-0";
 
 /**
- * Step 3: the fees and deductions charged at release, typed as the record
- * shows them, each with how it was settled. Only the insurance premium may be
- * left unpaid. Catalog fees from Settings → Fees can't be picked yet. Total
- * Deductions and Net Amount Released are the server's, as of the last save.
+ * Step 3: the fees and deductions charged at release, each with how it was
+ * settled: fees from Settings → Fees (the server's name and amount, sent as
+ * `{fee_id, status}`) and fees typed as the record shows them. Only the
+ * insurance premium may be left unpaid. Total Deductions and Net Amount
+ * Released are the server's, as of the last save.
  */
 export function FeesStep({
   form,
@@ -23,8 +25,12 @@ export function FeesStep({
   previewLoading,
   previewError,
   onRetryPreview,
+  catalogFees,
+  detailsSaved,
 }: WizardStepProps & {
   newKey: () => string;
+  catalogFees: readonly RegistrationCatalogFee[];
+  detailsSaved: boolean;
   preview: RegistrationPreview | null;
   previewLoading: boolean;
   previewError: string | null;
@@ -35,37 +41,31 @@ export function FeesStep({
 
   return (
     <div className="space-y-6">
+      <CatalogFees
+        fees={catalogFees}
+        rows={form.fees}
+        detailsSaved={detailsSaved}
+        onAdd={(fee) => update((f) => ({ ...f, fees: [...f.fees, catalogFeeRow(newKey(), fee)] }), "items")}
+      />
       <RowList
         title="Fees and deductions at release"
-        hint="Type each fee as your record shows it. Picking fees from Settings → Fees comes later."
+        hint="Fees added from Settings → Fees show Lendy's amount. Type any other fee as your record shows it."
         field="items"
         error={errors.items}
         addLabel="Add fee"
         empty="No fees. Continue if none were charged."
         count={form.fees.length}
         onAdd={() =>
-          update((f) => ({ ...f, fees: [...f.fees, { key: newKey(), name: "", type: "", amount: "", status: "" }] }), "items")
+          update((f) => ({ ...f, fees: [...f.fees, { key: newKey(), fee_id: null, name: "", type: "", amount: "", status: "" }] }), "items")
         }
       >
         {form.fees.map((row, i) => (
           <div key={row.key} className={ROW}>
-            <CellInput name={`items.${i}.name`} label={`Fee ${i + 1} name`} placeholder="Name" maxLength={100} value={row.name} error={errors[`items.${i}.name`]} onChange={(v) => setRow(i, { name: v }, "name")} />
-            <div>
-              <SelectBox
-                id={`items.${i}.type`}
-                label={`Fee ${i + 1} type`}
-                placeholder="Type"
-                value={row.type}
-                options={FEE_TYPE_OPTIONS}
-                error={errors[`items.${i}.type`]}
-                onChange={(v) => {
-                  const type = FEE_TYPE_OPTIONS.find((o) => o.value === v)?.value ?? "";
-                  setRow(i, { type, status: type !== "insurance_premium" && row.status === "unpaid" ? "" : row.status }, "type");
-                }}
-              />
-              <CellError id={`items.${i}.type-error`} message={errors[`items.${i}.type`]} />
-            </div>
-            <CellInput name={`items.${i}.amount`} label={`Fee ${i + 1} amount in pesos`} kind="decimal" placeholder="0.00" value={row.amount} error={errors[`items.${i}.amount`]} onChange={(v) => setRow(i, { amount: v }, "amount")} />
+            {row.fee_id !== null ? (
+              <CatalogCells row={row} index={i} error={errors[`items.${i}.fee_id`]} />
+            ) : (
+              <TypedCells row={row} index={i} errors={errors} setRow={setRow} />
+            )}
             <div>
               <SelectBox
                 id={`items.${i}.status`}
@@ -99,5 +99,61 @@ export function FeesStep({
         <p className="text-xs text-muted-foreground">As of the last save; Continue saves the fees and updates them.</p>
       </section>
     </div>
+  );
+}
+
+/**
+ * A Settings → Fees fee's name, type and amount: the server's, read only. Its
+ * refusals (not applicable to this loan, picked twice) are on `items.N.fee_id`.
+ */
+function CatalogCells({ row, index, error }: { row: FeeRow; index: number; error?: string }) {
+  return (
+    <>
+      <div className="min-w-0" data-field={`items.${index}.fee_id`} tabIndex={-1}>
+        <p className="flex h-8 items-center truncate text-sm font-medium">{row.name}</p>
+        <CellError id={`items.${index}.fee_id-error`} message={error} />
+      </div>
+      <p className="flex h-8 items-center text-sm text-muted-foreground">
+        {labelOf(FEE_TYPE_OPTIONS, row.type)} · Settings → Fees
+      </p>
+      <p className="flex h-8 items-center text-sm tabular-nums" aria-label={`Fee ${index + 1} amount, worked out by Lendy`}>
+        {peso(row.amount)}
+      </p>
+    </>
+  );
+}
+
+/** A typed fee's name, type and amount, as the record shows them. */
+function TypedCells({
+  row,
+  index,
+  errors,
+  setRow,
+}: {
+  row: FeeRow;
+  index: number;
+  errors: Record<string, string>;
+  setRow: (index: number, change: Partial<FeeRow>, field: string) => void;
+}) {
+  return (
+    <>
+      <CellInput name={`items.${index}.name`} label={`Fee ${index + 1} name`} placeholder="Name" maxLength={100} value={row.name} error={errors[`items.${index}.name`]} onChange={(v) => setRow(index, { name: v }, "name")} />
+      <div>
+        <SelectBox
+          id={`items.${index}.type`}
+          label={`Fee ${index + 1} type`}
+          placeholder="Type"
+          value={row.type}
+          options={FEE_TYPE_OPTIONS}
+          error={errors[`items.${index}.type`]}
+          onChange={(v) => {
+            const type = FEE_TYPE_OPTIONS.find((o) => o.value === v)?.value ?? "";
+            setRow(index, { type, status: type !== "insurance_premium" && row.status === "unpaid" ? "" : row.status }, "type");
+          }}
+        />
+        <CellError id={`items.${index}.type-error`} message={errors[`items.${index}.type`]} />
+      </div>
+      <CellInput name={`items.${index}.amount`} label={`Fee ${index + 1} amount in pesos`} kind="decimal" placeholder="0.00" value={row.amount} error={errors[`items.${index}.amount`]} onChange={(v) => setRow(index, { amount: v }, "amount")} />
+    </>
   );
 }

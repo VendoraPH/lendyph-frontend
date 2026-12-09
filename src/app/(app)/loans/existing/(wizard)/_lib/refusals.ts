@@ -14,6 +14,35 @@ export function isStaleDraft(err: unknown): boolean {
   return httpStatusOf(err) === 409;
 }
 
+/**
+ * What a 409 asks of the user, read from the server's sentence (a 409 carries
+ * only `message`; `RegistrationRegistrar` words each one):
+ * - `busy`: another registration was being saved at that moment ("… Save
+ *   again."); nothing is wrong with this draft, so the user saves again;
+ * - `fees`: the fees deducted from proceeds changed since the balances were
+ *   compared (a Settings → Fees rule); re-read the draft and check the Fees step;
+ * - `balances`: the balances changed since they were compared; re-read and
+ *   compare them again on the Reconciliation step;
+ * - `stale`: anything else (registered as …, discarded, changed while saving):
+ *   reload the draft to see where it stands.
+ */
+export type ConflictKind = "busy" | "fees" | "balances" | "stale";
+
+export function conflictKind(message: string): ConflictKind {
+  const said = message.toLowerCase();
+  if (said.includes("fees deducted from proceeds changed")) return "fees";
+  if (said.includes("balances changed since")) return "balances";
+  if (said.includes("was being saved at that moment")) return "busy";
+  return "stale";
+}
+
+/** The conflict alert's button, and the step it opens once the draft is read again (null: where it stands). */
+export function conflictAction(kind: ConflictKind): { label: string; step: "fees" | "reconciliation" | null } {
+  if (kind === "fees") return { label: "Re-read the fees", step: "fees" };
+  if (kind === "balances") return { label: "Re-read the balances", step: "reconciliation" };
+  return { label: "Reload draft", step: null };
+}
+
 export const STALE_DRAFT_FALLBACK =
   "This draft was registered or discarded while you were changing it. Reload it to see where it stands.";
 
@@ -22,7 +51,7 @@ export const STALE_DRAFT_FALLBACK =
  * goes back to the list; a draft still open stays (null).
  */
 export function staleDraftDestination(draft: Pick<RegistrationDraft, "status" | "loan">): string | null {
-  if (draft.status === "registered") return draft.loan ? `/loans/${draft.loan.id}` : EXISTING_LOANS_HREF;
+  if (draft.status === "registered" || draft.status === "voided") return draft.loan ? `/loans/${draft.loan.id}` : EXISTING_LOANS_HREF;
   if (draft.status === "discarded") return EXISTING_LOANS_HREF;
   return null;
 }

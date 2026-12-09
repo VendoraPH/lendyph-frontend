@@ -6,6 +6,9 @@ test("each tab sends its status; All sends none, so drafts and registered loans 
   assert.deepEqual(listParams("all", "", 1, 25), { page: 1, per_page: 25 });
   assert.deepEqual(listParams("drafts", "", 2, 25), { status: "draft", page: 2, per_page: 25 });
   assert.equal(listParams("registered", "", 1, 25).status, "registered");
+  // Voided registrations show only on their own tab (?status=voided).
+  assert.equal(listParams("voided", "", 1, 25).status, "voided");
+  assert.equal(readTab("voided"), "voided");
 });
 
 test("the search goes up trimmed, with single spaces", () => {
@@ -23,6 +26,14 @@ test("a draft can be continued or discarded by a creator; a registered loan open
   assert.deepEqual(rowActions({ status: "draft", loan: null }, true), { openLoan: false, continueDraft: true, discard: true });
   assert.deepEqual(rowActions({ status: "draft", loan: null }, false), { openLoan: false, continueDraft: false, discard: false });
   assert.deepEqual(rowActions({ status: "registered", loan: { id: 7, display_number: "BC-07" } }, true), {
+    openLoan: true,
+    continueDraft: false,
+    discard: false,
+  });
+});
+
+test("a voided registration opens its loan, and can't be continued or discarded", () => {
+  assert.deepEqual(rowActions({ status: "voided", loan: { id: 7, display_number: "BC-07" } }, true), {
     openLoan: true,
     continueDraft: false,
     discard: false,

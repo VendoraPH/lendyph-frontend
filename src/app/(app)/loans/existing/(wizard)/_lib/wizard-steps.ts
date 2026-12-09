@@ -47,6 +47,9 @@ export const WIZARD_STEPS: readonly WizardStepDef[] = [
       "purpose",
       "account_officer_id",
       "scb_amount",
+      "first_payment_date",
+      "co_maker_ids",
+      "collateral_ids",
     ],
   },
   {

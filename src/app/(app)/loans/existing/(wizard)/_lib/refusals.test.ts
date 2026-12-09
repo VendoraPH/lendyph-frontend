@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { keyAfterFailure, keyForAttempt } from "./confirm-attempt";
-import { adjustmentOwnsErrors, isStaleDraft, staleDraftDestination } from "./refusals";
+import { adjustmentOwnsErrors, conflictAction, conflictKind, isStaleDraft, staleDraftDestination } from "./refusals";
 import { looseMessages, stepForRefusal } from "./wizard-steps";
 
 test("a Loan No. another loan took since step 2 sends the user back to Original Details", () => {
@@ -79,4 +79,42 @@ test("a refused Idempotency-Key is never sent again: the next attempt makes a ne
   assert.equal(kept, null);
   assert.equal(keyForAttempt(kept, () => "key-2"), "key-2");
   assert.equal(keyAfterFailure("key-1", { response: { status: 409, data: { message: "…" } } }), null);
+});
+
+test("each 409 keeps the server's sentence and asks for what it needs", () => {
+  const busy = "Another registration was being saved at that moment. Save again.";
+  assert.equal(conflictKind(busy), "busy");
+  const fees =
+    "The fees deducted from proceeds changed since the balances were compared with your record (a Settings → Fees rule may have changed). Open the Fees step and check them, then compare the balances again.";
+  assert.equal(conflictKind(fees), "fees");
+  assert.deepEqual(conflictAction("fees"), { label: "Re-read the fees", step: "fees" });
+  const balances =
+    "The balances changed since they were compared with your record (a loan product setting may have changed). Open the Reconciliation step, compare them again, then save.";
+  assert.equal(conflictKind(balances), "balances");
+  assert.deepEqual(conflictAction("balances"), { label: "Re-read the balances", step: "reconciliation" });
+  for (const stale of [
+    "This draft is already registered as OLD-0001.",
+    "This draft was already registered as loan OLD-0001.",
+    "This draft changed while it was being saved. Reload and try again.",
+  ]) {
+    assert.equal(conflictKind(stale), "stale", stale);
+  }
+  assert.deepEqual(conflictAction("stale"), { label: "Reload draft", step: null });
+});
+
+test("a voided registration opens its loan on reload", () => {
+  assert.equal(staleDraftDestination({ status: "voided", loan: { id: 7, display_number: "OLD-0001" } }), "/loans/7");
+});
+
+test("the member-first refusal opens the Member step and is a loose message for the banner", () => {
+  const errors = { step: ["Fill in the Member step first."] };
+  assert.equal(stepForRefusal(errors), "member");
+  assert.deepEqual(looseMessages(errors), ["Fill in the Member step first."]);
+});
+
+test("step 2's new refusals open Original Details", () => {
+  assert.equal(stepForRefusal({ first_payment_date: ["The first payment date must be after the original release date, Jan 15, 2026."] }), "details");
+  assert.equal(stepForRefusal({ "co_maker_ids.0": ["The member can't be a co-maker on their own loan."] }), "details");
+  assert.equal(stepForRefusal({ collateral_ids: ["Pledging collateral needs the permission to update collaterals."] }), "details");
+  assert.equal(stepForRefusal({ "items.1.fee_id": ["This fee doesn't apply to this loan."] }), "fees");
 });

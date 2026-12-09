@@ -70,7 +70,9 @@ export function RegistrationLoader({ id }: { id: string }) {
           <p>
             {draft.status === "registered"
               ? `This draft is registered${draft.loan ? ` as loan ${draft.loan.display_number}` : ""}. The registration is locked.`
-              : "This draft was discarded."}
+              : draft.status === "voided"
+                ? `This registration was voided${draft.loan ? ` with loan ${draft.loan.display_number}` : ""}. It stays on file and can't be changed.`
+                : "This draft was discarded."}
           </p>
           {draft.loan ? (
             <Button variant="outline" nativeButton={false} render={<Link href={`/loans/${draft.loan.id}`} />}>

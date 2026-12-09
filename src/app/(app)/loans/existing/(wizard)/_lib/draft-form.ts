@@ -5,6 +5,7 @@
  * it runs under `tsx --test`.
  */
 import type {
+  RegistrationCatalogFee,
   RegistrationDraft,
   RegistrationFeeStatus,
   RegistrationFeeType,
@@ -25,10 +26,16 @@ export interface DetailsForm {
   purpose: string;
   account_officer_id: number | null;
   scb_amount: string;
+  /** Blank: the engine's first due date. */
+  first_payment_date: string;
+  co_maker_ids: number[];
+  collateral_ids: number[];
 }
 
 export interface FeeRow {
   key: string;
+  /** A Settings → Fees fee: its name, type and amount are the server's and only `status` goes up. Null for a typed fee. */
+  fee_id: number | null;
   name: string;
   type: RegistrationFeeType | "";
   amount: string;
@@ -100,6 +107,9 @@ export function emptyDetails(): DetailsForm {
     purpose: "",
     account_officer_id: null,
     scb_amount: "",
+    first_payment_date: "",
+    co_maker_ids: [],
+    collateral_ids: [],
   };
 }
 
@@ -123,9 +133,19 @@ export function formFromDraft(draft: RegistrationDraft): WizardForm {
           purpose: text(d.purpose),
           account_officer_id: d.account_officer_id,
           scb_amount: optionalAmount(d.scb_amount),
+          first_payment_date: text(d.first_payment_date),
+          co_maker_ids: [...(d.co_maker_ids ?? [])],
+          collateral_ids: [...(d.collateral_ids ?? [])],
         }
       : emptyDetails(),
-    fees: (steps.fees?.items ?? []).map((item, i) => ({ key: `f${i}`, ...item })),
+    fees: (steps.fees?.items ?? []).map((item, i) => ({
+      key: `f${i}`,
+      fee_id: item.fee_id ?? null,
+      name: item.name,
+      type: item.type,
+      amount: item.amount,
+      status: item.status,
+    })),
     schedule: {
       adjusted: Array.isArray(steps.schedule?.rows),
       rows: (steps.schedule?.rows ?? []).map((row) => ({ ...row })),
@@ -175,11 +195,20 @@ export function stepBody(step: RegistrationServerStep, form: WizardForm): Record
         purpose: orNull(d.purpose),
         account_officer_id: d.account_officer_id,
         scb_amount: orNull(d.scb_amount),
+        first_payment_date: orNull(d.first_payment_date),
+        co_maker_ids: d.co_maker_ids,
+        collateral_ids: d.collateral_ids,
       };
     }
     case "fees":
       return {
-        items: form.fees.map((f) => ({ name: f.name.trim(), type: f.type, amount: f.amount.trim(), status: f.status })),
+        // A catalog fee goes up as its id and how it was settled: the server
+        // works out its name, type and amount, and ignores any amount sent.
+        items: form.fees.map((f) =>
+          f.fee_id !== null
+            ? { fee_id: f.fee_id, status: f.status }
+            : { name: f.name.trim(), type: f.type, amount: f.amount.trim(), status: f.status },
+        ),
       };
     case "schedule":
       return {
@@ -262,6 +291,16 @@ export function errorsWithout(errors: Record<string, string>, fields: readonly s
   return Object.fromEntries(
     Object.entries(errors).filter(([key]) => !fields.some((f) => key === f || key.startsWith(`${f}.`))),
   );
+}
+
+/** A Settings → Fees fee as a row of step 3: the server's name, type and amount, and no status yet. */
+export function catalogFeeRow(key: string, fee: RegistrationCatalogFee): FeeRow {
+  return { key, fee_id: fee.fee_id, name: fee.name, type: fee.type, amount: fee.amount, status: "" };
+}
+
+/** Whether a catalog fee is already on the list (the server refuses the same fee twice). */
+export function catalogFeePicked(fees: readonly FeeRow[], feeId: number): boolean {
+  return fees.some((f) => f.fee_id === feeId);
 }
 
 /** The errors without exactly these keys: what a change to those fields clears. */

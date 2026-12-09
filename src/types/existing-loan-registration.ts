@@ -8,7 +8,7 @@
 /** The six steps the server saves, in order (`ExistingLoanRegistration::STEPS`). */
 export type RegistrationServerStep = "member" | "details" | "fees" | "schedule" | "payments" | "reconciliation";
 
-export type RegistrationStatus = "draft" | "registered" | "discarded";
+export type RegistrationStatus = "draft" | "registered" | "discarded" | "voided";
 
 export interface RegistrationMember {
   id: number;
@@ -49,9 +49,17 @@ export interface RegistrationDetails {
   purpose: string | null;
   account_officer_id: number | null;
   scb_amount: string;
+  /** The first instalment's due date (`Y-m-d`), when the record's differs from the engine's; absent on a draft saved before Wave 2. */
+  first_payment_date?: string | null;
+  /** The co-makers' member ids, as saved (names come from the member pickers). */
+  co_maker_ids?: number[];
+  /** The member's own collaterals pledged to the loan, by id. */
+  collateral_ids?: number[];
 }
 
 export interface RegistrationFeeItem {
+  /** Set on a Settings → Fees (catalog) fee: its name, type and amount are the server's. */
+  fee_id?: number | null;
   name: string;
   type: RegistrationFeeType;
   amount: string;
@@ -108,6 +116,21 @@ export interface OpeningBalancesQuestion {
   as_of: string | null;
 }
 
+/**
+ * A Settings → Fees fee the draft's product can take (`catalog_fees[]`), as the
+ * server works it out for the saved terms. Picked as `{fee_id, status}`: the
+ * amount is never sent.
+ */
+export interface RegistrationCatalogFee {
+  fee_id: number;
+  name: string;
+  type: RegistrationFeeType;
+  type_label: string;
+  amount: string;
+  calculation: string;
+  calculation_label: string;
+}
+
 /** `GET /existing-loans/registrations/{id}` and the `data` of every step save. */
 export interface RegistrationDraft {
   id: number;
@@ -115,6 +138,10 @@ export interface RegistrationDraft {
   status_label: string;
   member: RegistrationMember | null;
   branch_id: number | null;
+  /** The saved account officer, by name; null when none is chosen. */
+  account_officer?: { id: number; name: string } | null;
+  /** The catalog fees the saved product and terms take; empty until step 2 is saved, and on a registered draft. */
+  catalog_fees?: RegistrationCatalogFee[];
   steps: RegistrationSteps;
   completed_steps: RegistrationServerStep[];
   confirmed: boolean;

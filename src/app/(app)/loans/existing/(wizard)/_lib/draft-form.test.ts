@@ -1,7 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { RegistrationDraft } from "@/types/existing-loan-registration";
-import { errorsWithout, firstMessages, withoutKeys, formAfterSave, formFromDraft, stepBody, stepChanged } from "./draft-form";
+import type { RegistrationDetails, RegistrationDraft } from "@/types/existing-loan-registration";
+import {
+  catalogFeePicked,
+  catalogFeeRow,
+  errorsWithout,
+  firstMessages,
+  withoutKeys,
+  formAfterSave,
+  formFromDraft,
+  stepBody,
+  stepChanged,
+} from "./draft-form";
 
 function draft(over: Partial<RegistrationDraft> = {}): RegistrationDraft {
   return {
@@ -119,4 +129,58 @@ test("a change clears only its own fields' messages", () => {
   const errors = { "items.0.name": "a", "items.1.name": "b", items: "c" };
   assert.deepEqual(withoutKeys(errors, ["items.0.name", "items"]), { "items.1.name": "b" });
   assert.equal(withoutKeys(errors, ["term"]), errors);
+});
+
+test("step 2 sends the first payment date, co-makers and collateral; a blank date goes up as null", () => {
+  const form = formFromDraft(draft());
+  // A draft saved before Wave 2 has none of them.
+  assert.equal(form.details.first_payment_date, "");
+  assert.deepEqual(form.details.co_maker_ids, []);
+  const body = stepBody("details", form);
+  assert.equal(body.first_payment_date, null);
+  assert.deepEqual(body.co_maker_ids, []);
+  assert.deepEqual(body.collateral_ids, []);
+
+  const saved = draft();
+  const details = saved.steps.details as RegistrationDetails;
+  saved.steps.details = { ...details, first_payment_date: "2026-02-28", co_maker_ids: [12, 14], collateral_ids: [3] };
+  const read = formFromDraft(saved);
+  assert.equal(stepBody("details", read).first_payment_date, "2026-02-28");
+  assert.deepEqual(stepBody("details", read).co_maker_ids, [12, 14]);
+  assert.deepEqual(stepBody("details", read).collateral_ids, [3]);
+  assert.equal(stepChanged("details", read, saved), false);
+  read.details.co_maker_ids = [12];
+  assert.equal(stepChanged("details", read, saved), true);
+});
+
+test("a catalog fee goes up as its id and status only; a typed fee as typed", () => {
+  const form = formFromDraft(draft());
+  form.fees.push(
+    catalogFeeRow("c1", {
+      fee_id: 5,
+      name: "Service Fee",
+      type: "service_fee",
+      type_label: "Service Fee",
+      amount: "150.00",
+      calculation: "percent",
+      calculation_label: "1.5% of the loan amount",
+    }),
+  );
+  form.fees[1].status = "deducted";
+  assert.deepEqual(stepBody("fees", form).items, [
+    { name: "Processing", type: "processing_fee", amount: "200.00", status: "deducted" },
+    { fee_id: 5, status: "deducted" },
+  ]);
+  assert.equal(catalogFeePicked(form.fees, 5), true);
+  assert.equal(catalogFeePicked(form.fees, 6), false);
+});
+
+test("a saved catalog fee reads back with its id, and is unchanged until its status changes", () => {
+  const saved = draft();
+  saved.steps.fees = { items: [{ fee_id: 5, name: "Service Fee", type: "service_fee", amount: "150.00", status: "deducted" }] };
+  const form = formFromDraft(saved);
+  assert.equal(form.fees[0].fee_id, 5);
+  assert.equal(stepChanged("fees", form, saved), false);
+  form.fees[0].status = "paid_separately";
+  assert.equal(stepChanged("fees", form, saved), true);
 });

@@ -6,7 +6,14 @@ import { notifyWarning } from "@/lib/notify";
 import { existingLoanRegistrationService } from "@/services/existing-loan-registration.service";
 import type { RegistrationDraft, RegistrationServerStep } from "@/types/existing-loan-registration";
 import { errorsWithout, firstMessages, formAfterSave, formFromDraft, stepBody, withoutKeys, type WizardForm } from "../_lib/draft-form";
-import { STALE_DRAFT_FALLBACK, isStaleDraft, staleDraftDestination } from "../_lib/refusals";
+import {
+  STALE_DRAFT_FALLBACK,
+  conflictAction,
+  conflictKind,
+  isStaleDraft,
+  staleDraftDestination,
+  type ConflictKind,
+} from "../_lib/refusals";
 import { WIZARD_STEPS, looseMessages } from "../_lib/wizard-steps";
 
 const fieldsOf = (step: RegistrationServerStep): readonly string[] => WIZARD_STEPS.find((s) => s.id === step)?.fields ?? [];
@@ -18,17 +25,23 @@ const fieldsOf = (step: RegistrationServerStep): readonly string[] => WIZARD_STE
  *
  * Refusals: each 422 message goes on its field and to `onRefused` (which opens
  * its step); a message on no field (`step`, `idempotency_key`) is `loose`,
- * shown beside the step's buttons. A 409 on a draft write means the draft was
- * registered or discarded meanwhile: `stale` holds the server's sentence and
- * `reloadStale` reads the draft again, opening its loan or the list.
+ * shown beside the step's buttons (`step` also reads as the wizard's banner).
+ * A 409 keeps the server's sentence: "another registration was being saved"
+ * is `loose` (save again); any other is `stale`, and `reloadStale` reads the
+ * draft again, opening its loan or the list, or the step the conflict names
+ * (fees changed: Fees; balances changed: Reconciliation) through `onReopen`.
  */
-export function useWizardDraft(initial: RegistrationDraft, onRefused: (errors: Record<string, string[]>) => void) {
+export function useWizardDraft(
+  initial: RegistrationDraft,
+  onRefused: (errors: Record<string, string[]>) => void,
+  onReopen: (step: RegistrationServerStep) => void,
+) {
   const router = useRouter();
   const [draft, setDraft] = useState(initial);
   const [form, setForm] = useState<WizardForm>(() => formFromDraft(initial));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loose, setLoose] = useState<string | null>(null);
-  const [stale, setStale] = useState<string | null>(null);
+  const [stale, setStale] = useState<{ message: string; kind: ConflictKind } | null>(null);
   const [version, setVersion] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -49,7 +62,14 @@ export function useWizardDraft(initial: RegistrationDraft, onRefused: (errors: R
   /** Any failed draft write: stale (409), refused in words (422), or failed. */
   function failed(err: unknown, clearFields: readonly string[] = [], fallback = "We couldn't save this step. Please try again.") {
     if (isStaleDraft(err)) {
-      setStale(getErrorMessage(err, STALE_DRAFT_FALLBACK));
+      const message = getErrorMessage(err, STALE_DRAFT_FALLBACK);
+      const kind = conflictKind(message);
+      if (kind === "busy") {
+        setLoose(message);
+        toast.error(message);
+      } else {
+        setStale({ message, kind });
+      }
       return;
     }
     const fieldErrors = validationErrors(err);
@@ -69,7 +89,8 @@ export function useWizardDraft(initial: RegistrationDraft, onRefused: (errors: R
         (res) => {
           setDraft(res.data);
           setForm((f) => formAfterSave(f, step, res.data));
-          setErrors((e) => errorsWithout(e, fieldsOf(step)));
+          // The step's own messages go, and "Fill in the Member step first." once a step saves.
+          setErrors((e) => errorsWithout(e, [...fieldsOf(step), "step"]));
           setLoose(null);
           const remade = res.notices.find((n) => n.code === "schedule_changed");
           if (remade) {
@@ -100,8 +121,14 @@ export function useWizardDraft(initial: RegistrationDraft, onRefused: (errors: R
     );
   }
 
-  /** "Reload draft" after a 409: a registered draft opens its loan, a discarded one the list. */
+  /**
+   * The conflict alert's button after a 409: a registered or voided draft
+   * opens its loan, a discarded one the list; a draft still open is read
+   * again (its catalog fees and figures with it) and opens the step the
+   * conflict names.
+   */
   function reloadStale() {
+    const reopen = stale ? conflictAction(stale.kind).step : null;
     existingLoanRegistrationService.show(draft.id).then(
       (fresh) => {
         const away = staleDraftDestination(fresh);
@@ -115,6 +142,7 @@ export function useWizardDraft(initial: RegistrationDraft, onRefused: (errors: R
         setLoose(null);
         setStale(null);
         setVersion((v) => v + 1);
+        if (reopen !== null) onReopen(reopen);
       },
       (err: unknown) => toast.error(getErrorMessage(err, "We couldn't read the draft again. Please reload the page.")),
     );

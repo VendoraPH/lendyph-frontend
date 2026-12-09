@@ -1,10 +1,12 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/components/common/confirm-delete-dialog";
 import { FormStep, FormStepper, type FormStepperHandle } from "@/components/common/form-stepper";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { usePermission } from "@/hooks";
 import type { MemberOption } from "@/hooks/use-member-search";
@@ -21,6 +23,7 @@ import { useWizardDraft } from "../_hooks/use-wizard-draft";
 import { confirmBlocker, confirmBody, defaultOpeningAnswer } from "../_lib/confirm-attempt";
 import { stepChanged } from "../_lib/draft-form";
 import { EXISTING_LOANS_HREF } from "../_lib/list-query";
+import { conflictAction } from "../_lib/refusals";
 import {
   WIZARD_STEPS,
   isServerStep,
@@ -40,9 +43,6 @@ import { ReviewStep } from "./review-step";
 import { StaleDraftAlert } from "./stale-draft-alert";
 import { ScheduleStep } from "./schedule-step";
 
-/** The officer saved on a draft: the draft sends only the id, so the picker names it generically. */
-const SAVED_OFFICER = "Account officer on file";
-
 /**
  * The Existing Loans Registration wizard (plan §5): the shared stepper with
  * Previous, Continue and Save Draft. Continue saves the open step on the
@@ -59,8 +59,9 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
   const [member, setMember] = useState<MemberOption | null>(() =>
     initial.member ? { id: initial.member.id, full_name: initial.member.name, borrower_code: initial.member.borrower_code ?? undefined } : null,
   );
-  const officerId = initial.steps.details?.account_officer_id ?? null;
-  const [officer, setOfficer] = useState<StaffMember | null>(officerId === null ? null : { id: officerId, full_name: SAVED_OFFICER });
+  const [officer, setOfficer] = useState<StaffMember | null>(() =>
+    initial.account_officer ? { id: initial.account_officer.id, full_name: initial.account_officer.name } : null,
+  );
   const [answer, setAnswer] = useState<boolean | null>(
     () => initial.in_opening_balances ?? defaultOpeningAnswer(initial.opening_balances, initial.steps.details?.date_released),
   );
@@ -73,7 +74,7 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
     if (target !== null) stepperRef.current?.goTo(target);
   }
 
-  const wizard = useWizardDraft(initial, openRefusedStep);
+  const wizard = useWizardDraft(initial, openRefusedStep, (step) => stepperRef.current?.goTo(step));
   const { draft, form, errors } = wizard;
   const completed = draft.completed_steps;
   const preview = useRegistrationPreview(
@@ -144,7 +145,19 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
 
   return (
     <form noValidate onSubmit={onSubmit} className={FIT_CLASSES.section}>
-      {wizard.stale ? <StaleDraftAlert message={wizard.stale} onReload={wizard.reloadStale} /> : null}
+      {wizard.stale ? (
+        <StaleDraftAlert
+          message={wizard.stale.message}
+          actionLabel={conflictAction(wizard.stale.kind).label}
+          onReload={wizard.reloadStale}
+        />
+      ) : null}
+      {errors.step ? (
+        <Alert variant="destructive">
+          <TriangleAlert aria-hidden="true" />
+          <AlertDescription role="alert">{errors.step}</AlertDescription>
+        </Alert>
+      ) : null}
       <FormStepper
         ref={stepperRef}
         steps={WIZARD_STEPS}
@@ -165,7 +178,7 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
             <Button type="button" variant="outline" onClick={saveDraft} disabled={wizard.saving || confirmation.busy}>
               Save Draft
             </Button>
-            {wizard.loose ? (
+            {wizard.loose && wizard.loose !== errors.step ? (
               <p role="alert" className="text-sm text-destructive">
                 {wizard.loose}
               </p>
@@ -193,7 +206,13 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
           />
         </FormStep>
         <FormStep id="fees">
-          <FeesStep {...stepProps} {...previewProps} newKey={newKey} />
+          <FeesStep
+            {...stepProps}
+            {...previewProps}
+            newKey={newKey}
+            catalogFees={draft.catalog_fees ?? []}
+            detailsSaved={completed.includes("details")}
+          />
         </FormStep>
         <FormStep id="schedule">
           <ScheduleStep {...stepProps} {...previewProps} notice={wizard.notice} />

@@ -6,13 +6,21 @@ import { normaliseSearchQuery } from "@/hooks/use-search-page";
 import type { RegistrationListParams } from "@/services/existing-loan-registration.service";
 import type { RegistrationRow } from "@/types/existing-loan-registration";
 
-export type RegistrationTab = "all" | "drafts" | "registered";
+export type RegistrationTab = "all" | "drafts" | "registered" | "voided";
 
+/** All lists drafts and registered loans (the server's default); voided registrations only show on their own tab. */
 export const REGISTRATION_TABS: readonly { value: RegistrationTab; label: string }[] = [
   { value: "all", label: "All" },
   { value: "drafts", label: "Drafts" },
   { value: "registered", label: "Registered" },
+  { value: "voided", label: "Voided" },
 ];
+
+const TAB_STATUS: Partial<Record<RegistrationTab, RegistrationListParams["status"]>> = {
+  drafts: "draft",
+  registered: "registered",
+  voided: "voided",
+};
 
 export const REGISTRATION_PAGE_SIZE = 25;
 export const REGISTRATION_PAGE_SIZES = [25, 50, 100] as const;
@@ -30,7 +38,7 @@ export function readTab(value: string | null | undefined): RegistrationTab {
 export function listParams(tab: RegistrationTab, search: string, page: number, perPage: number): RegistrationListParams {
   const query = normaliseSearchQuery(search);
   return {
-    ...(tab === "drafts" ? { status: "draft" as const } : tab === "registered" ? { status: "registered" as const } : {}),
+    ...(TAB_STATUS[tab] ? { status: TAB_STATUS[tab] } : {}),
     ...(query === "" ? {} : { search: query }),
     page,
     per_page: perPage,
@@ -49,7 +57,8 @@ export interface RowActions {
 export function rowActions(row: Pick<RegistrationRow, "status" | "loan">, canCreate: boolean): RowActions {
   const draft = row.status === "draft";
   return {
-    openLoan: row.status === "registered" && row.loan !== null,
+    // A voided registration's loan stays on file, read as Voided.
+    openLoan: (row.status === "registered" || row.status === "voided") && row.loan !== null,
     continueDraft: draft && canCreate,
     discard: draft && canCreate,
   };
