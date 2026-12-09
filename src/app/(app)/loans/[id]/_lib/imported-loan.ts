@@ -35,3 +35,21 @@ export function importedApprovalNote(loan: { external_loan_no?: string | null } 
   const loanNo = importedLoanNo(loan);
   return `This loan was imported from the cooperative's records${loanNo === null ? "" : ` (Loan No. ${loanNo})`}, so it has no approval chain in Lendy. It was approved before it was imported.`;
 }
+
+/**
+ * A loan registered through Loans → Existing Loans (`registration_source` =
+ * existing_loan): approved in the cooperative's own records before it was
+ * registered, with its history replayed, so it has no approval chain here.
+ * Until the loan resource sends `registration_source`, no loan reads as one
+ * and the imported note stands.
+ */
+export function isRegisteredExistingLoan(loan: { registration_source?: string | null } | null | undefined): boolean {
+  return loan?.registration_source === "existing_loan";
+}
+
+export const REGISTERED_APPROVAL_TITLE = "Registered existing loan (no approval chain)";
+
+export function registeredApprovalNote(loan: { display_number?: string | null } | null | undefined): string {
+  const number = loan?.display_number?.trim() ? loan.display_number.trim() : null;
+  return `This loan${number === null ? "" : ` (${number})`} was registered from the cooperative's records with its history, so it has no approval chain in Lendy. No money was released when it was registered.`;
+}

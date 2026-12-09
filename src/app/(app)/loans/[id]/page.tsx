@@ -77,6 +77,9 @@ import {
   importedApprovalNote,
   importedLoanNo,
   isImportedLoan,
+  isRegisteredExistingLoan,
+  REGISTERED_APPROVAL_TITLE,
+  registeredApprovalNote,
 } from "./_lib/imported-loan";
 import { approvalChipLabel } from "./_lib/approval-chip";
 import { loanNumberLabel } from "@/lib/loan-number";
@@ -2564,6 +2567,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
   // file, which has no LN- number), and whether it came in by Data Import.
   const loanNumber = loanNumberLabel(loan);
   const loanIsImported = isImportedLoan(loan);
+  const loanIsRegistered = isRegisteredExistingLoan(loan);
   // The approver only names a step while the loan is under approval; at approved
   // the label comes from the pending Release step. Past Due is the server's.
   const headerStatusBadge = (
@@ -2712,6 +2716,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
                         stepCount: approvalSteps.length,
                         status: loan.status,
                         imported: loanIsImported,
+                        registered: loanIsRegistered,
                       })}
                     </Badge>
                     <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform group-aria-expanded/trigger:rotate-180 shrink-0" />
@@ -2744,8 +2749,10 @@ function LoanDetail({ loanId }: { loanId: number }) {
                 <div className="rounded-lg border border-dashed bg-muted/30 p-3 flex items-start gap-2">
                   <AlertCircle className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
                   <div className="text-xs">
-                    <p className="font-medium">{IMPORTED_APPROVAL_TITLE}</p>
-                    <p className="text-muted-foreground mt-0.5">{importedApprovalNote(loan)}</p>
+                    <p className="font-medium">{loanIsRegistered ? REGISTERED_APPROVAL_TITLE : IMPORTED_APPROVAL_TITLE}</p>
+                    <p className="text-muted-foreground mt-0.5">
+                      {loanIsRegistered ? registeredApprovalNote(loan) : importedApprovalNote(loan)}
+                    </p>
                   </div>
                 </div>
               )}

@@ -45,3 +45,10 @@ test("the loan page's approval chip reads through the rule", () => {
   assert.match(page, /approvalChipLabel\(\{/);
   assert.doesNotMatch(page, /"No steps found"/);
 });
+
+test("a registered existing loan with no chain reads Registered; a chain still reads as before", () => {
+  assert.equal(approvalChipLabel({ ...base, imported: true, registered: true }), "Registered");
+  assert.equal(approvalChipLabel({ ...base, imported: true, registered: true, unavailable: true }), "Registered");
+  assert.equal(approvalChipLabel({ ...base, imported: true, registered: false }), "Imported");
+  assert.equal(approvalChipLabel({ ...base, registered: true, stepCount: 3, allApproved: true }), "Complete");
+});
