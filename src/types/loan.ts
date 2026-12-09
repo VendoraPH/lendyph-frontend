@@ -98,18 +98,33 @@ export interface PenaltyBracket {
  *
  * `deductions` are the loan's recorded deductions plus one item per
  * configured fee that applies to it; `total_deductions` and `net_proceeds`
- * include them. Insurance is not in any of it: it is typed at release. The two
+ * include them. An insurance premium set up as a fee is among them
+ * (`insurance_in_deductions`); otherwise insurance is typed at release. The two
  * totals arrive as 2-decimal strings.
  *
  * `fee_fingerprint` goes back with the release, which is refused with a 409 if
  * the fee configuration changed in between. `overlap_warnings` name configured
  * fees that repeat one of the product's own; both are charged.
  */
+/**
+ * The insurance premium already among a preview's `deductions`: a Settings fee
+ * of the insurance type (`fee_id` set) or one typed on the application
+ * (`fee_id` null). It is the release's only premium, collected in full, so the
+ * Release dialog asks for none of its own. `amount` is a 2-decimal string.
+ */
+export interface InsuranceInDeductions {
+  name: string;
+  amount: string;
+  fee_id: number | null;
+}
+
 export interface LoanReleasePreview {
   deductions: LoanDeduction[];
   total_deductions: string;
   net_proceeds: string;
   fee_fingerprint: string;
+  /** The premium already in `deductions`, or null when there is none. */
+  insurance_in_deductions?: InsuranceInDeductions | null;
   overlap_warnings?: { fee_id: number; fee_name: string; message: string }[];
   /**
    * The premium for the insurance asked about, as 2-decimal strings: the
@@ -163,6 +178,8 @@ export interface LoanDeductionsPreview {
   total_deductions: string;
   net_proceeds: string;
   provisional?: boolean;
+  /** The premium already in `deductions`, or null when there is none. */
+  insurance_in_deductions?: InsuranceInDeductions | null;
 }
 
 /**

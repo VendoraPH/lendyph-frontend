@@ -143,8 +143,10 @@ import {
 } from "./_lib/approval-forward";
 import { InsurancePremiumSection } from "./_components/insurance-premium-section";
 import {
+  insurancePercentageRefusal,
   releaseDialogView,
-  releaseInsuranceQuery,
+  releaseInsuranceMode,
+  releaseInsuranceQueryFor,
   releaseMethodDetails,
   releaseRequest,
 } from "./_lib/release-figures";
@@ -1168,9 +1170,13 @@ function LoanDetail({ loanId }: { loanId: number }) {
   // Cash with no reference, so a later release can't go out under an old one.
   const [releaseMethod, setReleaseMethod] = useState<RecordPaymentMethod>(DEFAULT_PAYMENT_METHOD);
   const [releaseReference, setReleaseReference] = useState("");
+  // The release's refusal of the typed insurance percentage (422), shown on
+  // that field until it is changed or the dialog opens again.
+  const [insurancePctError, setInsurancePctError] = useState<string | null>(null);
   if (useDialogOpening(releaseOpen, loanId)) {
     setReleaseMethod(DEFAULT_PAYMENT_METHOD);
     setReleaseReference("");
+    setInsurancePctError(null);
   }
   const [autoPayDialogOpen, setAutoPayDialogOpen] = useState(false);
   const [autoPayIsPostRelease, setAutoPayIsPostRelease] = useState(false);
@@ -1212,8 +1218,11 @@ function LoanDetail({ loanId }: { loanId: number }) {
   );
   // The same preview with the insurance typed in the Release dialog: the
   // premium, what is left to collect, and the deductions and net after it, all
-  // the server's. Asked only while the dialog is open and a percentage is set.
-  const releaseInsurance = releaseInsuranceQuery(insurancePremium);
+  // the server's. Asked only while the dialog is open and a percentage is set,
+  // and never when the deductions already hold the premium: that one is the
+  // release's only premium, so nothing is typed or sent for insurance.
+  const releaseInsuranceSection = releaseInsuranceMode(releasePreview);
+  const releaseInsurance = releaseInsuranceQueryFor(releaseInsuranceSection, insurancePremium);
   const {
     view: insurancePreview,
     premiumAmount: insurancePremiumAmount,
@@ -1691,7 +1700,16 @@ function LoanDetail({ loanId }: { loanId: number }) {
           setReleaseOpen(false);
           void rereadLoan().catch(() => {});
         } else {
-          notifyError(err, "We couldn't release this loan. Please try again.");
+          const percentageRefusal = insurancePercentageRefusal(err);
+          if (percentageRefusal !== null) {
+            // Nothing was released: the deductions already hold a premium, so
+            // the typed one was refused. Its sentence goes on the field, and
+            // the figures are read again so the section shows that premium.
+            setInsurancePctError(percentageRefusal);
+            rereadRelease();
+          } else {
+            notifyError(err, "We couldn't release this loan. Please try again.");
+          }
         }
       }
       setActionLoading(false);
@@ -4565,11 +4583,16 @@ function LoanDetail({ loanId }: { loanId: number }) {
 
             <div className="space-y-2">
               <InsurancePremiumSection
+                mode={releaseInsuranceSection}
                 value={insurancePremium}
-                onChange={setInsurancePremium}
+                onChange={(next) => {
+                  setInsurancePremium(next);
+                  setInsurancePctError(null);
+                }}
                 view={insurancePreview}
                 premiumAmount={insurancePremiumAmount}
                 onRetry={retryInsurancePreview}
+                percentageError={insurancePctError}
                 disabled={actionLoading}
               />
               <ReleaseReminder text={releaseInsuranceReminder} />
