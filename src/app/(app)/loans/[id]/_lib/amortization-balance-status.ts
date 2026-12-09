@@ -1,3 +1,4 @@
+import { currencyOrDash, toNumber } from "@/lib/report-format";
 import type { AmortizationBalancePeriod } from "@/types/loan";
 
 export type BalanceStatus = "paid" | "overdue" | "partial" | "upcoming";
@@ -16,4 +17,18 @@ export function balanceStatus(period: Pick<AmortizationBalancePeriod, "status" |
   if (period.is_late) return "overdue";
   if (period.status === "partial") return "partial";
   return "upcoming";
+}
+
+/**
+ * One owed figure on the Amortization Balance tab, as the server sent it. A
+ * voided loan owes nothing (#450), so its balances come as null and read a
+ * dash, never ₱0.00; a zero the server sent still reads ₱0.00.
+ */
+export function balanceFigure(value: number | string | null | undefined): string {
+  return currencyOrDash(value);
+}
+
+/** Whether a period's penalty balance is owed (above zero); null owes nothing. */
+export function penaltyOwed(value: number | string | null | undefined): boolean {
+  return (toNumber(value) ?? 0) > 0;
 }

@@ -12,12 +12,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatCurrencyExact, formatDate } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { INSURANCE_OWED_LABEL, insuranceOwedLine } from "@/lib/insurance-premium";
 import { loanService } from "@/services";
 import type { Loan, LoanAmortizationBalances } from "@/types/loan";
-import { balanceStatus, type BalanceStatus } from "../_lib/amortization-balance-status";
+import { balanceFigure, balanceStatus, penaltyOwed, type BalanceStatus } from "../_lib/amortization-balance-status";
 import { ScheduleNotice } from "./schedule-notice";
 
 const STATUS_STYLES: Record<BalanceStatus, string> = {
@@ -121,16 +121,16 @@ export function AmortizationBalanceTable({ loan, refreshKey }: AmortizationBalan
                 <TableCell className="text-center">{period.period_number}</TableCell>
                 <TableCell>{formatDate(period.due_date)}</TableCell>
                 <TableCell className="text-right tabular-nums">
-                  {formatCurrencyExact(period.principal.balance)}
+                  {balanceFigure(period.principal.balance)}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
-                  {formatCurrencyExact(period.interest.balance)}
+                  {balanceFigure(period.interest.balance)}
                 </TableCell>
-                <TableCell className={cn("text-right tabular-nums", period.penalty.balance > 0 && "text-destructive")}>
-                  {formatCurrencyExact(period.penalty.balance)}
+                <TableCell className={cn("text-right tabular-nums", penaltyOwed(period.penalty.balance) && "text-destructive")}>
+                  {balanceFigure(period.penalty.balance)}
                 </TableCell>
                 <TableCell className="text-right font-medium tabular-nums">
-                  {formatCurrencyExact(period.balance)}
+                  {balanceFigure(period.balance)}
                 </TableCell>
                 <TableCell className="text-center">
                   <Badge
@@ -157,16 +157,16 @@ export function AmortizationBalanceTable({ loan, refreshKey }: AmortizationBalan
           <TableRow>
             <TableCell colSpan={2} className="font-semibold">Total</TableCell>
             <TableCell className="text-right font-semibold tabular-nums">
-              {formatCurrencyExact(totals.principal.balance)}
+              {balanceFigure(totals.principal.balance)}
             </TableCell>
             <TableCell className="text-right font-semibold tabular-nums">
-              {formatCurrencyExact(totals.interest.balance)}
+              {balanceFigure(totals.interest.balance)}
             </TableCell>
             <TableCell className="text-right font-semibold tabular-nums">
-              {formatCurrencyExact(totals.penalty.balance)}
+              {balanceFigure(totals.penalty.balance)}
             </TableCell>
             <TableCell className="text-right font-bold tabular-nums">
-              {formatCurrencyExact(totals.balance)}
+              {balanceFigure(totals.balance)}
             </TableCell>
             <TableCell />
           </TableRow>
