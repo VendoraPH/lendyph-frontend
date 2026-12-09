@@ -24,6 +24,7 @@ import { StepEmployment, type StepEmploymentData } from "./_components/step-empl
 import { StepReview } from "./_components/step-review";
 import { registrationService } from "@/services/registration.service";
 import { usePublicBranches } from "@/hooks/use-public-branches";
+import { useSubmitPhase } from "@/hooks/use-submit-phase";
 import { compressImage } from "@/lib/image-compress";
 import { getErrorMessage } from "@/lib/api-error";
 import { isAlreadyRegisteredError } from "@/lib/duplicate-error";
@@ -182,7 +183,10 @@ export default function RegisterPage() {
   const [created, setCreated] = useState<{ id: number; token?: string } | null>(null);
   const [photoUploaded, setPhotoUploaded] = useState(false);
 
-  const [submitting, setSubmitting] = useState(false);
+  // One submit at a time, and none after the registration went through: the
+  // button stays "submitting" until the success page opens.
+  const submitLock = useSubmitPhase();
+  const submitting = submitLock.phase !== "idle";
 
   const isMarried = personal.civil_status === "married";
 
@@ -268,6 +272,7 @@ export default function RegisterPage() {
   }
 
   async function handleSubmit() {
+    if (!submitLock.canStart()) return;
     // Last line of defence: never create a registration whose IDs would be
     // dropped on the way. Step 3 already checks this, so reaching here means a
     // route that skipped it — send the applicant back rather than succeed with
@@ -280,7 +285,7 @@ export default function RegisterPage() {
       return;
     }
 
-    setSubmitting(true);
+    submitLock.move("start");
     try {
       // Create the borrower once. On a resubmit after a partial upload failure
       // we reuse the existing record rather than creating a duplicate.
@@ -397,6 +402,7 @@ export default function RegisterPage() {
       // The attempt is finished — the next registration from this device is a
       // different person and must not replay this key.
       clearRegistrationKey();
+      submitLock.move("success");
       router.push("/register/success");
     } catch (err) {
       // The server refused the key itself: it belongs to a record it will not
@@ -426,7 +432,8 @@ export default function RegisterPage() {
         );
       }
     } finally {
-      setSubmitting(false);
+      // Frees the form only when the registration didn't go through.
+      submitLock.move("settled");
     }
   }
 

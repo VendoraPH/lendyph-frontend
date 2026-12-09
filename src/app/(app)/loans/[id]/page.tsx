@@ -2,7 +2,7 @@
 
 import { useMenuVisibility } from "@/hooks/use-menu-visibility";
 import { loanPageParts } from "@/lib/hidden-module-parts";
-import { Fragment, useState, useMemo, useEffect, useCallback, use } from "react";
+import { Fragment, useState, useMemo, useEffect, useCallback, useRef, use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -104,6 +104,9 @@ import {
 } from "@/lib/partial-extend";
 import { PartialExtendPrompt } from "@/components/loans/partial-extend-prompt";
 import { ReasonDialog } from "@/components/common/reason-dialog";
+import { useSubmitPhase } from "@/hooks/use-submit-phase";
+import { ApproveConfirmDialog } from "./_components/approve-confirm-dialog";
+import { approveConfirmText, type ApproveConfirmText } from "./_lib/approve-confirm";
 import { LOAN_DECISION_NOTE_MAX, adjustmentDecisionDialog, voidPaymentDialog } from "./_lib/decision-dialogs";
 import {
   ADJUSTMENT_CANCEL_REASON_MAX,
@@ -1273,6 +1276,13 @@ function LoanDetail({ loanId }: { loanId: number }) {
     asksApprovalEdit({ canEditInApproval, loanStatus: loan?.status, currentStep: pendingApprovalStep }),
     String(pendingApprovalStep?.id ?? ""),
   );
+  // "Approve & Forward" asks first, and its confirm sends one approval per
+  // step. The dialog keeps the step it was opened for, with its words, and
+  // the lock belongs to that step, so the next step the chain shows starts idle.
+  const [approveConfirmOpen, setApproveConfirmOpen] = useState(false);
+  const [approveTarget, setApproveTarget] = useState<{ stepId: number; text: ApproveConfirmText } | null>(null);
+  const approveButtonRef = useRef<HTMLButtonElement>(null);
+  const approveLock = useSubmitPhase(String(approveTarget?.stepId ?? ""));
   // Back from that edit (`/loans/{id}#approval`), the page opens at the card
   // once the chain is on screen.
   const approvalCardReady = !approvalLoading && approvalSteps.length > 0;
@@ -1980,9 +1990,38 @@ function LoanDetail({ loanId }: { loanId: number }) {
   // step, and on the LAST approve step takes `loans.status` to `approved` by
   // itself — so this must NOT also call `PATCH /loans/{id}/approve`, which is
   // what the localStorage version did and what would now double-post the approval.
-  const handleStepApprove = async () => {
-    if (!currentStep || currentStep.kind !== "approve") return;
+  // The step on screen is being approved, or was: its button stays disabled.
+  const approvingCurrentStep =
+    !!currentStep && approveTarget?.stepId === currentStep.id && approveLock.phase !== "idle";
+
+  const openApproveConfirm = () => {
+    if (!currentStep || currentStep.kind !== "approve" || approvingCurrentStep) return;
     if (!assertCanActOnStep("approve this step")) return;
+    setApproveTarget({
+      stepId: currentStep.id,
+      text: approveConfirmText({
+        currentStep,
+        nextStep,
+        forwardedName: forwardPickName(forwardPick, forwardKey),
+        hasNote: stepRemarks.trim() !== "",
+      }),
+    });
+    setApproveConfirmOpen(true);
+  };
+
+  const handleStepApprove = async () => {
+    // Only the step the dialog was opened for: once the chain has moved on,
+    // the confirm sends nothing.
+    if (!currentStep || currentStep.kind !== "approve" || currentStep.id !== approveTarget?.stepId) {
+      setApproveConfirmOpen(false);
+      return;
+    }
+    // One click is one approval: never while one runs, nor after it succeeded.
+    if (!approveLock.canStart()) return;
+    if (!assertCanActOnStep("approve this step")) {
+      setApproveConfirmOpen(false);
+      return;
+    }
     const actedStepName = currentStep.name;
     const key = forwardKey;
     const forwardedName = forwardPickName(forwardPick, key);
@@ -1992,6 +2031,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
         : nextStep.name
       : undefined;
     try {
+      approveLock.move("start");
       setStepActionLoading(true);
       setSignOffError(null);
       await loanApprovalService.approve(
@@ -1999,6 +2039,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
         currentStep.id,
         withForwardTo({ remarks: stepRemarks.trim() || undefined }, forwardTo),
       );
+      approveLock.move("success");
       await refreshAfterStepAction();
       setStepRemarks("");
       clearForwardPick();
@@ -2018,7 +2059,11 @@ function LoanDetail({ loanId }: { loanId: number }) {
       if (refusal) setSignOffError({ key, message: refusal });
       notifyError(err, "We couldn't record this approval. Please try again.");
     } finally {
+      // Frees the step only when the approval didn't succeed. The dialog
+      // closes either way: a refusal is shown on the card, beside its fields.
+      approveLock.move("settled");
       setStepActionLoading(false);
+      setApproveConfirmOpen(false);
     }
   };
 
@@ -3257,9 +3302,13 @@ function LoanDetail({ loanId }: { loanId: number }) {
                               Send Back for Revision
                             </Button>
                             <Button
+                              ref={approveButtonRef}
                               className="w-full sm:w-auto bg-green-600 text-white hover:bg-green-700"
-                              onClick={handleStepApprove}
-                              disabled={stepActionLoading || !clientCanActOnCurrentStep}
+                              onClick={openApproveConfirm}
+                              disabled={
+                                stepActionLoading || !clientCanActOnCurrentStep || approvingCurrentStep
+                              }
+                              focusableWhenDisabled
                             >
                               <CheckCircle2 className="mr-2 h-4 w-4" />
                               {isConfirmationStep ? "Confirm & Forward" : "Approve & Forward"}
@@ -5833,6 +5882,17 @@ function LoanDetail({ loanId }: { loanId: number }) {
       />
 
       {/* Void a payment: the reason is required, as the server requires it */}
+      {approveTarget && (
+        <ApproveConfirmDialog
+          open={approveConfirmOpen}
+          {...approveTarget.text}
+          busy={approveLock.phase !== "idle"}
+          onCancel={() => setApproveConfirmOpen(false)}
+          onConfirm={() => void handleStepApprove()}
+          opener={approveButtonRef}
+        />
+      )}
+
       <ReasonDialog
         open={voidOpen}
         onOpenChange={setVoidOpen}

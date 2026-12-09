@@ -29,6 +29,7 @@ import { collateralLock, holdersSentence, isLocked } from "@/lib/collateral-lock
 import { Loader2, Shield } from "lucide-react";
 import { completeRows } from "@/lib/paginate";
 import { usePermission } from "@/hooks";
+import { useSubmitPhase } from "@/hooks/use-submit-phase";
 import { toMemberOption, type MemberOption } from "@/hooks/use-member-search";
 import { borrowerService } from "@/services/borrower.service";
 import {
@@ -68,7 +69,10 @@ export function CollateralForm({ initial, mode }: Props) {
 
   const [types, setTypes] = useState<CollateralType[]>([]);
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  // One save at a time, and none after a save succeeded: the button stays
+  // "saving" until the list opens.
+  const submitLock = useSubmitPhase();
+  const submitting = submitLock.phase !== "idle";
 
   // Picking a member holds their name, so it shows whatever the search has
   // moved on to. One the form opens with has an id only until `detail` answers.
@@ -203,8 +207,9 @@ export function CollateralForm({ initial, mode }: Props) {
     s.trim().replace(/\s+/g, " ").toUpperCase();
 
   const handleSubmit = async () => {
+    if (!submitLock.canStart()) return;
     if (!canSubmit || !borrowerId || !typeId) return;
-    setSubmitting(true);
+    submitLock.move("start");
     try {
       // Duplicate guard — prevent registering the same (member, type, detail)
       // pair twice. Skips the current record when editing. It needs the
@@ -225,7 +230,6 @@ export function CollateralForm({ initial, mode }: Props) {
         toast.error(
           `${memberName} already has a ${typeName} registered with this ${selectedType?.detail_field_label?.toLowerCase() ?? "reference"}.`,
         );
-        setSubmitting(false);
         return;
       }
 
@@ -237,16 +241,19 @@ export function CollateralForm({ initial, mode }: Props) {
       };
       if (mode === "create") {
         await collateralService.create(payload);
+        submitLock.move("success");
         toast.success("Collateral registered");
       } else if (initial) {
         await collateralService.update(initial.id, payload);
+        submitLock.move("success");
         toast.success("Collateral updated");
       }
       router.push("/collaterals");
     } catch (err) {
       notifyError(err, "We couldn't save this collateral. Please try again.");
     } finally {
-      setSubmitting(false);
+      // Frees the form only when the save didn't succeed.
+      submitLock.move("settled");
     }
   };
 
