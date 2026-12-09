@@ -10,6 +10,7 @@ import {
   hasStepErrors,
   nativeValidityApplies,
   nextStepIndex,
+  passedFlags,
   previousStepIndex,
   railStepClickable,
   reportInvalidStep,
@@ -385,4 +386,11 @@ test("stepIdsWithErrors names every step holding an error, in step order, for th
   ];
   assert.deepEqual(stepIdsWithErrors({ balance: ["Too high."], "valid_ids.0.number": ["Required."] }, steps), ["a", "c"]);
   assert.deepEqual(stepIdsWithErrors({ amount: [], other: ["Whole entry."] }, steps), []);
+});
+
+test("passed flags come from the stepper's own checks unless the parent owns them", () => {
+  assert.deepEqual(passedFlags(steps, { personal: true, contact: false }), [true, false, false, false]);
+  // A wizard resumed from the server: its saved steps have passed, whatever the stepper checked.
+  assert.deepEqual(passedFlags(steps, { personal: false, ids: true }, ["personal", "contact"]), [true, true, false, false]);
+  assert.deepEqual(passedFlags(steps, { personal: true }, []), [false, false, false, false]);
 });

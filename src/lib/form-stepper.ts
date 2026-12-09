@@ -121,6 +121,19 @@ export function stepperLayoutClasses(layout: FormStepperLayout): StepperLayoutCl
   return LAYOUTS[layout];
 }
 
+/**
+ * Each step's "passed" flag for the rail and forward moves: the parent's list
+ * when it owns it (`passedSteps`, a wizard resumed from the server), else the
+ * stepper's own record of the checks it ran.
+ */
+export function passedFlags(
+  steps: readonly FormStepDef[],
+  local: Readonly<Record<string, boolean>>,
+  owned?: readonly string[],
+): boolean[] {
+  return steps.map((s) => (owned ? owned.includes(s.id) : local[s.id] === true));
+}
+
 /** Which footer buttons show, and which one is the main (filled) button. */
 export interface StepFooterButtons {
   back: boolean;

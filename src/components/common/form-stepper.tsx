@@ -110,13 +110,28 @@ export function FormStepper({
   actions,
   initialStepId,
   onStepChange,
+  backLabel,
+  nextLabel,
+  onAdvance,
+  passedSteps,
   className,
   ref,
   children,
 }: FormStepperProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const baseId = useId();
-  const nav = useStepperNav({ steps, mode, nextDisabled, validateStep, onInvalid, initialStepId, onStepChange, rootRef });
+  const nav = useStepperNav({
+    steps,
+    mode,
+    nextDisabled,
+    validateStep,
+    onInvalid,
+    initialStepId,
+    onStepChange,
+    onAdvance,
+    passedSteps,
+    rootRef,
+  });
   const { index, isLast, passedList, open, markPassed } = nav;
   const count = steps.length;
   const step = steps[index];
@@ -180,7 +195,9 @@ export function FormStepper({
           steps={steps}
           index={index}
           passed={passedList}
-          clickable={(i) => !submitting && railStepClickable(i, { mode, current: index, count, nextDisabled })}
+          clickable={(i) =>
+            !submitting && !nav.advancing && railStepClickable(i, { mode, current: index, count, nextDisabled })
+          }
           opensDirectly={(i) => canGoToStep(i, { mode, current: index, passed: passedList, nextDisabled })}
           onSelect={nav.goTo}
         />
@@ -200,6 +217,9 @@ export function FormStepper({
           submitting={submitting}
           submitDisabled={submitDisabled}
           nextDisabled={nextDisabled}
+          advancing={nav.advancing}
+          backLabel={backLabel}
+          nextLabel={nextLabel}
           describedBy={submitDescribedBy}
           onBack={() => open(previousStepIndex(index, count))}
           onNext={nav.goNext}
