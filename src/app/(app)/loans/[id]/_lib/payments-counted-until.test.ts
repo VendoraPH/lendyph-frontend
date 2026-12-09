@@ -9,6 +9,7 @@ import {
   paymentDayAfterToday,
   paymentDayBlocked,
   paymentDayDisabled,
+  paymentDayMalformed,
   paymentsCountedUntil,
 } from "./payments-counted-until";
 
@@ -116,4 +117,20 @@ test("Payment Entry's summary row says a loan is registered, so it reads the reg
     countedUntilHint(paymentsCountedUntil(imported), isRegisteredExistingLoan(imported)),
     "The imported file counts payments up to Jun 30, 2026",
   );
+});
+
+test("a typed date that isn't a calendar day (a 5-digit year, say) is malformed; an empty one isn't", () => {
+  for (const day of ["20261-12-09", "2026-13-01", "2026-02-30", "2026-1-09", "12/09/2026", "2026-12-09T00:00"]) {
+    assert.equal(paymentDayMalformed(day), true, day);
+  }
+  for (const day of ["", "2026-12-09", "2024-02-29"]) {
+    assert.equal(paymentDayMalformed(day), false, day);
+  }
+});
+
+test("Payment Entry's Post Payment waits for a well-formed date", () => {
+  const page = readFileSync(join(process.cwd(), "src/app/(app)/payments/page.tsx"), "utf8");
+  assert.match(page, /const entryDayMalformed = paymentDayMalformed\(paymentDate\)/);
+  const disabled = /disabled=\{\s*isSubmitting \|\|[\s\S]*?\}\s*onClick=\{handleSubmit\}/.exec(page)?.[0] ?? "";
+  assert.match(disabled, /entryDayMalformed/);
 });

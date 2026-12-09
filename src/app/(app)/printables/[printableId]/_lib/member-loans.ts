@@ -1,4 +1,6 @@
-import { LOAN_STATUS, isActiveLoanStatus, isCollectibleLoanStatus } from "@/constants";
+import { LOAN_STATUS, LOAN_STATUS_COLORS, isActiveLoanStatus, isCollectibleLoanStatus } from "@/constants";
+import { loanDisplayStatus, loanRowStatusLabel } from "@/constants/loan-status";
+import type { Loan } from "@/types";
 
 /**
  * One member's loans for the printable picker. A member holds a handful, so all
@@ -47,4 +49,27 @@ export function loanPickerCounts(
   const counts: Record<LoanPickerFilter, number> = { active: 0, not_released: 0, closed: 0, all: loans.length };
   for (const loan of loans) counts[loanPickerTab(loan.status)] += 1;
   return counts;
+}
+
+/**
+ * A loan's status in the picker, worded and coloured as the Loans list shows
+ * it: the server's `display_status` (a released or ongoing loan past grace
+ * reads "Past Due"), else `status`.
+ */
+export function loanPickerStatus(loan: Loan): { label: string; className: string } {
+  return { label: loanRowStatusLabel(loan), className: LOAN_STATUS_COLORS[loanDisplayStatus(loan)] };
+}
+
+/**
+ * The loans a document can be printed for. A voided loan owes nothing (#450),
+ * so the demand letter leaves it out; every other document lists it, the
+ * Statement of Account included, since a voided loan's history still prints.
+ */
+export function loansForPrintable<T extends { status?: string | null }>(
+  loans: readonly T[],
+  printableId: string | null | undefined,
+): T[] {
+  return printableId === "demand_letter"
+    ? loans.filter((loan) => loan.status !== LOAN_STATUS.VOID)
+    : [...loans];
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loanDocumentService } from "@/services";
+import { loanDocumentService, reportService } from "@/services";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { PrintableRefusedError, documentsAvailableLabel, findPrintable } from "./catalog";
@@ -117,4 +117,34 @@ test("the Documents page counts every card it shows, the Data Import Template in
   const page = readFileSync(join(process.cwd(), "src/app/(app)/printables/page.tsx"), "utf8");
   assert.match(page, /\{documentsAvailableLabel\(catalog\.length\)\}/);
   assert.doesNotMatch(page, /\{catalog\.length\} documents available/);
+});
+
+test("a voided loan's demand letter is refused in words, never built", async () => {
+  const original = reportService.statementOfAccount;
+  reportService.statementOfAccount = (async () => ({
+    loan: { id: 42, status: "void" },
+    total_demanded: 1300,
+    schedule: [{ period_number: 1, is_overdue: true }],
+  })) as unknown as typeof original;
+  try {
+    await assert.rejects(
+      findPrintable("demand_letter")!.build({ subjectId: 42, org }),
+      (err: unknown) =>
+        err instanceof PrintableRefusedError &&
+        err.message === "This loan was voided, so nothing is owed and no demand letter can be made.",
+    );
+  } finally {
+    reportService.statementOfAccount = original;
+  }
+});
+
+test("a demand letter for a loan still owed is built from its statement", async () => {
+  const original = reportService.statementOfAccount;
+  reportService.statementOfAccount = (async () => ({ loan: { id: 42, status: "ongoing" } })) as unknown as typeof original;
+  try {
+    const doc = await findPrintable("demand_letter")!.build({ subjectId: 42, org });
+    assert.equal(doc.subjectId, 42);
+  } finally {
+    reportService.statementOfAccount = original;
+  }
 });

@@ -73,6 +73,7 @@ import {
   paymentDateRefusal,
   paymentDayAfterToday,
   paymentDayBlocked,
+  paymentDayMalformed,
   paymentsCountedUntil,
 } from "@/app/(app)/loans/[id]/_lib/payments-counted-until";
 import { isRegisteredExistingLoan } from "@/app/(app)/loans/[id]/_lib/imported-loan";
@@ -294,6 +295,8 @@ function PaymentsContent() {
   // The server refuses a payment dated after today (Manila); a typed or
   // arrow-key date can still pass the input's max, so Post waits for a valid day.
   const entryDayAfterToday = paymentDayAfterToday(paymentDate, todayISO());
+  // A typed date that isn't a calendar day (a 5-digit year) can't be posted either.
+  const entryDayMalformed = paymentDayMalformed(paymentDate);
   const entryDateError =
     dateServerError !== null && dateServerError.key === `${selectedLoanId}|${paymentDate}` ? dateServerError.message : null;
 
@@ -816,7 +819,7 @@ function PaymentsContent() {
                     min={firstPaymentDay(entryCountedUntil) ?? undefined}
                     max={todayISO()}
                     onChange={(e) => setPaymentDate(e.target.value)}
-                    aria-invalid={entryDateError !== null || entryDayCounted || entryDayAfterToday}
+                    aria-invalid={entryDateError !== null || entryDayCounted || entryDayAfterToday || entryDayMalformed}
                     aria-describedby={entryDateError !== null ? "payment-date-error" : undefined}
                   />
                   <CalendarIcon className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
@@ -1211,6 +1214,7 @@ function PaymentsContent() {
                   sendAmount === null ||
                   entryDayCounted ||
                   entryDayAfterToday ||
+                  entryDayMalformed ||
                   (needsReference && !referenceNumber.trim())
                 }
                 onClick={handleSubmit}

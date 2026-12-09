@@ -16,6 +16,7 @@ import {
   LOAN_PICKER_TABS,
   loanPickerCounts,
   loanPickerTab,
+  loansForPrintable,
   memberLoanParams,
   type LoanPickerFilter,
 } from "../_lib/member-loans";
@@ -38,6 +39,8 @@ const EMPTY_TAB = Object.fromEntries(
 ) as Record<LoanPickerFilter, string>;
 
 interface LoanSubjectPickerProps {
+  /** The document being printed: a demand letter leaves voided loans out. */
+  printableId: string;
   /** Lifted so the page can drop its empty state once a member is chosen. */
   borrowerId: number | null;
   onBorrowerChange: (id: number | null) => void;
@@ -47,6 +50,7 @@ interface LoanSubjectPickerProps {
 }
 
 export function LoanSubjectPicker({
+  printableId,
   borrowerId,
   onBorrowerChange,
   value,
@@ -105,16 +109,19 @@ export function LoanSubjectPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [borrowerId, canListLoans]);
 
-  const counts = useMemo(() => loanPickerCounts(loans), [loans]);
+  // The loans this document can be printed for (no voided loan on a demand letter).
+  const printableLoans = useMemo(() => loansForPrintable(loans, printableId), [loans, printableId]);
+
+  const counts = useMemo(() => loanPickerCounts(printableLoans), [printableLoans]);
 
   const visible = useMemo(
-    () => (filter === "all" ? loans : loans.filter((loan) => loanPickerTab(loan.status) === filter)),
-    [loans, filter]
+    () => (filter === "all" ? printableLoans : printableLoans.filter((loan) => loanPickerTab(loan.status) === filter)),
+    [printableLoans, filter]
   );
 
   const selected = useMemo(
-    () => loans.find((loan) => loan.id === value) ?? null,
-    [loans, value]
+    () => printableLoans.find((loan) => loan.id === value) ?? null,
+    [printableLoans, value]
   );
 
   return (

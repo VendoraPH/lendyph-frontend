@@ -12,7 +12,7 @@ process.env.TZ = "Asia/Manila";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DASH, formatCurrency, formatValue } from "@/lib/report-format";
-import { CURE_PERIOD_DAYS, buildDemandLetterDoc } from "./demand-letter";
+import { CURE_PERIOD_DAYS, VOIDED_LOAN_DEMAND_REFUSAL, buildDemandLetterDoc, demandLetterRefusal } from "./demand-letter";
 import { BLANK_LINE } from "./shared";
 import {
   assertPrintableShape,
@@ -346,4 +346,17 @@ test("demand letter: an account with nothing overdue is a real notice, not a bla
     tableBlock(doc, "Installments in Arrears").emptyText ?? "",
     /No installment on this account is past due as of the date of this notice\./
   );
+});
+
+test("demand letter: a voided loan gets none, with the reason in words", () => {
+  assert.equal(
+    demandLetterRefusal({ loan: { status: "void" } }),
+    "This loan was voided, so nothing is owed and no demand letter can be made.",
+  );
+  assert.equal(demandLetterRefusal({ loan: { status: "void" } }), VOIDED_LOAN_DEMAND_REFUSAL);
+  for (const status of ["ongoing", "released", "defaulted", "completed"]) {
+    assert.equal(demandLetterRefusal({ loan: { status } }), null, status);
+  }
+  // An unreadable account is the blank form's case, not a refusal.
+  assert.equal(demandLetterRefusal(null), null);
 });

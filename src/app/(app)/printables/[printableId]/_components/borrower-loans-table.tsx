@@ -9,7 +9,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { LOAN_STATUS_COLORS, LOAN_STATUS_LABELS } from "@/constants";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { currencyOrDash } from "@/lib/report-format";
 import { cn } from "@/lib/utils";
@@ -17,6 +16,7 @@ import { readTermUnit, termUnitNoun } from "@/lib/loan-terms";
 import type { Loan } from "@/types";
 import { Check } from "lucide-react";
 import { loanNumberLabel } from "@/lib/loan-number";
+import { loanPickerStatus } from "../_lib/member-loans";
 
 /**
  * One member's loans, one of them chosen.
@@ -140,9 +140,9 @@ export function BorrowerLoansTable({
                 <TableCell>
                   <Badge
                     variant="outline"
-                    className={cn("text-xs", LOAN_STATUS_COLORS[loan.status])}
+                    className={cn("text-xs", loanPickerStatus(loan).className)}
                   >
-                    {LOAN_STATUS_LABELS[loan.status] ?? loan.status}
+                    {loanPickerStatus(loan).label}
                   </Badge>
                 </TableCell>
               </TableRow>

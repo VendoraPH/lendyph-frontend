@@ -1,5 +1,5 @@
 import { asArray, asRecord, pick } from "@/lib/api-payload";
-import { LOAN_STATUS_LABELS } from "@/constants/loan-status";
+import { LOAN_STATUS, LOAN_STATUS_LABELS } from "@/constants/loan-status";
 import {
   DASH,
   countOrDash,
@@ -1321,6 +1321,9 @@ function normalizeSoaTransactionRow(raw: Record<string, unknown>): Record<string
 /** The Reference of a registered existing loan's past payment, penalty or reconciliation line. */
 export const SOA_HISTORY_MARK = "Recorded at registration";
 
+/** The notice at the top of a voided loan's Statement of Account. */
+export const SOA_VOIDED_NOTICE = "Voided: nothing is owed on this loan.";
+
 const SOA_HISTORY_KINDS = new Set(["historical_payment", "historical_penalty", "reconciliation_adjustment"]);
 
 /**
@@ -1477,6 +1480,12 @@ export function buildStatementOfAccountDoc(raw: unknown): ReportDocument {
   const overdueAmount = pick(summary, ["overdue_amount"]);
 
   const sections: ReportSection[] = [];
+
+  // A voided loan owes nothing (#450). The statement is its history, so every
+  // figure and line stays as the server sent it; the notice says so first.
+  if (pick(loan, ["status"]) === LOAN_STATUS.VOID) {
+    sections.push({ kind: "note", text: SOA_VOIDED_NOTICE });
+  }
 
   const fields = accountFields(loan, borrower);
   if (fields.length > 0) {
