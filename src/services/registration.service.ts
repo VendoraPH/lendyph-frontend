@@ -203,7 +203,10 @@ export const registrationService = {
    * retrying (see isStaleRegistrationKeyError).
    */
   submit: (payload: RegistrationPayload) =>
-    api.post<SubmitRegistrationResponse>(API_ENDPOINTS.REGISTRATIONS.SUBMIT, payload),
+    // Anonymous even in a browser signed in as staff: POST /borrowers with a
+    // staff token is a staff create, which skips review (and needs its IDs in
+    // the same request). The uploads that follow carry the submission token.
+    api.post<SubmitRegistrationResponse>(API_ENDPOINTS.REGISTRATIONS.SUBMIT, payload, { anonymous: true }),
 
   uploadPhoto: (id: number, formData: FormData, submissionToken?: string) =>
     api.upload(

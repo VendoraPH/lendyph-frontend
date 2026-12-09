@@ -62,6 +62,7 @@ import {
   requiredMemberFieldErrors,
   validateMemberStep,
   validIdErrorsOnFormRows,
+  validIdFileSizeErrors,
   validIdFilesTooLarge,
   validIdRowsToSend,
   validIdStepErrors,
@@ -620,6 +621,12 @@ function NewBorrowerContent() {
       // Pictures are shrunk first, as public registration does; the request
       // must stay under the 25 MB the proxy and server take.
       const toSend = await compressValidIdRows(validIds, idRows, compressImage);
+      const oversized = validIdFileSizeErrors(toSend, idRows, { afterCompression: true });
+      if (Object.keys(oversized).length > 0) {
+        toast.error(sentencesMessage(Object.values(oversized)));
+        stepperRef.current?.showErrors(oversized);
+        return;
+      }
       if (validIdFilesTooLarge(toSend, idRows)) {
         toast.error(NEW_MEMBER_ID_FILES_TOO_LARGE);
         stepperRef.current?.showErrors({ valid_ids: NEW_MEMBER_ID_FILES_TOO_LARGE });

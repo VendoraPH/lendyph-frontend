@@ -498,3 +498,46 @@ describe("a deliberate sign-out", () => {
     assert.equal(sessionExpiredEvents, 0);
   });
 });
+
+describe("an anonymous request (public registration) from a browser holding a staff token", () => {
+  test("goes out with no Authorization, without waiting on a renewal", LIMIT, async () => {
+    const renewal = renew();
+    renewal.catch(() => undefined);
+    await reached(() => server.refreshCalls === 1);
+
+    await assert.rejects(
+      client.post("/borrowers", { status: "pending" }, { anonymous: true }),
+      (err: { response?: { status?: number } }) => err.response?.status === 401,
+    );
+    assert.deepEqual(server.seen, [{ path: "/api/borrowers", auth: null, status: 401 }]);
+  });
+
+  test("a 401 on it never renews, replays or ends the session", LIMIT, async () => {
+    server.releaseRefresh();
+    await assert.rejects(
+      client.post("/borrowers", { status: "pending" }, { anonymous: true }),
+      (err: { response?: { status?: number } }) => err.response?.status === 401,
+    );
+    await settle();
+
+    assert.equal(server.seen.length, 1, "sent once, never replayed");
+    assert.equal(server.refreshCalls, 0);
+    assert.equal(tokenManager.getAccessToken(), "old");
+    assert.equal(sessionExpiredEvents, 0);
+  });
+
+  test("other requests still carry the staff token", LIMIT, async () => {
+    server.releaseRefresh();
+    await client.post("/borrowers", { status: "active" });
+    assert.deepEqual(server.seen, [{ path: "/api/borrowers", auth: "Bearer old", status: 200 }]);
+  });
+
+  test("registrationService.submit sends anonymously", LIMIT, async () => {
+    server.releaseRefresh();
+    const { registrationService } = await import("../services/registration.service");
+    await assert.rejects(registrationService.submit({ first_name: "A", last_name: "B", status: "pending" } as never));
+    assert.equal(server.seen.at(-1)?.auth, null);
+    assert.equal(tokenManager.getAccessToken(), "old");
+    assert.equal(sessionExpiredEvents, 0);
+  });
+});

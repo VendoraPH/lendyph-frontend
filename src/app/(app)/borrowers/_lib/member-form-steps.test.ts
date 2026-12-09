@@ -16,6 +16,7 @@ import {
   validateMemberStep,
   VALID_ID_STORAGE_FAILED,
   validIdErrorsOnFormRows,
+  validIdFileSizeErrors,
   validIdFilesTooLarge,
   validIdRowsToSend,
   validIdStepErrors,
@@ -436,4 +437,20 @@ test("memberSaveErrorMessage reads the server's storage 503 in its own words", (
   assert.equal(memberSaveErrorMessage(stored, "fallback"), VALID_ID_STORAGE_FAILED);
   const other = { response: { status: 503, data: { message: "Down for maintenance" } } };
   assert.notEqual(memberSaveErrorMessage(other, "fallback"), VALID_ID_STORAGE_FAILED);
+});
+
+test("validIdFileSizeErrors: a PDF over 10 MB is refused on its row at the step; a large photo waits for compression", () => {
+  const big = 10 * 1024 * 1024 + 1;
+  const ids = [
+    { ...blankId, type: "passport", id_number: "P1", front_file: sized("photo.jpg", big), back_file: sized("scan.pdf", big, "application/pdf") },
+    { ...blankId, type: "sss", id_number: "S1", front_file: sized("ok.pdf", 10 * 1024 * 1024, "application/pdf") },
+  ];
+  assert.deepEqual(validIdFileSizeErrors(ids, [0, 1]), {
+    "valid_ids.0.back_file": "The back of ID 1 is over 10 MB. Use a smaller file.",
+  });
+  assert.deepEqual(validIdFileSizeErrors(ids, [0, 1], { afterCompression: true }), {
+    "valid_ids.0.front_file": "The front of ID 1 is over 10 MB. Use a smaller file.",
+    "valid_ids.0.back_file": "The back of ID 1 is over 10 MB. Use a smaller file.",
+  });
+  assert.equal(validIdStepErrors(ids)["valid_ids.0.back_file"], "The back of ID 1 is over 10 MB. Use a smaller file.");
 });

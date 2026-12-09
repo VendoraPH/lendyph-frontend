@@ -13,6 +13,7 @@ import { dateHiredError } from "@/lib/date-hired";
 import { todayISO } from "@/lib/format";
 import { errorMessages, stepErrorsOf, type FormStepDef, type StepErrors } from "@/lib/form-stepper";
 import { formatValidationMessage } from "@/lib/validation-message";
+import { VALID_ID_MAX_BYTES } from "@/lib/co-maker-valid-id";
 import { isBlankValidId, isCompleteValidId, validateValidIds, type ValidIdDraft } from "@/lib/valid-id";
 
 export interface MemberFormData {
@@ -166,6 +167,7 @@ export function validIdStepErrors(
   for (const error of validateValidIds([...validIds], { requireAtLeastOne: false }).errors) {
     out[`valid_ids.${error.index}.${error.field}`] = error.message;
   }
+  Object.assign(out, validIdFileSizeErrors(validIds, validIdRowsToSend(validIds)));
   if (requireOne && Object.keys(out).length === 0 && !validIds.some(isCompleteValidId)) {
     out.valid_ids = NEW_MEMBER_VALID_ID_REQUIRED;
   }
@@ -251,6 +253,36 @@ export async function compressValidIdRows<T extends ValidIdDraft>(
       };
     })
   );
+}
+
+/** compressImage leaves these as they are (PDFs and GIFs), so their size is final when picked. */
+function isShrinkable(file: File): boolean {
+  return file.type.startsWith("image/") && file.type !== "image/gif";
+}
+
+/**
+ * Each sent file stays within the server's 10 MB per file (VALID_ID_MAX_BYTES).
+ * On the ID step only files compressImage won't shrink are checked (a large
+ * photo is shrunk before sending); `afterCompression` checks every file. The
+ * message sits on the file's own row, as the server's would.
+ */
+export function validIdFileSizeErrors(
+  validIds: readonly ValidIdDraft[],
+  rows: readonly number[],
+  { afterCompression = false }: { afterCompression?: boolean } = {}
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const row of rows) {
+    const entry = validIds[row];
+    if (!entry || entry.uploaded) continue;
+    for (const [side, label] of [["front_file", "front"], ["back_file", "back"]] as const) {
+      const file = entry[side];
+      if (!file || file.size <= VALID_ID_MAX_BYTES) continue;
+      if (!afterCompression && isShrinkable(file)) continue;
+      out[`valid_ids.${row}.${side}`] = `The ${label} of ID ${row + 1} is over 10 MB. Use a smaller file.`;
+    }
+  }
+  return out;
 }
 
 /** Whether the pictures of the rows to send add up to more than the create takes. */
