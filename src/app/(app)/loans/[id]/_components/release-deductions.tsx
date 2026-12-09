@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { formatCurrencyExact } from "@/lib/format";
 import type { ReleasePreviewState } from "../_hooks/use-release-preview";
+import { deductionsInsuranceNote } from "../_lib/release-figures";
 import { FormulaSnapshot } from "./formula-snapshot";
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
  * Nothing here is worked out in the browser.
  */
 export function ReleaseDeductions({ preview, onRetry }: Props) {
+  const insuranceNote = deductionsInsuranceNote(preview);
   return (
     <section
       className="space-y-2"
@@ -25,7 +27,7 @@ export function ReleaseDeductions({ preview, onRetry }: Props) {
       <h3 id="release-deductions-title" className="text-sm font-medium">Fee deductions</h3>
       <p className="text-xs text-muted-foreground">
         What the release will withhold: the fees recorded on this loan and every fee
-        configured in Settings that applies to it. Insurance is shown separately below.
+        configured in Settings that applies to it.{insuranceNote && ` ${insuranceNote}`}
       </p>
       {preview.status === "loading" && (
         <div className="flex items-center gap-2 rounded-lg border bg-muted/50 p-3 text-sm text-muted-foreground">

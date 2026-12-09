@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { loanService, type ReleasePreviewInsuranceQuery } from "@/services/loan.service";
 import {
-  releaseInsuranceFailureMessage,
+  releaseInsuranceFailure,
   releaseInsuranceKey,
   releaseInsuranceView,
   type ReleaseInsuranceOutcome,
@@ -21,7 +21,9 @@ const DEBOUNCE_MS = 300;
  *
  * Kept apart from `useReleasePreview`, which the Loan Information card shares:
  * a refused insurance (a partial amount above the premium) fails here alone,
- * and the fee list above it stays on screen.
+ * and the fee list above it stays on screen. A refused percentage carries its
+ * sentence as `refusedPercentage` (`releaseInsuranceFailure`), for the dialog
+ * to read the release preview again without it (`useReleaseConfirm`).
  *
  * `premiumAmount` is the server's premium for the percentage typed now, from
  * the latest answer for that percentage. The premium depends on nothing else,
@@ -58,11 +60,7 @@ export function useReleaseInsurancePreview(
         })
         .catch((err: unknown) => {
           if (controller.signal.aborted) return;
-          setOutcome({
-            key,
-            attempt,
-            view: { status: "error", message: releaseInsuranceFailureMessage(err) },
-          });
+          setOutcome({ key, attempt, view: releaseInsuranceFailure(err, params) });
         });
     }, DEBOUNCE_MS);
     return () => {

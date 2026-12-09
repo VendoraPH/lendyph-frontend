@@ -15,10 +15,13 @@ import type {
 import {
   partialAmountOnBlur,
   partialExceedsPremium,
+  type ReleaseInsuranceMode,
   type ReleaseInsuranceView,
 } from "../_lib/release-figures";
 
 type Props = {
+  /** Whether the deductions already hold the premium (`releaseInsuranceMode`). */
+  mode: ReleaseInsuranceMode;
   value: InsurancePremiumValue;
   onChange: (next: InsurancePremiumValue) => void;
   /** The server's insurance preview for what is typed now. */
@@ -26,6 +29,8 @@ type Props = {
   /** The server's premium for the percentage typed now, once it has answered. */
   premiumAmount: string | null;
   onRetry: () => void;
+  /** The server's refusal of the percentage (422), shown on that field. */
+  percentageError: string | null;
   disabled?: boolean;
 };
 
@@ -33,13 +38,47 @@ type Props = {
  * The insurance the cashier types at release. The premium, the remaining
  * balance and everything after insurance are the server's release preview
  * for these inputs; a figure it has not sent yet is a dash.
+ *
+ * When the deductions already hold the premium (a Settings fee, or one typed
+ * on the application), it is the release's only premium: the section is one
+ * read-only line, with no percentage and no Full/Partial choice.
  */
-export function InsurancePremiumSection({
+export function InsurancePremiumSection(props: Props) {
+  const { mode, percentageError } = props;
+  if (mode.kind === "typed") return <TypedInsurance {...props} />;
+  return (
+    <div className="space-y-3">
+      <Label className="text-sm font-semibold">Insurance Premium</Label>
+      <div className="rounded-lg border bg-muted/30 p-4 space-y-2">
+        {mode.kind === "in_deductions" && <p className="text-sm tabular-nums">{mode.line}</p>}
+        {mode.kind === "reading" && (
+          <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Spinner className="size-3.5" />
+            Getting the release figures…
+          </p>
+        )}
+        {mode.kind === "unavailable" && (
+          <p className="text-xs text-muted-foreground">
+            The insurance shows once the release figures are read. Use Try again above.
+          </p>
+        )}
+        {percentageError && (
+          <p role="alert" className="text-xs text-destructive">
+            {percentageError}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TypedInsurance({
   value,
   onChange,
   view,
   premiumAmount,
   onRetry,
+  percentageError,
   disabled,
 }: Props) {
   const insurance = view.status === "ready" ? view.preview.insurance : null;
@@ -83,12 +122,19 @@ export function InsurancePremiumSection({
                 }
                 onBlur={handlePercentageBlur}
                 disabled={disabled}
+                aria-invalid={percentageError ? true : undefined}
+                aria-describedby={percentageError ? "insurance-pct-error" : undefined}
                 className="pr-8"
               />
               <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
                 %
               </span>
             </div>
+            {percentageError && (
+              <p id="insurance-pct-error" role="alert" className="text-xs text-destructive">
+                {percentageError}
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
