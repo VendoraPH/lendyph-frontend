@@ -100,6 +100,9 @@ export function StaffPicker({
           value={value}
           onValueChange={(next: StaffMember | null) => onChange(next)}
           itemToStringLabel={(staff: StaffMember) => staff.full_name}
+          // The combobox's own value reads the officer's name, never the
+          // object serialised as JSON (Base UI's default for object values).
+          itemToStringValue={(staff: StaffMember) => staff.full_name}
           isItemEqualToValue={(a: StaffMember, b: StaffMember) => a.id === b.id}
           inputValue={search.query}
           onInputValueChange={(next, details) => {

@@ -677,6 +677,7 @@ const WORKFLOW_ICONS: Record<WorkflowEventKey, React.ReactNode> = {
   approved: <UserCheck className="h-4 w-4 text-blue-600" />,
   rejected: <Ban className="h-4 w-4 text-red-600" />,
   released: <Unlock className="h-4 w-4 text-cyan-600" />,
+  registered: <FileText className="h-4 w-4 text-cyan-600" />,
   sent_back: <Undo2 className="h-4 w-4 text-red-600" />,
   cancelled: <CircleSlash className="h-4 w-4 text-muted-foreground" />,
 };
@@ -4495,7 +4496,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
             <DialogTitle>Statement of Account</DialogTitle>
             <DialogDescription>
               Full transaction history and balance for{" "}
-              <span className="font-medium">{loan.application_number}</span>.
+              <span className="font-medium">{loanNumber}</span>.
             </DialogDescription>
           </DialogHeader>
           {soaLoading ? (
