@@ -27,3 +27,28 @@ export function nextSubmitPhase(phase: SubmitPhase, event: SubmitPhaseEvent): Su
 export function canStartSubmit(phase: SubmitPhase): boolean {
   return phase === "idle";
 }
+
+/**
+ * A phase that belongs to one thing a form acts on, such as one approval step.
+ * Acting on another thing starts idle, so a step that was approved stays locked
+ * while the next step the chain shows can be approved in its turn.
+ */
+export interface ScopedSubmitPhase {
+  scope: string;
+  phase: SubmitPhase;
+}
+
+export const IDLE_SUBMIT_PHASE: ScopedSubmitPhase = { scope: "", phase: "idle" };
+
+/** The phase of `scope`: idle when the last save was for something else. */
+export function phaseInScope(state: ScopedSubmitPhase, scope: string): SubmitPhase {
+  return state.scope === scope ? state.phase : "idle";
+}
+
+export function nextScopedSubmitPhase(
+  state: ScopedSubmitPhase,
+  scope: string,
+  event: SubmitPhaseEvent,
+): ScopedSubmitPhase {
+  return { scope, phase: nextSubmitPhase(phaseInScope(state, scope), event) };
+}
