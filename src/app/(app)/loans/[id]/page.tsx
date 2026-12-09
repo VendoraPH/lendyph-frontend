@@ -1188,7 +1188,8 @@ function LoanDetail({ loanId }: { loanId: number }) {
     INSURANCE_PREMIUM_INITIAL,
   );
   // What the release will withhold and pay out before insurance, read from the
-  // server once while the loan awaits release. The Release dialog and, for
+  // server while the loan awaits release, and again each time the Release
+  // dialog opens, so it never opens on figures read before. The dialog and, for
   // whoever can release it, the Loan Information card show no deduction, total
   // or net for an approved loan that does not come from here. The endpoint
   // needs `loans:release`, so nothing is asked for without it unless the dialog
@@ -1197,6 +1198,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
   const { state: releasePreview, reload: reloadReleasePreview } = useReleasePreview(
     loanId,
     loan?.status === "approved" && (canReleaseLoan || releaseOpen),
+    releaseOpen,
   );
   // The card before release: the same figures for anyone who can see the loan,
   // labelled as an estimate until it is approved. What the loan records until
@@ -1250,6 +1252,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
     insurance: insurancePreview,
     reloadBase: reloadReleasePreview,
     retryInsurance: retryInsurancePreview,
+    keepPercentageRefusal: setInsurancePctError,
   });
 
   // Multi-step approval workflow — SERVER-OWNED, read-only here. Acting on a

@@ -185,7 +185,7 @@ export type ReleaseInsuranceView =
   | { status: "idle" }
   | { status: "loading" }
   | { status: "ready"; preview: LoanReleasePreview }
-  | { status: "error"; message: string };
+  | { status: "error"; message: string; refusedPercentage?: string };
 
 /** How one insurance preview request ended, keyed by the query and attempt. */
 export interface ReleaseInsuranceOutcome {
@@ -286,6 +286,47 @@ export function staleReread(
 /** Why an insurance preview failed, in the server's words where it gave any. */
 export function releaseInsuranceFailureMessage(err: unknown): string {
   return getErrorMessage(err, "We couldn't work out the insurance. Please try again.");
+}
+
+/**
+ * The insurance preview's error for a refused request. A 422 on
+ * `insurance_premium_percentage` for a percentage the field takes (above 0,
+ * at most 100) means the release takes no typed premium for this loan, for
+ * instance because its deductions now hold one (a Settings fee added while
+ * the dialog was open). That sentence also goes in `refusedPercentage`, so
+ * the dialog keeps it and reads the release preview again without the
+ * percentage (`percentageRefusalReread`). Above 100 is the field's own cap,
+ * which leaving the field applies.
+ */
+export function releaseInsuranceFailure(
+  err: unknown,
+  query: ReleasePreviewInsuranceQuery,
+): Extract<ReleaseInsuranceView, { status: "error" }> {
+  const message = releaseInsuranceFailureMessage(err);
+  const refused = insurancePercentageRefusal(err);
+  const percentage = query.insurance_premium_percentage;
+  return refused !== null && percentage > 0 && percentage <= 100
+    ? { status: "error", message, refusedPercentage: refused }
+    : { status: "error", message };
+}
+
+/**
+ * Whether to read the release preview again without the typed percentage,
+ * after the insurance preview for `query` was refused on it
+ * (`refusedPercentage`). The new answer turns the section into the read-only
+ * premium line, with the server's new fees and net, and `message` is kept on
+ * it. Once per query (`rereadFor`, the last one read again for): a refusal
+ * that outlives the re-read stays on screen instead of being asked about
+ * again and again.
+ */
+export function percentageRefusalReread(
+  insurance: ReleaseInsuranceView,
+  query: ReleasePreviewInsuranceQuery | null,
+  rereadFor: string | null,
+): { reread: false } | { reread: true; key: string; message: string } {
+  if (query === null || insurance.status !== "error" || !insurance.refusedPercentage) return { reread: false };
+  const key = JSON.stringify(query);
+  return key === rereadFor ? { reread: false } : { reread: true, key, message: insurance.refusedPercentage };
 }
 
 /**

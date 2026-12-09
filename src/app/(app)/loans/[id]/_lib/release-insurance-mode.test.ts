@@ -10,8 +10,11 @@
  * line, the typed form, or nothing known yet); the line's words for a Settings
  * fee and for a premium typed on the application, with the server's amount;
  * that nothing typed is asked about or sent while the deductions hold the
- * premium; the fee list's note; and that the release's 422 on the percentage
- * reaches the field in the server's words.
+ * premium; the fee list's note; that the release's 422 on the percentage
+ * reaches the field in the server's words; and that the insurance preview's
+ * 422 on the percentage (a Settings premium added while the dialog was open)
+ * is kept and reads the release preview again without the percentage, once
+ * per percentage.
  * WHAT IT DOES NOT PROVE: the figures, which are the server's, or the dialog's
  * markup (no DOM in this suite; the lead's browser check covers it).
  */
@@ -22,11 +25,14 @@ import {
   deductionsInsuranceNote,
   insuranceInDeductionsLine,
   insurancePercentageRefusal,
+  percentageRefusalReread,
+  releaseInsuranceFailure,
   releaseInsuranceMode,
   releaseInsuranceQueryFor,
   releaseRequest,
   type ReleasePreviewRead,
 } from "./release-figures";
+import type { ReleasePreviewInsuranceQuery } from "@/services/loan.service";
 import type { LoanReleasePreview } from "@/types/loan";
 
 const FEE_PREMIUM = { name: "Insurance Premium", amount: "750.00", fee_id: 9 };
@@ -143,5 +149,72 @@ describe("insurancePercentageRefusal", () => {
     assert.equal(insurancePercentageRefusal(refusal(422, { reference_number: ["Required."] })), null);
     assert.equal(insurancePercentageRefusal(refusal(409, { insurance_premium_percentage: ["x"] })), null);
     assert.equal(insurancePercentageRefusal(new Error("Network Error")), null);
+  });
+});
+
+describe("a refused insurance percentage reads the release preview again without it", () => {
+  const ALREADY_IN_DEDUCTIONS =
+    "This loan's insurance premium of ₱750.00 is already in its deductions (Insurance Premium, from Fees settings). Leave the percentage blank, or remove that fee in Settings → Fees.";
+  const refusal = (status: number, errors: Record<string, unknown>) => ({
+    response: { status, data: { message: "The given data was invalid.", errors } },
+  });
+  const full = (insurance_premium_percentage: number): ReleasePreviewInsuranceQuery => ({
+    insurance_premium_percentage,
+    insurance_payment_type: "full",
+  });
+
+  test("a 422 on the percentage keeps the server's sentence and asks for the re-read", () => {
+    const view = releaseInsuranceFailure(
+      refusal(422, { insurance_premium_percentage: [ALREADY_IN_DEDUCTIONS] }),
+      full(1.5),
+    );
+    assert.deepEqual(view, {
+      status: "error",
+      message: ALREADY_IN_DEDUCTIONS,
+      refusedPercentage: ALREADY_IN_DEDUCTIONS,
+    });
+    assert.deepEqual(percentageRefusalReread(view, full(1.5), null), {
+      reread: true,
+      key: JSON.stringify(full(1.5)),
+      message: ALREADY_IN_DEDUCTIONS,
+    });
+  });
+
+  test("any other refusal or failure stays on the section, with no re-read", () => {
+    const partial: ReleasePreviewInsuranceQuery = {
+      insurance_premium_percentage: 1.5,
+      insurance_payment_type: "partial",
+      insurance_partial_amount: 900,
+    };
+    const others = [
+      releaseInsuranceFailure(refusal(422, { insurance_partial_amount: ["Above the premium."] }), partial),
+      releaseInsuranceFailure(refusal(409, { insurance_premium_percentage: ["x"] }), full(1.5)),
+      releaseInsuranceFailure(new Error("Network Error"), full(1.5)),
+      // Above 100 is the field's own cap, applied when the field is left.
+      releaseInsuranceFailure(refusal(422, { insurance_premium_percentage: ["At most 100."] }), full(150)),
+    ];
+    for (const view of others) {
+      assert.equal(view.refusedPercentage, undefined);
+      assert.deepEqual(percentageRefusalReread(view, full(1.5), null), { reread: false });
+    }
+  });
+
+  test("once per percentage: a refusal that outlives the re-read stays on screen", () => {
+    const view = releaseInsuranceFailure(
+      refusal(422, { insurance_premium_percentage: [ALREADY_IN_DEDUCTIONS] }),
+      full(1.5),
+    );
+    assert.deepEqual(percentageRefusalReread(view, full(1.5), JSON.stringify(full(1.5))), { reread: false });
+    assert.equal(percentageRefusalReread(view, full(2), JSON.stringify(full(1.5))).reread, true);
+  });
+
+  test("nothing typed, or no refusal in, asks for nothing", () => {
+    const view = releaseInsuranceFailure(
+      refusal(422, { insurance_premium_percentage: [ALREADY_IN_DEDUCTIONS] }),
+      full(1.5),
+    );
+    assert.deepEqual(percentageRefusalReread(view, null, null), { reread: false });
+    assert.deepEqual(percentageRefusalReread({ status: "idle" }, full(1.5), null), { reread: false });
+    assert.deepEqual(percentageRefusalReread({ status: "loading" }, full(1.5), null), { reread: false });
   });
 });
