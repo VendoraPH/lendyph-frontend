@@ -34,6 +34,9 @@ export NEXT_PUBLIC_ENABLE_EXECUTIVE_DASHBOARD=true
 export NEXT_PUBLIC_ENABLE_AMLA=true
 export NEXT_PUBLIC_ENABLE_MULTI_BRANCH=true
 export NEXT_PUBLIC_ENABLE_RECEIPT_SHARE_LINKS=true
+# Production (Arvin, 2026-12-10, "do what is recommended"): the Existing Loans Registration wizard
+# (Kevin's 14zfbg0fjzv; approved for all five sites at the PHP 20.00 registration price).
+export NEXT_PUBLIC_ENABLE_EXISTING_LOANS=true
 export NEXT_PUBLIC_ENABLE_TD_CASH_REFERENCE=true
 # The proxy secret, delivered by the step before this one (production). Exported so
 # deploy.sh's children inherit it: never echoed, never on a command line ($(cat) gets
