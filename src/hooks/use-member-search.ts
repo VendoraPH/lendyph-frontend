@@ -44,9 +44,13 @@ export const normaliseMemberQuery = normaliseSearchQuery;
  * `StoreLoanRequest` only validates `exists:borrowers,id`, so nothing behind
  * these pickers would refuse one.
  */
-export function memberSearchParams(query: string): Record<string, unknown> {
+export function memberSearchParams(query: string, { activeOnly = false }: { activeOnly?: boolean } = {}): Record<string, unknown> {
   return {
     members_only: 1,
+    // Active members only, for a screen that refuses every other status
+    // (Add Existing Loan): withdrawn, deceased, inactive and blacklisted
+    // members aren't offered at all.
+    ...(activeOnly ? { status: "active" } : {}),
     per_page: MEMBER_PAGE_SIZE,
     ...(query ? { search: query } : {}),
   };
@@ -59,8 +63,9 @@ export type MemberPage = SearchPage<MemberOption>;
 export async function fetchMemberPage(
   list: (params: Record<string, unknown>) => Promise<{ data?: Borrower[]; meta?: { total?: number } }>,
   query: string,
+  options: { activeOnly?: boolean } = {},
 ): Promise<MemberPage> {
-  const response = await list(memberSearchParams(query));
+  const response = await list(memberSearchParams(query, options));
   const rows = (response.data ?? []).map(toMemberOption);
   return { query, rows, total: response.meta?.total ?? rows.length };
 }
@@ -125,14 +130,21 @@ export interface MemberSearch {
 }
 
 const fetchMembers = (query: string) => fetchMemberPage(borrowerService.list, query);
+const fetchActiveMembers = (query: string) => fetchMemberPage(borrowerService.list, query, { activeOnly: true });
 
 /**
  * Search-as-you-type over `GET /borrowers?members_only=1`, for the screens that
  * pick a member: the first 25 before typing, then one page per settled query.
  * See `useSearchPage` for `enabled`, debouncing and dropped answers.
  */
-export function useMemberSearch({ enabled = true }: { enabled?: boolean } = {}): MemberSearch {
-  const { query, setQuery, reset, rows, view } = useSearchPage({ enabled, fetchPage: fetchMembers });
+export function useMemberSearch({
+  enabled = true,
+  activeOnly = false,
+}: { enabled?: boolean; activeOnly?: boolean } = {}): MemberSearch {
+  const { query, setQuery, reset, rows, view } = useSearchPage({
+    enabled,
+    fetchPage: activeOnly ? fetchActiveMembers : fetchMembers,
+  });
   return {
     query,
     setQuery,

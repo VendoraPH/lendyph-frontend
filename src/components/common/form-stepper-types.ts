@@ -21,6 +21,12 @@ export interface FormStepperHandle {
    * a step, and the open step stays.
    */
   showErrors: (errors: StepErrors) => boolean;
+  /**
+   * Un-ticks each step holding one of `errors` on the rail, without opening it
+   * or moving focus, for a check that runs while the user types (a server
+   * preview's 422). Returns false when no error belongs to a step.
+   */
+  markErrors: (errors: StepErrors) => boolean;
   /** Opens a step by id, whatever the mode (e.g. after loading a draft). */
   goTo: (stepId: string) => void;
 }

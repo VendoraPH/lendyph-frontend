@@ -21,6 +21,8 @@ interface MemberSearchPickerProps {
   exclude?: readonly (number | null)[];
   /** Adds the member code to the trigger's name. */
   showCode?: boolean;
+  /** Offers active members only (`status=active`), for a screen that refuses the rest. */
+  activeOnly?: boolean;
   "aria-label"?: string;
   className?: string;
 }
@@ -43,11 +45,12 @@ export function MemberSearchPicker({
   placeholder,
   exclude = [],
   showCode = false,
+  activeOnly = false,
   "aria-label": ariaLabel,
   className,
 }: MemberSearchPickerProps) {
   const [everOpened, setEverOpened] = useState(false);
-  const search = useMemberSearch({ enabled: canSearch && everOpened });
+  const search = useMemberSearch({ enabled: canSearch && everOpened, activeOnly });
   const rows = selectableMembers(search.rows, exclude);
   const emptyMessage =
     search.emptyMessage ??

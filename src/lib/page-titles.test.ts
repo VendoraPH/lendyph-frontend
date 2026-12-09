@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  ADD_EXISTING_LOAN_TITLE,
   EDIT_LOAN_TITLE,
   PRINTABLE_TITLES,
   REPORT_TITLES,
   detailPageTitle,
+  flatPageTitle,
   humanizeSegment,
   menuTitles,
   nestedPageTitle,
@@ -319,4 +321,13 @@ describe("CIC reporting's titles", () => {
   test("a correction file's page reads Prepare Correction, under Corrections", () => {
     assert.equal(nestedPageTitle("cic", "corrections", "new"), "Prepare Correction");
   });
+});
+
+test("Add Existing Loan reads Loans › Add Existing Loan, with no middle part", () => {
+  assert.equal(ADD_EXISTING_LOAN_TITLE, "Add Existing Loan");
+  assert.equal(flatPageTitle(["loans", "existing", "new"]), "Add Existing Loan");
+  assert.equal(flatPageTitle(["loans", "new"]), undefined);
+  assert.equal(flatPageTitle(["accounting", "journals", "new"]), undefined);
+  const page = readFileSync(join(process.cwd(), "src/app/(app)/loans/existing/new/page.tsx"), "utf8");
+  assert.match(page, /ADD_EXISTING_LOAN_TITLE/);
 });
