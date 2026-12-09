@@ -7,6 +7,7 @@ import { FIT_CLASSES } from "@/lib/page-fill";
 import { FormStep, FormStepper, type FormStepperHandle } from "@/components/common/form-stepper";
 import { FORM_STEP_GRID, stepErrorsOf, type StepCheckTrigger, type StepErrors } from "@/lib/form-stepper";
 import { canStartSubmit, nextSubmitPhase, type SubmitPhase, type SubmitPhaseEvent } from "@/lib/submit-phase";
+import { useSubmitGuard } from "@/hooks/use-submit-guard";
 import { MissingAccessNotice } from "./_components/missing-access-notice";
 import { missingAccessPlacement, missingLoanFormAccess } from "./_lib/missing-access";
 import { StaffPicker } from "@/components/common/staff-picker";
@@ -254,6 +255,10 @@ function NewLoanApplicationInner() {
     submitPhaseRef.current = nextSubmitPhase(submitPhaseRef.current, event);
     setSubmitPhase(submitPhaseRef.current);
   };
+  // The create's idempotency key, one per attempt: a retry after a lost answer
+  // or a 5xx sends the same key, so the server hands back the loan it already
+  // made; any answer from the server ends the key.
+  const createAttempts = useSubmitGuard();
   const [existingLoan, setExistingLoan] = useState<Loan | null>(null);
   // The approval edit's state as the form opened: the step and the version
   // the save sends back.
@@ -979,7 +984,9 @@ function NewLoanApplicationInner() {
       }
 
       // Create mode
-      const loan = await loanService.create(payload);
+      const creating = createAttempts.run((key) => loanService.create(payload, key));
+      if (creating === null) return;
+      const loan = await creating;
       // The loan exists from here, so a retry would create a second one.
       moveSubmitPhase("success");
 

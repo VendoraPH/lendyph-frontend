@@ -6,10 +6,16 @@
 // one out. Dependency-free, so it runs under `tsx --test`.
 
 import { knownPaymentMethodName, type RecordPaymentMethod } from "@/constants/payment-methods";
-import { getErrorMessage } from "@/lib/api-error";
+import { getErrorMessage, validationErrors } from "@/lib/api-error";
+import { formatCurrencyExact } from "@/lib/format";
 import { paymentMethodFields, type PaymentReferenceSubject } from "@/lib/payment-reference";
 import type { ReleaseLoanPayload, ReleasePreviewInsuranceQuery } from "@/services/loan.service";
-import type { Loan, LoanReleasePreview, LoanReleaseRestructure } from "@/types/loan";
+import type {
+  InsuranceInDeductions,
+  Loan,
+  LoanReleasePreview,
+  LoanReleaseRestructure,
+} from "@/types/loan";
 import type { InsurancePremiumValue } from "../_components/insurance-premium.types";
 
 /** A typed amount as a number of pesos, or null when nothing usable is typed. */
@@ -46,6 +52,77 @@ export function releaseInsuranceQuery(value: InsurancePremiumValue): ReleasePrev
     insurance_payment_type: "partial",
     insurance_partial_amount: partial !== null && partial > 0 ? toCentavo(partial) : 0,
   };
+}
+
+/** The release preview as the dialog holds it: being read, refused, or in. */
+export type ReleasePreviewRead =
+  | { status: "loading" }
+  | { status: "failed" }
+  | { status: "loaded"; preview: Pick<LoanReleasePreview, "insurance_in_deductions"> };
+
+/**
+ * What the Release dialog's insurance section is, from the release preview.
+ * - `in_deductions`: the deductions already hold the release's premium
+ *   (`insurance_in_deductions`), so the section is one read-only line and
+ *   nothing is typed or sent for insurance.
+ * - `typed`: no premium in the deductions; the cashier may type one, as before.
+ * - `reading` / `unavailable`: the preview isn't in yet, or was refused, so
+ *   which of the two applies isn't known and nothing is asked.
+ */
+export type ReleaseInsuranceMode =
+  | { kind: "reading" }
+  | { kind: "unavailable" }
+  | { kind: "typed" }
+  | { kind: "in_deductions"; line: string };
+
+/**
+ * The read-only line for a premium already in the deductions, with the
+ * server's amount and name: "₱750.00 · Insurance Premium, from Fees settings,
+ * collected in full at release".
+ */
+export function insuranceInDeductionsLine(item: InsuranceInDeductions): string {
+  const source = item.fee_id != null ? "from Fees settings" : "from the application";
+  return `${formatCurrencyExact(item.amount)} · ${item.name}, ${source}, collected in full at release`;
+}
+
+export function releaseInsuranceMode(read: ReleasePreviewRead): ReleaseInsuranceMode {
+  if (read.status === "loading") return { kind: "reading" };
+  if (read.status === "failed") return { kind: "unavailable" };
+  const item = read.preview.insurance_in_deductions;
+  return item ? { kind: "in_deductions", line: insuranceInDeductionsLine(item) } : { kind: "typed" };
+}
+
+/**
+ * The insurance to ask about and send: what was typed, only while the section
+ * takes typing. With the premium in the deductions nothing is sent, so the
+ * release never carries a second premium.
+ */
+export function releaseInsuranceQueryFor(
+  mode: ReleaseInsuranceMode,
+  value: InsurancePremiumValue,
+): ReleasePreviewInsuranceQuery | null {
+  return mode.kind === "typed" ? releaseInsuranceQuery(value) : null;
+}
+
+/**
+ * The fee list's word on insurance: where the premium is, once the preview
+ * says. Nothing while it is still being read.
+ */
+export function deductionsInsuranceNote(read: ReleasePreviewRead): string | null {
+  if (read.status !== "loaded") return null;
+  return read.preview.insurance_in_deductions
+    ? "The insurance premium is one of these fees, collected in full at release."
+    : "Insurance is shown separately below.";
+}
+
+/**
+ * The server's sentence when the release refuses the typed percentage (422 on
+ * `insurance_premium_percentage`, for instance because the deductions already
+ * hold a premium), shown on that field. Null for any other answer.
+ */
+export function insurancePercentageRefusal(err: unknown): string | null {
+  const message = validationErrors(err)?.insurance_premium_percentage?.[0];
+  return typeof message === "string" && message.trim() !== "" ? message : null;
 }
 
 /** The insurance fields of `PATCH /loans/{id}/release`. */
@@ -108,7 +185,7 @@ export type ReleaseInsuranceView =
   | { status: "idle" }
   | { status: "loading" }
   | { status: "ready"; preview: LoanReleasePreview }
-  | { status: "error"; message: string };
+  | { status: "error"; message: string; refusedPercentage?: string };
 
 /** How one insurance preview request ended, keyed by the query and attempt. */
 export interface ReleaseInsuranceOutcome {
@@ -209,6 +286,47 @@ export function staleReread(
 /** Why an insurance preview failed, in the server's words where it gave any. */
 export function releaseInsuranceFailureMessage(err: unknown): string {
   return getErrorMessage(err, "We couldn't work out the insurance. Please try again.");
+}
+
+/**
+ * The insurance preview's error for a refused request. A 422 on
+ * `insurance_premium_percentage` for a percentage the field takes (above 0,
+ * at most 100) means the release takes no typed premium for this loan, for
+ * instance because its deductions now hold one (a Settings fee added while
+ * the dialog was open). That sentence also goes in `refusedPercentage`, so
+ * the dialog keeps it and reads the release preview again without the
+ * percentage (`percentageRefusalReread`). Above 100 is the field's own cap,
+ * which leaving the field applies.
+ */
+export function releaseInsuranceFailure(
+  err: unknown,
+  query: ReleasePreviewInsuranceQuery,
+): Extract<ReleaseInsuranceView, { status: "error" }> {
+  const message = releaseInsuranceFailureMessage(err);
+  const refused = insurancePercentageRefusal(err);
+  const percentage = query.insurance_premium_percentage;
+  return refused !== null && percentage > 0 && percentage <= 100
+    ? { status: "error", message, refusedPercentage: refused }
+    : { status: "error", message };
+}
+
+/**
+ * Whether to read the release preview again without the typed percentage,
+ * after the insurance preview for `query` was refused on it
+ * (`refusedPercentage`). The new answer turns the section into the read-only
+ * premium line, with the server's new fees and net, and `message` is kept on
+ * it. Once per query (`rereadFor`, the last one read again for): a refusal
+ * that outlives the re-read stays on screen instead of being asked about
+ * again and again.
+ */
+export function percentageRefusalReread(
+  insurance: ReleaseInsuranceView,
+  query: ReleasePreviewInsuranceQuery | null,
+  rereadFor: string | null,
+): { reread: false } | { reread: true; key: string; message: string } {
+  if (query === null || insurance.status !== "error" || !insurance.refusedPercentage) return { reread: false };
+  const key = JSON.stringify(query);
+  return key === rereadFor ? { reread: false } : { reread: true, key, message: insurance.refusedPercentage };
 }
 
 /**
