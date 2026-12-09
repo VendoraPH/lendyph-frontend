@@ -45,6 +45,14 @@ function releasedOn(loan: Loan): string {
 /** The LoanResource field the Outstanding column reads that `Loan` does not declare. */
 type LoanWithTotalOutstanding = Loan & { total_outstanding?: number | string | null };
 
+/**
+ * The Outstanding cell: everything owed, as the server sent it. A dash when it
+ * sent none, as for a voided loan, which owes nothing.
+ */
+export function outstandingCell(loan: Loan): string {
+  return currencyOrDash((loan as LoanWithTotalOutstanding).total_outstanding);
+}
+
 interface BorrowerLoansTableProps {
   loans: Loan[];
   selectedId: number | null;
@@ -119,8 +127,7 @@ export function BorrowerLoansTable({
                   {formatCurrency(loan.principal_amount)}
                 </TableCell>
                 <TableCell className="text-sm text-right tabular-nums">
-                  {/* Everything owed; a dash when the server sent no figure. */}
-                  {currencyOrDash((loan as LoanWithTotalOutstanding).total_outstanding)}
+                  {outstandingCell(loan)}
                 </TableCell>
                 <TableCell className="text-sm">{releasedOn(loan)}</TableCell>
                 <TableCell className="text-sm">

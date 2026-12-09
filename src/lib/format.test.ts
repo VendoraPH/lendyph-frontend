@@ -104,6 +104,19 @@ test("todayISO returns today at 07:59:59 Manila, the last unsafe second", () => 
   });
 });
 
+test("todayISO(now) reads a UTC time that is already the next day in Manila as that day", () => {
+  // 16:30 UTC on 8 Dec is 00:30 on 9 Dec in Manila.
+  assert.equal(todayISO(new Date("2026-12-08T16:30:00Z")), "2026-12-09");
+  // 23:59:59 UTC on 31 Dec is 07:59:59 on 1 Jan in Manila: a new year.
+  assert.equal(todayISO(new Date("2026-12-31T23:59:59Z")), "2027-01-01");
+});
+
+test("todayISO(now) reads a UTC time still on the same day in Manila as that day", () => {
+  // 15:59:59 UTC is 23:59:59 in Manila, the last second of the same day.
+  assert.equal(todayISO(new Date("2026-12-08T15:59:59Z")), "2026-12-08");
+  assert.equal(todayISO(new Date("2026-12-08T02:00:00Z")), "2026-12-08");
+});
+
 /**
  * The bug that started this, in the terms it was reported in: a cashier takes a
  * payment at 07:30 and `payment_date` lands on yesterday's ledger.

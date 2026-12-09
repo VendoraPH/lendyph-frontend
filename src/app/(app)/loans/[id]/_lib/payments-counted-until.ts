@@ -23,6 +23,20 @@ export function paymentDayBlocked(day: string, until: string | null): boolean {
   return until !== null && ISO_DAY.test(day) && day <= until;
 }
 
+/**
+ * Whether a payment dated `day` (`Y-m-d`) falls after `today` (Manila's
+ * `todayISO()`): the server refuses a payment dated in the future, on record
+ * and preview. Calendar days compared as `Y-m-d`, never as times.
+ */
+export function paymentDayAfterToday(day: string, today: string): boolean {
+  return ISO_DAY.test(day) && ISO_DAY.test(today) && day > today;
+}
+
+/** Whether the payment date picker offers `day`: not counted by the as-of date, and not after today. */
+export function paymentDayDisabled(day: string, until: string | null, today: string): boolean {
+  return paymentDayBlocked(day, until) || paymentDayAfterToday(day, today);
+}
+
 /** "2026-06-30" → "Jun 30, 2026", read as a calendar day on any computer. */
 function dayInWords(day: string): string {
   const match = ISO_DAY.exec(day);
