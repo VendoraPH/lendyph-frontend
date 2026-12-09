@@ -151,6 +151,18 @@ test("Data Import owns its page and its workbook; the registration link switch s
   assert.equal(settings?.children?.some((c) => c.href === "/settings/data-import"), false);
 });
 
+test("Data Import owns Add Existing Loan under Loans, so hiding it makes the page not found", () => {
+  assert.equal(mods.moduleForPath("/loans/existing/new"), "data_import");
+  assert.equal(mods.moduleForPath("/loans/existing"), "data_import");
+  // The rest of Loans stays Loans', the new application form included.
+  assert.equal(mods.moduleForPath("/loans/new"), "loans");
+  assert.equal(mods.moduleForPath("/loans/existingx"), "loans");
+  assert.equal(mods.moduleForPath("/loans/12"), "loans");
+  const owner = mods.moduleForPath("/loans/existing/new");
+  assert.equal(mods.moduleHidden(owner, new Set(["data_import"])), true);
+  assert.equal(mods.moduleHidden(owner, new Set(["loans.reminders"])), false);
+});
+
 /** Every page folder under `src/app/(app)`, as its URL path (dynamic and private segments left out). */
 function pageRoutes(): string[] {
   const root = resolve(process.cwd(), "src/app/(app)");

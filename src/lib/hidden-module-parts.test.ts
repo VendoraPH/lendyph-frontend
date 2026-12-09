@@ -55,6 +55,12 @@ test("loan list: the Auto-Pay column", () => {
   assert.equal(loanListParts(hiding("payments.auto_pay")).autoPay, false);
 });
 
+test("loan list: the Add Existing Loan button goes with Data Import", () => {
+  assert.deepEqual(loanListParts(none), { autoPay: true, addExistingLoan: true });
+  assert.equal(loanListParts(hiding("data_import")).addExistingLoan, false);
+  assert.equal(loanListParts(hiding("payments.auto_pay")).addExistingLoan, true);
+});
+
 test("Pledge Entry: the Auto-Credit switch, stat, filter and column go, and the manual-entry lock stays", () => {
   assert.deepEqual(pledgeEntryParts(none), { autoCredit: true, manualEntryLockedByAutoCredit: true });
   // Hiding never changes how money moves: a pledge set to auto-credit still

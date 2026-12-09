@@ -23,6 +23,7 @@ import {
   XCircle,
   Banknote,
   AlertTriangle,
+  History,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FIT_CLASSES } from "@/lib/page-fill";
@@ -48,6 +49,12 @@ import {
 } from "./_components/utils";
 import { emptyArt } from "@/lib/illustrations";
 import { loanNumberLabel } from "@/lib/loan-number";
+import { usePermission } from "@/hooks";
+import {
+  ADD_EXISTING_LOAN_HREF,
+  ADD_EXISTING_LOAN_TITLE,
+  addExistingLoanShown,
+} from "./existing/_lib/access";
 
 const PER_PAGE_OPTIONS = [10, 20, 50] as const;
 const SORT_KEYS: LoanSortKey[] = [
@@ -194,6 +201,8 @@ function LoansContent() {
   // Menu Visibility: the Auto-Pay column goes while Auto-Pay is hidden.
   const { isHidden } = useMenuVisibility();
   const listParts = loanListParts(isHidden);
+  const { can } = usePermission();
+  const showAddExisting = addExistingLoanShown(can, isHidden);
   const [autoPayTarget, setAutoPayTarget] = useState<{
     loanId: number;
     loanAccountNumber?: string | null;
@@ -414,13 +423,21 @@ function LoansContent() {
             Manage loan applications and track approval workflow
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link href="/loans/past-due">
             <Button variant="outline">
               <AlertTriangle className="mr-2 h-4 w-4 text-red-600" />
               Past Due Loans
             </Button>
           </Link>
+          {showAddExisting && (
+            <Link href={ADD_EXISTING_LOAN_HREF}>
+              <Button variant="outline">
+                <History className="mr-2 h-4 w-4" />
+                {ADD_EXISTING_LOAN_TITLE}
+              </Button>
+            </Link>
+          )}
           <PermissionGate permission="loans:create">
             <Link href="/loans/new">
               <Button className="bg-brand-orange text-brand-orange-foreground hover:bg-brand-orange-dark">

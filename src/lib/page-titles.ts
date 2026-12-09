@@ -15,6 +15,22 @@ import { AMLA_REPORT_TITLES } from "@/lib/amla/report-titles";
 /** The loan form's own title in edit mode (`/loans/new?edit={id}`). */
 export const EDIT_LOAN_TITLE = "Edit Loan Application";
 
+/** The quick entry for a loan that started before Lendy (`/loans/existing/new`). */
+export const ADD_EXISTING_LOAN_TITLE = "Add Existing Loan";
+
+/**
+ * Pages whose middle part has no page of its own, so the breadcrumb reads the
+ * section and the page only ("Loans › Add Existing Loan").
+ */
+const FLAT_PAGE_TITLES: Readonly<Record<string, string>> = {
+  "loans/existing/new": ADD_EXISTING_LOAN_TITLE,
+};
+
+/** The page's own title when its breadcrumb skips the middle part; undefined otherwise. */
+export function flatPageTitle(segments: readonly string[]): string | undefined {
+  return own(FLAT_PAGE_TITLES, segments.join("/"));
+}
+
 export const REPORT_TITLES: Readonly<Record<ReportId, string>> = {
   daily_collection: "Daily Collection Report",
   repayments_list: "Repayments List",

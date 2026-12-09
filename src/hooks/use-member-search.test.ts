@@ -39,6 +39,16 @@ describe("what is asked of the server", () => {
     });
   });
 
+  test("active members only, for Add Existing Loan", () => {
+    assert.deepEqual(memberSearchParams("santos", { activeOnly: true }), {
+      members_only: 1,
+      status: "active",
+      per_page: 25,
+      search: "santos",
+    });
+    assert.deepEqual(memberSearchParams("", { activeOnly: false }), { members_only: 1, per_page: 25 });
+  });
+
   test("typing has to pause for 300 ms", () => {
     assert.equal(MEMBER_SEARCH_DEBOUNCE_MS, 300);
   });

@@ -51,6 +51,11 @@ const nextConfig: NextConfig = {
       { source: "/r/:path*", headers: SHARED_RECEIPT_HEADERS },
     ];
   },
+  // exceljs runs in the browser (its prebuilt bundle). The server render of the
+  // pages that import it loads its Node build from node_modules instead of
+  // bundling it: unzipper 0.12 (the Zip Slip fix) mentions an optional S3 client
+  // the bundler can't resolve, and nothing here ever calls it.
+  serverExternalPackages: ["exceljs"],
   experimental: {
     // A valid-ID registration posts front_file AND back_file, each allowed up
     // to 10 MB by the API (`max:10240` KB), so a legitimate request can carry

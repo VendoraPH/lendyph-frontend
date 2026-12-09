@@ -130,13 +130,14 @@ export const MENU_MODULES: readonly MenuModule[] = [
   { key: "reports", label: "Reports", parent: null, inBuild: true, paths: ["/reports"] },
   { key: "documents", label: "Documents", parent: null, inBuild: true, paths: ["/printables"] },
   { key: "audit_trail", label: "Audit Trail", parent: null, inBuild: true, paths: ["/audit-trail"] },
-  // Settings → Data Import and its workbook in Documents (ClickUp 14zfbg0fb7b).
+  // Settings → Data Import and its workbook in Documents (ClickUp 14zfbg0fb7b),
+  // and Add Existing Loan under Loans (14zfbg0fjzv), the import's one-loan form.
   {
     key: "data_import",
     label: "Data Import",
     parent: null,
     inBuild: true,
-    paths: ["/settings/data-import", "/printables/data-template"],
+    paths: ["/settings/data-import", "/printables/data-template", "/loans/existing"],
   },
 ];
 

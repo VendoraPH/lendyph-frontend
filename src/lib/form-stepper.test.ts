@@ -18,6 +18,7 @@ import {
   stepFooterButtons,
   stepMenuOptions,
   stepIndexForField,
+  stepIdsWithErrors,
   stepProgressPercent,
   stepProgressText,
   stepperLayoutClasses,
@@ -374,4 +375,14 @@ test("create: moving forward checks the open step, then every later step before 
 test("create: going back or staying checks nothing", () => {
   assert.deepEqual(stepsToCheckBefore(0, { current: 2, passed: [true, true, false, false] }), []);
   assert.deepEqual(stepsToCheckBefore(2, { current: 2, passed: [true, true, false, false] }), []);
+});
+
+test("stepIdsWithErrors names every step holding an error, in step order, for the rail", () => {
+  const steps = [
+    { id: "a", title: "A", fields: ["name", "valid_ids"] },
+    { id: "b", title: "B", fields: ["amount"] },
+    { id: "c", title: "C", fields: ["balance"] },
+  ];
+  assert.deepEqual(stepIdsWithErrors({ balance: ["Too high."], "valid_ids.0.number": ["Required."] }, steps), ["a", "c"]);
+  assert.deepEqual(stepIdsWithErrors({ amount: [], other: ["Whole entry."] }, steps), []);
 });
