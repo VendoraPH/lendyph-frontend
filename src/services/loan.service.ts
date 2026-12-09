@@ -1,5 +1,6 @@
 import { api } from "@/lib/api-client";
 import { API_ENDPOINTS } from "@/config/api-endpoints";
+import { idempotencyHeaders } from "@/lib/idempotency-key";
 import { fetchAllPages, type DrainResult } from "@/lib/paginate";
 import type { LoanLedger, LoanSummary } from "@/types/loan";
 import type { AmortizationPreviewResponse, AmortizationCalculatorRequest, AmortizationCalculatorResult, Loan, LoanAmortizationBalances, LoanApprovalEditState, LoanCoMaker, LoanExtensionPreview, ExtensionInterestOption, LoanFormPreview, LoanFormPreviewRequest, LoanReleasePreview, LoanSchedule, LoanLedgerEntry, PaginatedResponse, AutoPayToggleData, AutoPaySettings } from "@/types";
@@ -221,8 +222,14 @@ export const loanService = {
   detail: (id: number) =>
     api.get<Loan>(API_ENDPOINTS.LOANS.DETAIL(id)),
 
-  create: (data: LoanApplicationPayload) =>
-    api.post<Loan>(API_ENDPOINTS.LOANS.CREATE, data),
+  /**
+   * `POST /loans`. `idempotencyKey` is the submit attempt's key
+   * (`useSubmitGuard`): a retry after a lost answer or a 5xx sends the same
+   * one, and the server answers with the loan the first try created (201,
+   * `Idempotent-Replayed: true`) instead of creating a second.
+   */
+  create: (data: LoanApplicationPayload, idempotencyKey: string | null = null) =>
+    api.post<Loan>(API_ENDPOINTS.LOANS.CREATE, data, idempotencyHeaders(idempotencyKey)),
 
   /**
    * `POST /loans/preview` for the loan form and the restructure page: the

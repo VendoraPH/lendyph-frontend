@@ -14,6 +14,19 @@ import {
 } from "./session-token";
 import { SessionEndedError } from "./session-ended";
 
+declare module "axios" {
+  interface AxiosRequestConfig {
+    /**
+     * Send this request as nobody, even while a staff session is stored: no
+     * Authorization header, no wait on a renewal, and a 401 on it never renews,
+     * replays or ends the session. For public forms such as /register, whose
+     * endpoint (POST /borrowers) also serves staff: with the token attached, a
+     * public registration would become a staff create.
+     */
+    anonymous?: boolean;
+  }
+}
+
 const DIRECT_API_URL = process.env.NEXT_PUBLIC_API_URL || env.api.baseUrl;
 
 // Use Next.js API proxy on client-side to bypass CORS/CSRF issues
@@ -99,7 +112,7 @@ function isLogout(url: string | undefined): boolean {
 
 axiosClient.interceptors.request.use(
   async (config) => {
-    if (hasSubmissionToken(config)) {
+    if (config.anonymous || hasSubmissionToken(config)) {
       return config;
     }
     // A renewal in flight is about to revoke the token in hand, so a request
@@ -290,7 +303,7 @@ axiosClient.interceptors.response.use(
 
     const isAuthRoute = originalRequest?.url?.includes("/auth/login") ||
       originalRequest?.url?.includes("/auth/refresh");
-    const isPublicSubmission = hasSubmissionToken(originalRequest ?? {});
+    const isPublicSubmission = Boolean(originalRequest?.anonymous) || hasSubmissionToken(originalRequest ?? {});
 
     // If there is no access token in storage, the caller is anonymous (e.g. the
     // public /register page), or an earlier 401 has already ended the session.

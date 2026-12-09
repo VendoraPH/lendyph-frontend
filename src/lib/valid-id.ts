@@ -1,5 +1,5 @@
 // Shared completeness rules for the valid-ID rows captured on the public
-// membership application and the admin "New Member" form.
+// membership application and the staff Add Member form.
 //
 // Both screens used to ask only "is there at least one usable ID?" and then
 // filter the upload list down to rows that happened to have a type. A row with
@@ -64,9 +64,10 @@ export function isCompleteValidId(entry: ValidIdDraft): boolean {
 export interface ValidIdOptions {
   /**
    * Whether the form must end up with at least one usable ID. True for the
-   * public membership application (KYC). False for admin member creation,
-   * where staff may add a member now and collect IDs later — but any ID they
-   * did start still has to be complete.
+   * public membership application (KYC). False for the staff member forms,
+   * which apply their own rule (member-form-steps' validIdStepErrors: Add
+   * Member needs one, Edit Member doesn't) — but any ID started there still
+   * has to be complete.
    */
   requireAtLeastOne?: boolean;
 }

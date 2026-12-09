@@ -2,7 +2,7 @@
 
 import { useMenuVisibility } from "@/hooks/use-menu-visibility";
 import { loanPageParts } from "@/lib/hidden-module-parts";
-import { Fragment, useState, useMemo, useEffect, useCallback, use } from "react";
+import { Fragment, useState, useMemo, useEffect, useCallback, useRef, use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -104,6 +104,9 @@ import {
 } from "@/lib/partial-extend";
 import { PartialExtendPrompt } from "@/components/loans/partial-extend-prompt";
 import { ReasonDialog } from "@/components/common/reason-dialog";
+import { useSubmitPhase } from "@/hooks/use-submit-phase";
+import { ApproveConfirmDialog } from "./_components/approve-confirm-dialog";
+import { approveConfirmText, type ApproveConfirmText } from "./_lib/approve-confirm";
 import { LOAN_DECISION_NOTE_MAX, adjustmentDecisionDialog, voidPaymentDialog } from "./_lib/decision-dialogs";
 import {
   ADJUSTMENT_CANCEL_REASON_MAX,
@@ -143,8 +146,10 @@ import {
 } from "./_lib/approval-forward";
 import { InsurancePremiumSection } from "./_components/insurance-premium-section";
 import {
+  insurancePercentageRefusal,
   releaseDialogView,
-  releaseInsuranceQuery,
+  releaseInsuranceMode,
+  releaseInsuranceQueryFor,
   releaseMethodDetails,
   releaseRequest,
 } from "./_lib/release-figures";
@@ -1168,9 +1173,13 @@ function LoanDetail({ loanId }: { loanId: number }) {
   // Cash with no reference, so a later release can't go out under an old one.
   const [releaseMethod, setReleaseMethod] = useState<RecordPaymentMethod>(DEFAULT_PAYMENT_METHOD);
   const [releaseReference, setReleaseReference] = useState("");
+  // The release's refusal of the typed insurance percentage (422), shown on
+  // that field until it is changed or the dialog opens again.
+  const [insurancePctError, setInsurancePctError] = useState<string | null>(null);
   if (useDialogOpening(releaseOpen, loanId)) {
     setReleaseMethod(DEFAULT_PAYMENT_METHOD);
     setReleaseReference("");
+    setInsurancePctError(null);
   }
   const [autoPayDialogOpen, setAutoPayDialogOpen] = useState(false);
   const [autoPayIsPostRelease, setAutoPayIsPostRelease] = useState(false);
@@ -1179,7 +1188,8 @@ function LoanDetail({ loanId }: { loanId: number }) {
     INSURANCE_PREMIUM_INITIAL,
   );
   // What the release will withhold and pay out before insurance, read from the
-  // server once while the loan awaits release. The Release dialog and, for
+  // server while the loan awaits release, and again each time the Release
+  // dialog opens, so it never opens on figures read before. The dialog and, for
   // whoever can release it, the Loan Information card show no deduction, total
   // or net for an approved loan that does not come from here. The endpoint
   // needs `loans:release`, so nothing is asked for without it unless the dialog
@@ -1188,6 +1198,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
   const { state: releasePreview, reload: reloadReleasePreview } = useReleasePreview(
     loanId,
     loan?.status === "approved" && (canReleaseLoan || releaseOpen),
+    releaseOpen,
   );
   // The card before release: the same figures for anyone who can see the loan,
   // labelled as an estimate until it is approved. What the loan records until
@@ -1212,8 +1223,11 @@ function LoanDetail({ loanId }: { loanId: number }) {
   );
   // The same preview with the insurance typed in the Release dialog: the
   // premium, what is left to collect, and the deductions and net after it, all
-  // the server's. Asked only while the dialog is open and a percentage is set.
-  const releaseInsurance = releaseInsuranceQuery(insurancePremium);
+  // the server's. Asked only while the dialog is open and a percentage is set,
+  // and never when the deductions already hold the premium: that one is the
+  // release's only premium, so nothing is typed or sent for insurance.
+  const releaseInsuranceSection = releaseInsuranceMode(releasePreview);
+  const releaseInsurance = releaseInsuranceQueryFor(releaseInsuranceSection, insurancePremium);
   const {
     view: insurancePreview,
     premiumAmount: insurancePremiumAmount,
@@ -1238,6 +1252,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
     insurance: insurancePreview,
     reloadBase: reloadReleasePreview,
     retryInsurance: retryInsurancePreview,
+    keepPercentageRefusal: setInsurancePctError,
   });
 
   // Multi-step approval workflow — SERVER-OWNED, read-only here. Acting on a
@@ -1264,6 +1279,13 @@ function LoanDetail({ loanId }: { loanId: number }) {
     asksApprovalEdit({ canEditInApproval, loanStatus: loan?.status, currentStep: pendingApprovalStep }),
     String(pendingApprovalStep?.id ?? ""),
   );
+  // "Approve & Forward" asks first, and its confirm sends one approval per
+  // step. The dialog keeps the step it was opened for, with its words, and
+  // the lock belongs to that step, so the next step the chain shows starts idle.
+  const [approveConfirmOpen, setApproveConfirmOpen] = useState(false);
+  const [approveTarget, setApproveTarget] = useState<{ stepId: number; text: ApproveConfirmText } | null>(null);
+  const approveButtonRef = useRef<HTMLButtonElement>(null);
+  const approveLock = useSubmitPhase(String(approveTarget?.stepId ?? ""));
   // Back from that edit (`/loans/{id}#approval`), the page opens at the card
   // once the chain is on screen.
   const approvalCardReady = !approvalLoading && approvalSteps.length > 0;
@@ -1691,7 +1713,16 @@ function LoanDetail({ loanId }: { loanId: number }) {
           setReleaseOpen(false);
           void rereadLoan().catch(() => {});
         } else {
-          notifyError(err, "We couldn't release this loan. Please try again.");
+          const percentageRefusal = insurancePercentageRefusal(err);
+          if (percentageRefusal !== null) {
+            // Nothing was released: the deductions already hold a premium, so
+            // the typed one was refused. Its sentence goes on the field, and
+            // the figures are read again so the section shows that premium.
+            setInsurancePctError(percentageRefusal);
+            rereadRelease();
+          } else {
+            notifyError(err, "We couldn't release this loan. Please try again.");
+          }
         }
       }
       setActionLoading(false);
@@ -1962,9 +1993,38 @@ function LoanDetail({ loanId }: { loanId: number }) {
   // step, and on the LAST approve step takes `loans.status` to `approved` by
   // itself — so this must NOT also call `PATCH /loans/{id}/approve`, which is
   // what the localStorage version did and what would now double-post the approval.
-  const handleStepApprove = async () => {
-    if (!currentStep || currentStep.kind !== "approve") return;
+  // The step on screen is being approved, or was: its button stays disabled.
+  const approvingCurrentStep =
+    !!currentStep && approveTarget?.stepId === currentStep.id && approveLock.phase !== "idle";
+
+  const openApproveConfirm = () => {
+    if (!currentStep || currentStep.kind !== "approve" || approvingCurrentStep) return;
     if (!assertCanActOnStep("approve this step")) return;
+    setApproveTarget({
+      stepId: currentStep.id,
+      text: approveConfirmText({
+        currentStep,
+        nextStep,
+        forwardedName: forwardPickName(forwardPick, forwardKey),
+        hasNote: stepRemarks.trim() !== "",
+      }),
+    });
+    setApproveConfirmOpen(true);
+  };
+
+  const handleStepApprove = async () => {
+    // Only the step the dialog was opened for: once the chain has moved on,
+    // the confirm sends nothing.
+    if (!currentStep || currentStep.kind !== "approve" || currentStep.id !== approveTarget?.stepId) {
+      setApproveConfirmOpen(false);
+      return;
+    }
+    // One click is one approval: never while one runs, nor after it succeeded.
+    if (!approveLock.canStart()) return;
+    if (!assertCanActOnStep("approve this step")) {
+      setApproveConfirmOpen(false);
+      return;
+    }
     const actedStepName = currentStep.name;
     const key = forwardKey;
     const forwardedName = forwardPickName(forwardPick, key);
@@ -1974,6 +2034,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
         : nextStep.name
       : undefined;
     try {
+      approveLock.move("start");
       setStepActionLoading(true);
       setSignOffError(null);
       await loanApprovalService.approve(
@@ -1981,6 +2042,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
         currentStep.id,
         withForwardTo({ remarks: stepRemarks.trim() || undefined }, forwardTo),
       );
+      approveLock.move("success");
       await refreshAfterStepAction();
       setStepRemarks("");
       clearForwardPick();
@@ -2000,7 +2062,11 @@ function LoanDetail({ loanId }: { loanId: number }) {
       if (refusal) setSignOffError({ key, message: refusal });
       notifyError(err, "We couldn't record this approval. Please try again.");
     } finally {
+      // Frees the step only when the approval didn't succeed. The dialog
+      // closes either way: a refusal is shown on the card, beside its fields.
+      approveLock.move("settled");
       setStepActionLoading(false);
+      setApproveConfirmOpen(false);
     }
   };
 
@@ -3239,9 +3305,13 @@ function LoanDetail({ loanId }: { loanId: number }) {
                               Send Back for Revision
                             </Button>
                             <Button
+                              ref={approveButtonRef}
                               className="w-full sm:w-auto bg-green-600 text-white hover:bg-green-700"
-                              onClick={handleStepApprove}
-                              disabled={stepActionLoading || !clientCanActOnCurrentStep}
+                              onClick={openApproveConfirm}
+                              disabled={
+                                stepActionLoading || !clientCanActOnCurrentStep || approvingCurrentStep
+                              }
+                              focusableWhenDisabled
                             >
                               <CheckCircle2 className="mr-2 h-4 w-4" />
                               {isConfirmationStep ? "Confirm & Forward" : "Approve & Forward"}
@@ -4565,11 +4635,16 @@ function LoanDetail({ loanId }: { loanId: number }) {
 
             <div className="space-y-2">
               <InsurancePremiumSection
+                mode={releaseInsuranceSection}
                 value={insurancePremium}
-                onChange={setInsurancePremium}
+                onChange={(next) => {
+                  setInsurancePremium(next);
+                  setInsurancePctError(null);
+                }}
                 view={insurancePreview}
                 premiumAmount={insurancePremiumAmount}
                 onRetry={retryInsurancePreview}
+                percentageError={insurancePctError}
                 disabled={actionLoading}
               />
               <ReleaseReminder text={releaseInsuranceReminder} />
@@ -5810,6 +5885,17 @@ function LoanDetail({ loanId }: { loanId: number }) {
       />
 
       {/* Void a payment: the reason is required, as the server requires it */}
+      {approveTarget && (
+        <ApproveConfirmDialog
+          open={approveConfirmOpen}
+          {...approveTarget.text}
+          busy={approveLock.phase !== "idle"}
+          onCancel={() => setApproveConfirmOpen(false)}
+          onConfirm={() => void handleStepApprove()}
+          opener={approveButtonRef}
+        />
+      )}
+
       <ReasonDialog
         open={voidOpen}
         onOpenChange={setVoidOpen}

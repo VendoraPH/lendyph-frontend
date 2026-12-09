@@ -8,11 +8,13 @@
  * unchanged.
  */
 
+import { getErrorMessage } from "@/lib/api-error";
 import { dateHiredError } from "@/lib/date-hired";
 import { todayISO } from "@/lib/format";
 import { errorMessages, stepErrorsOf, type FormStepDef, type StepErrors } from "@/lib/form-stepper";
 import { formatValidationMessage } from "@/lib/validation-message";
-import { validateValidIds, type ValidIdDraft } from "@/lib/valid-id";
+import { VALID_ID_MAX_BYTES } from "@/lib/co-maker-valid-id";
+import { isBlankValidId, isCompleteValidId, validateValidIds, type ValidIdDraft } from "@/lib/valid-id";
 
 export interface MemberFormData {
   first_name: string;
@@ -131,28 +133,192 @@ export function memberStepMessage(errors: StepErrors): string {
     .join(" ");
 }
 
-/** The shared valid ID check, keyed `valid_ids.<row>.<field>` so the row's field gets focus. */
-export function validIdStepErrors(validIds: readonly ValidIdDraft[]): Record<string, string> {
+/**
+ * Add Member needs at least one valid ID: its type, its number and a picture
+ * (ClickUp 14zfbg0fyd8, Arvin 2026-12-09, "Required for new members"). The
+ * server refuses a create without one in these same words, on `valid_ids`.
+ * Edit Member never needs one.
+ */
+export const NEW_MEMBER_VALID_ID_REQUIRED = "Add at least one valid ID: its type, its number and a picture of it.";
+
+/**
+ * Add Member sends its ID pictures with the create, and nginx, PHP and the
+ * proxy each stop a request at 25 MB, so the pictures together stay under the
+ * server's 20 MB cap (after compressImage). The server refuses more in the
+ * same words, on `valid_ids`.
+ */
+export const NEW_MEMBER_ID_FILES_MAX_BYTES = 20 * 1024 * 1024;
+export const NEW_MEMBER_ID_FILES_TOO_LARGE =
+  "The ID pictures add up to more than 20 MB. Use smaller pictures, or add more IDs from the member's page once they're saved.";
+
+/** The server's 503 when the disk didn't write an ID picture: nothing was saved. */
+export const VALID_ID_STORAGE_FAILED = "We couldn't save the ID pictures, so nothing was saved. Please try again.";
+
+/**
+ * The shared valid ID check, keyed `valid_ids.<row>.<field>` so the row's field
+ * gets focus. A started row must be complete. With `requireOne` (Add Member),
+ * a form with no complete ID also fails, on `valid_ids`.
+ */
+export function validIdStepErrors(
+  validIds: readonly ValidIdDraft[],
+  { requireOne = false }: { requireOne?: boolean } = {}
+): Record<string, string> {
   const out: Record<string, string> = {};
   for (const error of validateValidIds([...validIds], { requireAtLeastOne: false }).errors) {
     out[`valid_ids.${error.index}.${error.field}`] = error.message;
   }
+  Object.assign(out, validIdFileSizeErrors(validIds, validIdRowsToSend(validIds)));
+  if (requireOne && Object.keys(out).length === 0 && !validIds.some(isCompleteValidId)) {
+    out.valid_ids = NEW_MEMBER_VALID_ID_REQUIRED;
+  }
   return out;
 }
 
-/** One step's errors, or `true` when it passes (`validateStep` for `FormStepper`). */
+/**
+ * One step's errors, or `true` when it passes (`validateStep` for
+ * `FormStepper`). On create, the Valid IDs step needs at least one ID.
+ */
 export function validateMemberStep(
   step: FormStepDef | undefined,
   form: MemberFormData,
   validIds: readonly ValidIdDraft[],
-  today: string = todayISO()
+  today: string = todayISO(),
+  mode: MemberFormMode = "edit"
 ): StepErrors | true {
   if (!step) return true;
   const errors = stepErrorsOf(
-    { ...requiredMemberFieldErrors(form), ...memberFieldErrors(form, today), ...validIdStepErrors(validIds) },
+    {
+      ...requiredMemberFieldErrors(form),
+      ...memberFieldErrors(form, today),
+      ...validIdStepErrors(validIds, { requireOne: mode === "create" }),
+    },
     step
   );
   return Object.keys(errors).length > 0 ? errors : true;
+}
+
+/** The rows Add Member sends, by their place on the form: every row but the blank ones. */
+export function validIdRowsToSend(validIds: readonly ValidIdDraft[]): number[] {
+  return validIds.flatMap((entry, index) => (isBlankValidId(entry) ? [] : [index]));
+}
+
+/**
+ * Add Member's POST /borrowers body, as multipart: the member's fields
+ * (newMemberPayload) and each valid ID as `valid_ids[n][type]`,
+ * `[custom_type_name]` (an "others" ID), `[id_number]`, `[front_file]` and
+ * `[back_file]`, so the server stores the member and its IDs together.
+ * `rows` are the form's row indexes to send (validIdRowsToSend), in order.
+ */
+export function newMemberFormData(
+  form: NewMemberFormData,
+  force: boolean,
+  validIds: readonly ValidIdDraft[],
+  rows: readonly number[] = validIdRowsToSend(validIds)
+): FormData {
+  const body = new FormData();
+  for (const [key, value] of Object.entries(newMemberPayload(form, force))) {
+    body.append(key, typeof value === "boolean" ? (value ? "1" : "0") : String(value));
+  }
+  rows.forEach((row, n) => {
+    const entry = validIds[row];
+    body.append(`valid_ids[${n}][type]`, entry.type);
+    if (entry.type === "others" && entry.custom_type_name.trim()) {
+      body.append(`valid_ids[${n}][custom_type_name]`, entry.custom_type_name.trim());
+    }
+    body.append(`valid_ids[${n}][id_number]`, entry.id_number.trim());
+    if (entry.front_file) body.append(`valid_ids[${n}][front_file]`, entry.front_file);
+    if (entry.back_file) body.append(`valid_ids[${n}][back_file]`, entry.back_file);
+  });
+  return body;
+}
+
+/**
+ * The rows to send with their pictures run through `compress` (compressImage:
+ * pictures shrunk, PDFs as they are). Other rows and the drafts themselves are
+ * left alone, so a refused save keeps the originals on the form.
+ */
+export async function compressValidIdRows<T extends ValidIdDraft>(
+  validIds: readonly T[],
+  rows: readonly number[],
+  compress: (file: File) => Promise<File>
+): Promise<T[]> {
+  const sent = new Set(rows);
+  return Promise.all(
+    validIds.map(async (entry, index) => {
+      if (!sent.has(index)) return entry;
+      return {
+        ...entry,
+        front_file: entry.front_file ? await compress(entry.front_file) : null,
+        back_file: entry.back_file ? await compress(entry.back_file) : null,
+      };
+    })
+  );
+}
+
+/** compressImage leaves these as they are (PDFs and GIFs), so their size is final when picked. */
+function isShrinkable(file: File): boolean {
+  return file.type.startsWith("image/") && file.type !== "image/gif";
+}
+
+/**
+ * Each sent file stays within the server's 10 MB per file (VALID_ID_MAX_BYTES).
+ * On the ID step only files compressImage won't shrink are checked (a large
+ * photo is shrunk before sending); `afterCompression` checks every file. The
+ * message sits on the file's own row, as the server's would.
+ */
+export function validIdFileSizeErrors(
+  validIds: readonly ValidIdDraft[],
+  rows: readonly number[],
+  { afterCompression = false }: { afterCompression?: boolean } = {}
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const row of rows) {
+    const entry = validIds[row];
+    if (!entry || entry.uploaded) continue;
+    for (const [side, label] of [["front_file", "front"], ["back_file", "back"]] as const) {
+      const file = entry[side];
+      if (!file || file.size <= VALID_ID_MAX_BYTES) continue;
+      if (!afterCompression && isShrinkable(file)) continue;
+      out[`valid_ids.${row}.${side}`] = `The ${label} of ID ${row + 1} is over 10 MB. Use a smaller file.`;
+    }
+  }
+  return out;
+}
+
+/** Whether the pictures of the rows to send add up to more than the create takes. */
+export function validIdFilesTooLarge(validIds: readonly ValidIdDraft[], rows: readonly number[]): boolean {
+  let total = 0;
+  for (const row of rows) {
+    const entry = validIds[row];
+    total += (entry?.front_file?.size ?? 0) + (entry?.back_file?.size ?? 0);
+  }
+  return total > NEW_MEMBER_ID_FILES_MAX_BYTES;
+}
+
+/**
+ * A failed member save in words: the server's own sentence for a disk that
+ * didn't keep the ID pictures (a 503, which the shared copy would read as
+ * "Something went wrong on our end"), else the shared reading.
+ */
+export function memberSaveErrorMessage(err: unknown, fallback: string): string {
+  const response = (err as { response?: { status?: number; data?: { message?: unknown } } } | null)?.response;
+  if (response?.status === 503 && response.data?.message === VALID_ID_STORAGE_FAILED) return VALID_ID_STORAGE_FAILED;
+  return getErrorMessage(err, fallback);
+}
+
+/**
+ * The server's 422 keys for the IDs (`valid_ids.<n>.<field>`, `n` counting the
+ * rows sent) moved onto the form's own rows, so a refused file marks the row
+ * it came from even when a blank row sits before it. Other keys are unchanged.
+ */
+export function validIdErrorsOnFormRows<T>(errors: Record<string, T>, rows: readonly number[]): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const [key, value] of Object.entries(errors)) {
+    const match = /^valid_ids\.(\d+)(\..*)?$/.exec(key);
+    const row = match ? rows[Number(match[1])] : undefined;
+    out[match && row !== undefined ? `valid_ids.${row}${match[2] ?? ""}` : key] = value;
+  }
+  return out;
 }
 
 /** Add Member's POST /borrowers body. */
