@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useDialogOpening } from "@/hooks/use-dialog-opening";
 import { getErrorMessage, validationErrors } from "@/lib/api-error";
 import { adjustmentOwnsErrors, isStaleDraft } from "../_lib/refusals";
-import { documentTypeLabel } from "@/lib/document-type";
+import { documentPickerLabel } from "@/lib/document-picker-label";
 import { notifySuccess } from "@/lib/notify";
 import { documentService, type Document } from "@/services/document.service";
 import { existingLoanRegistrationService } from "@/services/existing-loan-registration.service";
@@ -83,7 +83,7 @@ export function AdjustmentDialog({
   const current = docs?.memberId === memberId ? docs : null;
   const docItems = (current?.rows ?? []).map((d) => ({
     value: String(d.id),
-    label: `${d.label || documentTypeLabel(d.type)} · ${day(d.created_at)}`,
+    label: `${documentPickerLabel(d)} · ${day(d.created_at)}`,
   }));
 
   function submit(event: FormEvent<HTMLFormElement>) {

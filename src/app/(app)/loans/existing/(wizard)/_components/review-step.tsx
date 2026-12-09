@@ -6,7 +6,10 @@ import { PAYMENT_FREQUENCY_LABELS } from "@/constants";
 import { rateWithPeriod, readTermUnit, termUnitNoun } from "@/lib/loan-terms";
 import type { LoanProduct } from "@/types/loan";
 import type { RegistrationDraft, RegistrationPreview } from "@/types/existing-loan-registration";
+import { usePermission } from "@/hooks";
 import { chargeDisclosure } from "../_lib/confirm-attempt";
+import { reviewCoMakers, reviewCollaterals } from "../_lib/details-extras";
+import { useMemberCollaterals } from "../_hooks/use-member-collaterals";
 import type { WizardStepId } from "../_lib/wizard-steps";
 import { Figure, FigureGrid, PreviewNote, day, peso } from "./figures";
 import { AllocationTable } from "./replay-tables";
@@ -46,7 +49,15 @@ export function ReviewStep({
   /** Why Confirm & Save can't go yet; tied to the button by `review-blocker`. */
   blocker: string | null;
 }) {
+  const { can } = usePermission();
   const d = draft.steps.details;
+  const coMakerIds = d?.co_maker_ids ?? [];
+  const collateralIds = d?.collateral_ids ?? [];
+  // The pledged collaterals are named from the member's register, as on Original Details.
+  const register = useMemberCollaterals(draft.member?.id ?? null, collateralIds.length > 0 && can("collaterals:view"));
+  // While the replay is read again on opening Review, its figures stay hidden:
+  // the schedule shown is always the latest, after the reconciliation adjustments.
+  const fresh = preview !== null && !previewLoading ? preview : null;
   const product = products.find((p) => p.id === d?.loan_product_id) ?? null;
   const question = preview?.opening_balances ?? draft.opening_balances;
   const fee = preview?.registration_fee ?? draft.registration_fee;
@@ -73,42 +84,54 @@ export function ReviewStep({
             <Figure label="Payment Frequency" value={PAYMENT_FREQUENCY_LABELS[d.frequency] ?? "—"} />
             <Figure label="Original Release Date" value={day(d.date_released)} />
             <Figure label="Balances as of" value={day(d.as_of_date)} />
-            <Figure label="Account Officer" value={officerName ?? "—"} />
+            <Figure label="First Payment Date" value={day(d.first_payment_date)} />
+            <Figure label="Account Officer" value={officerName ?? draft.account_officer?.name ?? "—"} />
             <Figure label="Purpose" value={d.purpose || "—"} />
+            <Figure label="Co-makers" value={<NameList names={reviewCoMakers(coMakerIds, draft.co_makers ?? [])} />} />
+            <Figure
+              label="Collateral"
+              value={
+                register.loading ? (
+                  "Loading…"
+                ) : (
+                  <NameList names={reviewCollaterals(collateralIds, register.collaterals, register.types)} />
+                )
+              }
+            />
           </FigureGrid>
         ) : (
           <p className="text-sm text-muted-foreground">Not saved yet.</p>
         )}
       </ReviewSection>
 
-      {preview ? (
+      {fresh ? (
         <>
           <ReviewSection title="Fees" step="fees" onEdit={onEdit}>
-            <FeesSummary fees={preview.fees} />
+            <FeesSummary fees={fresh.fees} />
           </ReviewSection>
 
           <ReviewSection title="Schedule" step="schedule" onEdit={onEdit}>
-            {preview.schedule.adjusted ? (
+            {fresh.schedule.adjusted ? (
               <>
                 <h4 className="text-xs font-medium text-muted-foreground">Adjusted schedule</h4>
-                <ScheduleTable caption="Adjusted schedule" rows={preview.schedule.adjusted} periods={preview.periods} totals={preview.schedule.totals} />
+                <ScheduleTable caption="Adjusted schedule" rows={fresh.schedule.adjusted} periods={fresh.periods} totals={fresh.schedule.totals} />
                 <h4 className="text-xs font-medium text-muted-foreground">Original schedule</h4>
-                <ScheduleTable caption="Original schedule" rows={preview.schedule.original} />
+                <ScheduleTable caption="Original schedule" rows={fresh.schedule.original} />
               </>
             ) : (
-              <ScheduleTable caption="Schedule" rows={preview.schedule.original} periods={preview.periods} totals={preview.schedule.totals} />
+              <ScheduleTable caption="Schedule" rows={fresh.schedule.original} periods={fresh.periods} totals={fresh.schedule.totals} />
             )}
           </ReviewSection>
 
           <ReviewSection title="Past Payments" step="payments" onEdit={onEdit}>
-            <AllocationTable payments={preview.payments} />
+            <AllocationTable payments={fresh.payments} />
             <PenaltiesSummary penalties={draft.steps.payments?.penalties ?? []} />
           </ReviewSection>
 
           <ReviewSection title="Reconciliation" step="reconciliation" onEdit={onEdit}>
-            {preview.reconciliation.adjustments.length > 0 ? (
+            {fresh.reconciliation.adjustments.length > 0 ? (
               <ul className="space-y-1 text-sm">
-                {preview.reconciliation.adjustments.map((a) => (
+                {fresh.reconciliation.adjustments.map((a) => (
                   <li key={a.id}>
                     <span className="font-medium">{a.label}:</span> Lendy worked out {peso(a.computed)}, the record shows{" "}
                     {peso(a.recorded)} (difference {peso(a.difference)}). {a.reason}
@@ -120,14 +143,14 @@ export function ReviewStep({
             )}
             <h4 className="text-xs font-medium text-muted-foreground">Opening position</h4>
             <FigureGrid>
-              <Figure label="Principal Balance" value={peso(preview.figures.outstanding_principal)} />
-              <Figure label="Unpaid Interest" value={peso(preview.figures.outstanding_interest)} />
-              <Figure label="Unpaid Penalty" value={peso(preview.figures.outstanding_penalty)} />
-              <Figure label="Insurance Premium Owed" value={peso(preview.figures.insurance_owed)} />
-              <Figure label="Total Outstanding" value={peso(preview.figures.total_outstanding)} strong />
+              <Figure label="Principal Balance" value={peso(fresh.figures.outstanding_principal)} />
+              <Figure label="Unpaid Interest" value={peso(fresh.figures.outstanding_interest)} />
+              <Figure label="Unpaid Penalty" value={peso(fresh.figures.outstanding_penalty)} />
+              <Figure label="Insurance Premium Owed" value={peso(fresh.figures.insurance_owed)} />
+              <Figure label="Total Outstanding" value={peso(fresh.figures.total_outstanding)} strong />
               <Figure
                 label="Next Payment Due"
-                value={preview.figures.next_due_date ? `${day(preview.figures.next_due_date)} · ${peso(preview.figures.next_due_amount)}` : "—"}
+                value={fresh.figures.next_due_date ? `${day(fresh.figures.next_due_date)} · ${peso(fresh.figures.next_due_amount)}` : "—"}
               />
             </FigureGrid>
           </ReviewSection>
@@ -176,5 +199,17 @@ export function ReviewStep({
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** A short list of names, one per line; a dash when there are none. */
+function NameList({ names }: { names: readonly string[] }) {
+  if (names.length === 0) return "—";
+  return (
+    <ul className="space-y-0.5">
+      {names.map((name, i) => (
+        <li key={`${name}-${i}`}>{name}</li>
+      ))}
+    </ul>
   );
 }

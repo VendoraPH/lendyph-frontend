@@ -71,8 +71,12 @@ test("history rows are marked; a Lendy payment isn't", () => {
     rows.map((r) => r.historical),
     [true, true, true, false],
   );
-  assert.equal(historyDescription(rows[1].description), "payment OR-118");
-  assert.equal(historyDescription(rows[2].description), "Principal Balance");
+  // History rows read naturally, never "Recorded at registration: payment".
+  assert.equal(historyDescription(rows[0].description), "Late penalty for period 2 recorded at registration");
+  assert.equal(historyDescription(rows[1].description), "Payment OR-118 recorded at registration");
+  assert.equal(historyDescription(rows[2].description), "Principal Balance reconciled at registration");
+  assert.equal(historyDescription("Recorded at registration: payment"), "Payment recorded at registration");
+  assert.equal(historyDescription("Loan released"), "Loan released");
 });
 
 test("a past payment shows its own reference and amount, and never Void", () => {

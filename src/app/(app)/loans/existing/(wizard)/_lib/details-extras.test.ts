@@ -8,7 +8,16 @@ import { staffListParams, STAFF_PICKER_PURPOSES, CHOOSE_MEMBER_FIRST } from "@/l
 import type { Collateral, CollateralType } from "@/types/collateral";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CO_MAKER_ON_FILE, coMakerExclusions, coMakerOption, collateralChoices, toggleId } from "./details-extras";
+import {
+  COLLATERAL_ON_FILE,
+  CO_MAKER_ON_FILE,
+  coMakerExclusions,
+  coMakerOption,
+  collateralChoices,
+  reviewCoMakers,
+  reviewCollaterals,
+  toggleId,
+} from "./details-extras";
 
 const TYPES = [{ id: 1, name: "Vehicle" }, { id: 2, name: "Land Title" }] as CollateralType[];
 
@@ -60,4 +69,23 @@ test("the officer list asks for the member's branch, and only once a member is c
   assert.deepEqual(staffListParams("loans", "", 9), { per_page: 20 });
   assert.deepEqual(STAFF_PICKER_PURPOSES.existing_loans.permissions, ["existing_loans:create"]);
   assert.equal(CHOOSE_MEMBER_FIRST, "Choose the member first");
+});
+
+test("Review lists the co-makers by the draft's names and the collateral by the register", () => {
+  const saved = [{ id: 12, name: "Ana Cruz", member_code: "BRW-0012" }];
+  assert.deepEqual(reviewCoMakers([12, 30], saved), ["Ana Cruz (BRW-0012)", CO_MAKER_ON_FILE]);
+  assert.deepEqual(reviewCoMakers([], saved), []);
+  assert.deepEqual(reviewCollaterals([1, 9], [collateral({ id: 1 })], TYPES), ["Vehicle: ABC 123", COLLATERAL_ON_FILE]);
+});
+
+test("the Review step shows them, and reads the replay again when it opens", () => {
+  const review = readFileSync(join(process.cwd(), "src/app/(app)/loans/existing/(wizard)/_components/review-step.tsx"), "utf8");
+  assert.match(review, /label="Co-makers"/);
+  assert.match(review, /label="Collateral"/);
+  assert.match(review, /label="Account Officer"/);
+  // Its schedule shows only once the re-read answered, never the stale rows.
+  assert.match(review, /const fresh = preview !== null && !previewLoading \? preview : null/);
+  assert.doesNotMatch(review, /rows=\{preview\./);
+  const wizard = readFileSync(join(process.cwd(), "src/app/(app)/loans/existing/(wizard)/_components/registration-wizard.tsx"), "utf8");
+  assert.match(wizard, /if \(next === "review"\) preview\.retry\(\)/);
 });

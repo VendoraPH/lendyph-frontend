@@ -6,6 +6,9 @@
  */
 export const IMPORTED_LOAN_NO_LABEL = "Loan No. in the imported file";
 
+/** The same Loan No. on a loan registered through the Existing Loans wizard, which had no file. */
+export const REGISTERED_LOAN_NO_LABEL = "Loan No. from the coop's record";
+
 /** The file's Loan No., or null on a loan that was not imported. */
 export function importedLoanNo(loan: { external_loan_no?: string | null } | null | undefined): string | null {
   const value = loan?.external_loan_no;

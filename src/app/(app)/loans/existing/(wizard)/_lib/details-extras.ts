@@ -84,3 +84,27 @@ export function coMakerOption(
     ? { id, full_name: named.name, ...(named.member_code ? { borrower_code: named.member_code } : {}) }
     : { id, full_name: CO_MAKER_ON_FILE };
 }
+
+/** A pledged collateral the member's register doesn't list (or the user can't read it). */
+export const COLLATERAL_ON_FILE = "Collateral on file";
+
+/**
+ * The Review step's lists, as Original Details shows them: each saved
+ * co-maker by the draft's own name for it, and each pledged collateral by
+ * its type and detail from the member's register.
+ */
+export function reviewCoMakers(ids: readonly number[], saved: readonly RegistrationCoMaker[]): string[] {
+  return ids.map((id) => {
+    const member = coMakerOption(id, {}, saved);
+    return member.borrower_code ? `${member.full_name} (${member.borrower_code})` : member.full_name;
+  });
+}
+
+export function reviewCollaterals(
+  ids: readonly number[],
+  collaterals: readonly Collateral[],
+  types: readonly CollateralType[],
+): string[] {
+  const labels = new Map(collateralChoices(collaterals, types, ids).map((c) => [c.id, c.label]));
+  return ids.map((id) => labels.get(id) ?? COLLATERAL_ON_FILE);
+}

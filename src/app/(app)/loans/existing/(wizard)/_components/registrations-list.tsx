@@ -35,6 +35,7 @@ import {
   readTab,
   registrationHref,
   rowActions,
+  rowOutstanding,
   rowStatusLabel,
   type RegistrationTab,
 } from "../_lib/list-query";
@@ -274,7 +275,7 @@ function RegistrationsTable({
                 </TableCell>
                 <TableCell>{day(row.original_release_date)}</TableCell>
                 <TableCell className="text-right tabular-nums">{peso(row.original_loan_amount)}</TableCell>
-                <TableCell className="text-right tabular-nums">{peso(row.total_outstanding)}</TableCell>
+                <TableCell className="text-right tabular-nums">{peso(rowOutstanding(row))}</TableCell>
                 <TableCell>
                   <Badge variant={row.status === "draft" ? "outline" : "secondary"}>{rowStatusLabel(row)}</Badge>
                 </TableCell>

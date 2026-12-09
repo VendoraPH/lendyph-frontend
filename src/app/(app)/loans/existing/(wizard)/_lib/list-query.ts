@@ -65,6 +65,15 @@ export function rowActions(row: Pick<RegistrationRow, "status" | "loan">, canCre
 }
 
 /** The Status column: a registered loan's status now (the server's words), else the registration's. */
+/**
+ * A row's Total Outstanding, as the server sends it. A voided registration
+ * owes nothing in Lendy, so it reads a dash even while the server still sends
+ * its old figure; any null reads a dash too.
+ */
+export function rowOutstanding(row: Pick<RegistrationRow, "status" | "total_outstanding">): string | null {
+  return row.status === "voided" ? null : row.total_outstanding;
+}
+
 export function rowStatusLabel(row: Pick<RegistrationRow, "status" | "status_label" | "display_status_label">): string {
   return row.status === "registered" && row.display_status_label ? row.display_status_label : row.status_label;
 }

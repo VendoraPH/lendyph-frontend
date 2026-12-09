@@ -24,6 +24,7 @@ import type {
 } from "./types";
 import type { LoanStatus } from "@/types/loan";
 import { paidBeforeImportNote } from "@/lib/paid-before-import";
+import { historyDescription } from "@/lib/registration-history";
 import { statementReferenceKey } from "./report-chrome";
 
 /**
@@ -1299,7 +1300,9 @@ function normalizeSoaTransactionRow(raw: Record<string, unknown>): Record<string
     reference: historical ? SOA_HISTORY_MARK : line.reference,
     particulars: voided
       ? voidedParticulars(line.particulars, pick(raw, ["amount_paid"]))
-      : line.particulars,
+      : historical && typeof line.particulars === "string"
+        ? historyDescription(line.particulars)
+        : line.particulars,
     amount_paid: isPayment && !voided ? toNumber(pick(raw, ["amount_paid"])) : null,
     debit: voided ? null : line.debit,
     credit: voided ? null : line.credit,
@@ -1449,7 +1452,12 @@ export function buildStatementOfAccountDoc(raw: unknown): ReportDocument {
   // On an imported loan Total Paid also holds what its file says was paid
   // before the import, which no receipt line carries; said in words.
   const paidBeforeImport = pick(summary, ["paid_before_import"]);
-  const totalPaidNote = paidBeforeImportNote(paidBeforeImport);
+  // A loan registered through the Existing Loans wizard (its history lines
+  // say so) was never imported: its past payments were paid before registration.
+  const registered = asArray(pick(obj, ["transactions", "repayments", "payments", "ledger", "entries"])).some(
+    soaLineIsHistory,
+  );
+  const totalPaidNote = paidBeforeImportNote(paidBeforeImport, registered);
 
   const overdueAmount = pick(summary, ["overdue_amount"]);
 
@@ -1500,7 +1508,12 @@ export function buildStatementOfAccountDoc(raw: unknown): ReportDocument {
       { label: "Total Paid", value: currencyOrDash(totalPaid) },
       // Inside Total Paid (and the principal and interest above it).
       ...(totalPaidNote
-        ? [{ label: "Of Which Paid Before the Import", value: currencyOrDash(paidBeforeImport) }]
+        ? [
+            {
+              label: registered ? "Of Which Paid Before Registration" : "Of Which Paid Before the Import",
+              value: currencyOrDash(paidBeforeImport),
+            },
+          ]
         : []),
     ],
   });

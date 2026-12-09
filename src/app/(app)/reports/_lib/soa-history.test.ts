@@ -41,7 +41,7 @@ test("history lines are known by their flag or their kind; a Lendy payment isn't
 test("a past payment reads its words, parts and amount, with the history mark for its reference", () => {
   const doc = buildStatementOfAccountDoc({ loan: { display_number: "OLD-0001" }, schedule: [], transactions: [PAST_PAYMENT] });
   const tables = doc.sections.filter((s) => s.kind === "table");
-  const line = tables.flatMap((t) => (t.kind === "table" ? t.rows : [])).find((r) => r.particulars === PAST_PAYMENT.particulars);
+  const line = tables.flatMap((t) => (t.kind === "table" ? t.rows : [])).find((r) => r.reference === SOA_HISTORY_MARK);
   assert.ok(line, "the past payment is listed");
   assert.equal(line.reference, SOA_HISTORY_MARK);
   assert.equal(line.amount_paid, 1900);
@@ -49,4 +49,26 @@ test("a past payment reads its words, parts and amount, with the history mark fo
   assert.equal(line.principal_applied, 1500);
   assert.equal(line.build_up_applied, 50);
   assert.equal(line.method, "Cash (Ref. OR-118)");
+  // Its words read naturally.
+  assert.equal(line.particulars, "Payment OR-118 recorded at registration");
+});
+
+test("a registered loan's Total Paid says paid before registration; an imported loan's keeps the import", () => {
+  const kpis = (doc: ReturnType<typeof buildStatementOfAccountDoc>) =>
+    doc.sections.flatMap((s) => (s.kind === "kpi_grid" ? s.items : []));
+  const registered = buildStatementOfAccountDoc({
+    loan: { display_number: "OLD-0001" },
+    summary: { total_paid: 1900, paid_before_import: 1900 },
+    schedule: [],
+    transactions: [PAST_PAYMENT],
+  });
+  assert.match(JSON.stringify(kpis(registered)), /paid before registration/);
+  assert.doesNotMatch(JSON.stringify(registered), /Before the Import|before the import/);
+  const imported = buildStatementOfAccountDoc({
+    loan: { external_loan_no: "BC-07" },
+    summary: { total_paid: 1900, paid_before_import: 1900 },
+    schedule: [],
+    transactions: [{ type: "paid_before_import", kind: "adjustment", particulars: "Paid before the loan was imported", credit: 1900 }],
+  });
+  assert.match(JSON.stringify(imported), /paid before the import/);
 });

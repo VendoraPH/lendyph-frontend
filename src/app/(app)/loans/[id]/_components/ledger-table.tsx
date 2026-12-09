@@ -11,7 +11,6 @@ import { currencyOrDash } from "@/lib/report-format";
 import { cn } from "@/lib/utils";
 import type { Repayment } from "@/types";
 import {
-  HISTORY_MARK,
   historyDescription,
   ledgerRowDescription,
   ledgerRowPayment,
@@ -101,6 +100,7 @@ function LedgerRow({
   actionLoading: boolean;
 }) {
   const payment = ledgerRowPayment(row, repayment, loanStatus);
+  // A history row says it was recorded at registration in its own words.
   const description = row.historical
     ? historyDescription(row.description)
     : ledgerRowDescription(row.description, payment.voided);
@@ -125,9 +125,6 @@ function LedgerRow({
       <td className="px-3 py-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-muted-foreground">{description || dash}</span>
-          {row.historical && (
-            <Badge variant="outline" className="shrink-0 text-[10px] px-1 py-0">{HISTORY_MARK}</Badge>
-          )}
           {payment.voided && (
             <Badge variant="destructive" className="shrink-0 text-[10px] px-1 py-0">Voided</Badge>
           )}

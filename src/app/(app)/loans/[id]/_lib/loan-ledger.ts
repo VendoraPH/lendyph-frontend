@@ -73,17 +73,8 @@ const KIND_LABELS: Record<string, string> = {
   reconciliation_adjustment: "Reconciliation adjustment",
 };
 
-/** What marks a history row on screen. */
-export const HISTORY_MARK = "Recorded at registration";
+export { historyDescription } from "@/lib/registration-history";
 
-/**
- * A history row's remarks without the server's lead-in ("Recorded at
- * registration: payment OR-1", "Reconciliation adjustment at registration:
- * Principal Balance"), since its badge and Entry already say it.
- */
-export function historyDescription(description: string): string {
-  return description.replace(/^(?:Recorded at registration|Reconciliation adjustment at registration):\s*/i, "");
-}
 
 /** Kinds whose positive figures raise what is owed. */
 const RAISES = new Set(["release", "extension_charge", "penalty_charge", "void", "historical_penalty"]);

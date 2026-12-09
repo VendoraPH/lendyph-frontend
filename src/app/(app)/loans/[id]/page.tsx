@@ -74,6 +74,7 @@ import { ledgerShowsScb, readLoanLedger, type LedgerView } from "./_lib/loan-led
 import {
   IMPORTED_APPROVAL_TITLE,
   IMPORTED_LOAN_NO_LABEL,
+  REGISTERED_LOAN_NO_LABEL,
   importedApprovalNote,
   importedLoanNo,
   isImportedLoan,
@@ -1544,7 +1545,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
   const summaryPenaltyNote = penaltyMonthsNote(loanSummary?.penalty_amount, loanSummary?.penalty_months);
   // Under Total Paid on an imported loan: what its file says was paid before
   // the import, which Total Paid holds; null on any other loan.
-  const totalPaidNote = paidBeforeImportNote(loanSummary?.paid_before_import);
+  const totalPaidNote = paidBeforeImportNote(loanSummary?.paid_before_import, isRegisteredExistingLoan(loan));
   // The cooperative's own Loan No. in the file an imported loan came in.
   const fileLoanNo = importedLoanNo(loan);
   // Principal still owed, from the summary or the loan.
@@ -3544,7 +3545,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
                 </div>
                 {fileLoanNo && (
                   <div className="col-span-2">
-                    <p className="text-xs text-muted-foreground">{IMPORTED_LOAN_NO_LABEL}</p>
+                    <p className="text-xs text-muted-foreground">{loanIsRegistered ? REGISTERED_LOAN_NO_LABEL : IMPORTED_LOAN_NO_LABEL}</p>
                     <p className="text-sm font-medium font-mono break-all">{fileLoanNo}</p>
                   </div>
                 )}

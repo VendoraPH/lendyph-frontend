@@ -8,7 +8,10 @@ import { toNumber } from "@/lib/report-format";
  * ₱0.00, so a loan that was not imported reads as it always has. The figure is
  * the server's; nothing is added up here.
  */
-export function paidBeforeImportNote(amount: unknown): string | null {
+export function paidBeforeImportNote(amount: unknown, registered = false): string | null {
   const value = toNumber(amount);
-  return value !== null && value > 0 ? `Including ${formatCurrency(value)} paid before the import` : null;
+  // A loan registered through the Existing Loans wizard has no import: its
+  // past payments were paid before registration.
+  const when = registered ? "paid before registration" : "paid before the import";
+  return value !== null && value > 0 ? `Including ${formatCurrency(value)} ${when}` : null;
 }

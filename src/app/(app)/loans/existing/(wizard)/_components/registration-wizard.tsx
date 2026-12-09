@@ -165,7 +165,13 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
         passedSteps={passedStepIds(completed)}
         validateStep={(id) => stepGate(id, stepId, completed)}
         onAdvance={onAdvance}
-        onStepChange={(id) => setStepId(WIZARD_STEPS.find((s) => s.id === id)?.id ?? "review")}
+        onStepChange={(id) => {
+          const next = WIZARD_STEPS.find((s) => s.id === id)?.id ?? "review";
+          setStepId(next);
+          // Review reads the replay again, so its schedule is the one after
+          // the latest reconciliation adjustments, never step 4's.
+          if (next === "review") preview.retry();
+        }}
         backLabel="Previous"
         nextLabel="Continue"
         submitLabel="Confirm & Save"
