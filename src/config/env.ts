@@ -218,6 +218,12 @@ export const env = {
     // interbranch transfers and the branch selector). Off by default until the
     // backend serves them. Literal reference, as above.
     multiBranch: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_MULTI_BRANCH),
+    // The Existing Loans Registration wizard (Loans → Existing Loans, ClickUp
+    // 14zfbg0fjzv). Off by default until the backend's EXISTING_LOANS_ENABLED
+    // is on for the deployment; off, the menu item is gone and its routes answer
+    // not found. The quick entry (`/loans/existing/new`) doesn't depend on it.
+    // Literal reference, as above.
+    existingLoans: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_EXISTING_LOANS),
   },
   debug: {
     enabled: getBoolEnvVar("NEXT_PUBLIC_DEBUG", false),

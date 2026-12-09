@@ -198,3 +198,11 @@ describe("the picker's purpose", () => {
     assert.match(STAFF_PICKER_PURPOSES.origination.lockedNote, /update online applications/);
   });
 });
+
+test("the staff picker's value reads the officer's name, never raw JSON", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const picker = readFileSync(join(process.cwd(), "src/components/common/staff-picker.tsx"), "utf8");
+  assert.match(picker, /itemToStringValue=\{\(staff: StaffMember\) => staff\.full_name\}/);
+  assert.match(picker, /itemToStringLabel=\{\(staff: StaffMember\) => staff\.full_name\}/);
+});

@@ -124,6 +124,27 @@ export const API_ENDPOINTS = {
     PREVIEW: "/existing-loans/preview",
     CREATE: "/existing-loans",
   },
+  /**
+   * The Existing Loans Registration wizard: drafts, their steps, the replay's
+   * preview, reconciliation adjustments and Confirm & Save. 404 while the
+   * backend's EXISTING_LOANS_ENABLED is off or Menu Visibility hides Data Import.
+   */
+  /** Settings → Usage: the deployment's billable events by month and their CSV for the CRM (`usage:view` + `branches:view_all`). */
+  USAGE: {
+    EVENTS: "/usage/events",
+    EXPORT: "/usage/export",
+  },
+  EXISTING_LOAN_REGISTRATIONS: {
+    LIST: "/existing-loans/registrations",
+    START: "/existing-loans/registrations",
+    DETAIL: (id: number | string) => `/existing-loans/registrations/${id}`,
+    STEP: (id: number | string, step: string) => `/existing-loans/registrations/${id}/steps/${step}`,
+    PREVIEW: (id: number | string) => `/existing-loans/registrations/${id}/preview`,
+    ADJUSTMENTS: (id: number | string) => `/existing-loans/registrations/${id}/adjustments`,
+    ADJUSTMENT: (id: number | string, adjustmentId: number) =>
+      `/existing-loans/registrations/${id}/adjustments/${adjustmentId}`,
+    CONFIRM: (id: number | string) => `/existing-loans/registrations/${id}/confirm`,
+  },
   LOAN_DOCUMENTS: {
     DISCLOSURE: (loanId: number) => `/loans/${loanId}/disclosure`,
     PROMISSORY_NOTE: (loanId: number) => `/loans/${loanId}/promissory-note`,

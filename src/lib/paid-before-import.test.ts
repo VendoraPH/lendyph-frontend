@@ -14,3 +14,9 @@ test("a loan that was not imported, or a figure the server did not send, adds no
     assert.equal(paidBeforeImportNote(value), null, String(value));
   }
 });
+
+test("a loan registered through the Existing Loans wizard says paid before registration", () => {
+  assert.equal(paidBeforeImportNote(23600, true), "Including ₱23,600.00 paid before registration");
+  assert.equal(paidBeforeImportNote(23600, false), "Including ₱23,600.00 paid before the import");
+  assert.equal(paidBeforeImportNote(0, true), null);
+});

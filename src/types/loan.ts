@@ -445,6 +445,17 @@ export interface Loan {
   external_loan_no?: string | null;
   /** True when the loan came in by Data Import (it has no approval chain here). */
   is_imported?: boolean;
+  /**
+   * How the loan entered Lendy: the loan form, Data Import, or the Existing
+   * Loans wizard. Absent while the loan resource doesn't send it yet.
+   */
+  registration_source?: "application" | "csv_import" | "existing_loan" | null;
+  /** `registration_source` in words: "Loan application", "Imported" or "Registered existing loan". */
+  registration_source_label?: string | null;
+  /** When a registered existing loan was entered into Lendy (not its release date); null on any other loan. */
+  registered_at?: string | null;
+  /** The Existing Loans registration it came from; null on any other loan. */
+  registration_id?: number | null;
   /** An imported loan's as-of date (`Y-m-d`): its file counts payments up to this day, so a payment on or before it is refused. Null on any other loan. */
   payments_counted_until?: string | null;
   // Nested relations from API

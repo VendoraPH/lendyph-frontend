@@ -42,6 +42,12 @@ interface StaffPickerProps {
    * is open to `savings:create`. Defaults to the loan forms' rule.
    */
   purpose?: StaffPickerPurpose;
+  /**
+   * The member, for `purpose="existing_loans"`: the list is that member's
+   * branch's officers. Give the picker `key={borrowerId}` so a new member
+   * starts a fresh list.
+   */
+  borrowerId?: number | null;
 }
 
 /**
@@ -65,16 +71,24 @@ export function StaffPicker({
   placeholder = "Select account officer",
   className,
   purpose = "loans",
+  borrowerId = null,
 }: StaffPickerProps) {
   const { canAny } = usePermission();
   const rule = STAFF_PICKER_PURPOSES[purpose];
   // The savings form knows up front whether its user may read the list; the
   // loan forms keep relying on the server's 403, as before.
-  const search = useStaffSearch(purpose, purpose === "loans" || canAny([...rule.permissions]));
+  // The Existing Loans list needs a member: without one nothing is asked.
+  const waitsForMember = purpose === "existing_loans" && borrowerId === null;
+  const search = useStaffSearch(
+    purpose,
+    !waitsForMember && (purpose === "loans" || canAny([...rule.permissions])),
+    borrowerId,
+  );
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const noteId = useId();
   const locked = disabled || search.forbidden;
+  const forbiddenNote = search.forbidden && !waitsForMember;
 
   return (
     <div className={cn("space-y-1.5", className)}>
@@ -86,6 +100,9 @@ export function StaffPicker({
           value={value}
           onValueChange={(next: StaffMember | null) => onChange(next)}
           itemToStringLabel={(staff: StaffMember) => staff.full_name}
+          // The combobox's own value reads the officer's name, never the
+          // object serialised as JSON (Base UI's default for object values).
+          itemToStringValue={(staff: StaffMember) => staff.full_name}
           isItemEqualToValue={(a: StaffMember, b: StaffMember) => a.id === b.id}
           inputValue={search.query}
           onInputValueChange={(next, details) => {
@@ -101,7 +118,7 @@ export function StaffPicker({
             ref={triggerRef}
             id={id}
             aria-label={ariaLabel}
-            aria-describedby={search.forbidden ? noteId : undefined}
+            aria-describedby={forbiddenNote ? noteId : undefined}
             render={
               <Button variant="outline" className="min-w-0 flex-1 justify-between font-normal" />
             }
@@ -172,7 +189,7 @@ export function StaffPicker({
           </Button>
         )}
       </div>
-      {search.forbidden && (
+      {forbiddenNote && (
         <p id={noteId} className="flex items-start gap-1.5 text-xs text-muted-foreground">
           <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
           {rule.lockedNote}

@@ -14,6 +14,7 @@ import {
   firstErrorField,
   nativeValidityApplies,
   nextStepIndex,
+  passedFlags,
   railStepClickable,
   reportInvalidStep,
   stepCheckFailure,
@@ -23,7 +24,10 @@ import {
   type StepCheckTrigger,
 } from "@/lib/form-stepper";
 
-type NavOptions = Pick<FormStepperProps, "steps" | "validateStep" | "onInvalid" | "initialStepId" | "onStepChange"> & {
+type NavOptions = Pick<
+  FormStepperProps,
+  "steps" | "validateStep" | "onInvalid" | "initialStepId" | "onStepChange" | "onAdvance" | "passedSteps"
+> & {
   mode: FormStepperMode;
   nextDisabled: boolean;
   rootRef: RefObject<HTMLElement | null>;
@@ -37,6 +41,8 @@ export function useStepperNav({
   onInvalid,
   initialStepId,
   onStepChange,
+  onAdvance,
+  passedSteps,
   rootRef,
 }: NavOptions) {
   const requestFocus = useStepFocus(rootRef);
@@ -45,11 +51,13 @@ export function useStepperNav({
   );
   const [passed, setPassed] = useState<Record<string, boolean>>({});
   const [announcement, setAnnouncement] = useState("");
+  // While `onAdvance` runs (a server saving the open step), nothing moves.
+  const [advancing, setAdvancing] = useState(false);
 
   const count = steps.length;
   const index = Math.max(0, steps.findIndex((s) => s.id === currentId));
   const isLast = index === count - 1;
-  const passedList = steps.map((s) => passed[s.id] === true);
+  const passedList = passedFlags(steps, passed, passedSteps);
 
   /** Opens a step and focuses its heading, or `field`, or its natively invalid control. */
   function open(target: number, field: string | null = null, native = false) {
@@ -93,8 +101,30 @@ export function useStepperNav({
     return false;
   }
 
+  /** Opens `target` once `onAdvance` (if any) accepts the open step; false keeps it open. */
+  function advanceTo(target: number) {
+    if (!onAdvance) {
+      open(target);
+      return;
+    }
+    const from = steps[index].id;
+    setAdvancing(true);
+    onAdvance(from).then(
+      (ok) => {
+        setAdvancing(false);
+        if (ok) open(target);
+        else markPassed(from, false);
+      },
+      () => {
+        setAdvancing(false);
+        markPassed(from, false);
+      },
+    );
+  }
+
   function goNext() {
-    if (!isLast && !nextDisabled && check(index, "next")) open(nextStepIndex(index, count));
+    if (advancing || isLast || nextDisabled) return;
+    if (check(index, "next")) advanceTo(nextStepIndex(index, count));
   }
 
   /**
@@ -103,14 +133,17 @@ export function useStepperNav({
    * fails opens with its message, as Next shows it.
    */
   function goTo(target: number) {
+    if (advancing) return;
     if (target === index || !railStepClickable(target, { mode, current: index, count, nextDisabled })) return;
     if (mode === "create") {
       for (const i of stepsToCheckBefore(target, { current: index, passed: passedList })) {
         if (!check(i, "next")) return;
       }
     }
-    open(target);
+    // Forward, the open step is saved on the way, as Next saves it.
+    if (target > index) advanceTo(target);
+    else open(target);
   }
 
-  return { index, isLast, passedList, announcement, open, markPassed, check, goNext, goTo };
+  return { index, isLast, passedList, announcement, advancing, open, markPassed, check, goNext, goTo };
 }

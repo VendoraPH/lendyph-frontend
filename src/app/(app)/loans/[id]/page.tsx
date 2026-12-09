@@ -74,10 +74,19 @@ import { ledgerShowsScb, readLoanLedger, type LedgerView } from "./_lib/loan-led
 import {
   IMPORTED_APPROVAL_TITLE,
   IMPORTED_LOAN_NO_LABEL,
+  REGISTERED_LOAN_NO_LABEL,
   importedApprovalNote,
   importedLoanNo,
   isImportedLoan,
+  isRegisteredExistingLoan,
+  registeredApprovalNote,
+  registeredApprovalTitle,
+  registrationSourceLabel,
 } from "./_lib/imported-loan";
+import { offersRegisteredVoid, registeredVoidConfirm, voidLoanRefusal } from "./_lib/registered-void";
+import { readHistoricalPayments, type HistoricalPaymentView } from "./_lib/historical-payments";
+import { HistoricalPayments } from "./_components/historical-payments";
+import { ConfirmDeleteDialog } from "@/components/common/confirm-delete-dialog";
 import { approvalChipLabel } from "./_lib/approval-chip";
 import { loanNumberLabel } from "@/lib/loan-number";
 import {
@@ -668,6 +677,7 @@ const WORKFLOW_ICONS: Record<WorkflowEventKey, React.ReactNode> = {
   approved: <UserCheck className="h-4 w-4 text-blue-600" />,
   rejected: <Ban className="h-4 w-4 text-red-600" />,
   released: <Unlock className="h-4 w-4 text-cyan-600" />,
+  registered: <FileText className="h-4 w-4 text-cyan-600" />,
   sent_back: <Undo2 className="h-4 w-4 text-red-600" />,
   cancelled: <CircleSlash className="h-4 w-4 text-muted-foreground" />,
 };
@@ -785,6 +795,8 @@ function LoanDetail({ loanId }: { loanId: number }) {
   // Bumped by the failed-load Retry, which re-runs the load effect below.
   const [loanReloadCount, setLoanReloadCount] = useState(0);
   const [actionLoading, setActionLoading] = useState(false);
+  // The confirm before voiding a registered existing loan.
+  const [registeredVoidOpen, setRegisteredVoidOpen] = useState(false);
   // The persisted schedule, for released loans. Null until the server has
   // answered; `scheduleFailed` says whether it could not be asked. An empty list
   // is an answer: the loan has no instalments.
@@ -1119,6 +1131,28 @@ function LoanDetail({ loanId }: { loanId: number }) {
       setRepaymentsLoading(false);
     }
   }, [canViewPayments]);
+
+  // A registered existing loan's payments from before Lendy, listed beside the
+  // receipts by GET /loans/{id}/repayments. Its history is locked once
+  // registered, so it is read once per loan.
+  const [historicalPayments, setHistoricalPayments] = useState<HistoricalPaymentView[]>([]);
+  const [historicalFailed, setHistoricalFailed] = useState(false);
+  const readsHistory = canViewPayments && loan?.registration_source === "existing_loan";
+  useEffect(() => {
+    if (!readsHistory) return;
+    let cancelled = false;
+    repaymentService.historicalPayments(loanId).then(
+      (raw) => {
+        if (cancelled) return;
+        setHistoricalPayments(readHistoricalPayments(raw));
+        setHistoricalFailed(false);
+      },
+      () => !cancelled && setHistoricalFailed(true),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [loanId, readsHistory]);
 
   // Fetch the Ledger for released+ loans. A failed or unreadable answer is
   // shown as such, with a Retry: nothing stands in for the server's rows.
@@ -1512,7 +1546,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
   const summaryPenaltyNote = penaltyMonthsNote(loanSummary?.penalty_amount, loanSummary?.penalty_months);
   // Under Total Paid on an imported loan: what its file says was paid before
   // the import, which Total Paid holds; null on any other loan.
-  const totalPaidNote = paidBeforeImportNote(loanSummary?.paid_before_import);
+  const totalPaidNote = paidBeforeImportNote(loanSummary?.paid_before_import, isRegisteredExistingLoan(loan));
   // The cooperative's own Loan No. in the file an imported loan came in.
   const fileLoanNo = importedLoanNo(loan);
   // Principal still owed, from the summary or the loan.
@@ -2398,11 +2432,14 @@ function LoanDetail({ loanId }: { loanId: number }) {
       setActionLoading(true);
       await loanService.void(loan.id);
       toast.success("Loan voided");
+      setRegisteredVoidOpen(false);
       // Settled rather than thrown: the void already stands, and a failed
       // re-read must not be reported as a failed void.
       await Promise.allSettled([loadLoan(loan.id, loan).then(setLoan)]);
-    } catch {
-      toast.error("We couldn't void the loan. Please try again.");
+    } catch (err) {
+      // The server's words: a registered loan with Lendy activity, one no
+      // longer being repaid, a closed month, or a collision.
+      toast.error(voidLoanRefusal(err));
     } finally {
       setActionLoading(false);
     }
@@ -2585,6 +2622,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
   // file, which has no LN- number), and whether it came in by Data Import.
   const loanNumber = loanNumberLabel(loan);
   const loanIsImported = isImportedLoan(loan);
+  const loanIsRegistered = isRegisteredExistingLoan(loan);
   // The approver only names a step while the loan is under approval; at approved
   // the label comes from the pending Release step. Past Due is the server's.
   const headerStatusBadge = (
@@ -2733,6 +2771,8 @@ function LoanDetail({ loanId }: { loanId: number }) {
                         stepCount: approvalSteps.length,
                         status: loan.status,
                         imported: loanIsImported,
+                        registered: loanIsRegistered,
+                        registeredLabel: registrationSourceLabel(loan),
                       })}
                     </Badge>
                     <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform group-aria-expanded/trigger:rotate-180 shrink-0" />
@@ -2765,8 +2805,24 @@ function LoanDetail({ loanId }: { loanId: number }) {
                 <div className="rounded-lg border border-dashed bg-muted/30 p-3 flex items-start gap-2">
                   <AlertCircle className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
                   <div className="text-xs">
-                    <p className="font-medium">{IMPORTED_APPROVAL_TITLE}</p>
-                    <p className="text-muted-foreground mt-0.5">{importedApprovalNote(loan)}</p>
+                    <p className="font-medium">{loanIsRegistered ? registeredApprovalTitle(loan) : IMPORTED_APPROVAL_TITLE}</p>
+                    <p className="text-muted-foreground mt-0.5">
+                      {loanIsRegistered ? registeredApprovalNote(loan) : importedApprovalNote(loan)}
+                    </p>
+                    {/* A registered loan with no Lendy activity can be voided
+                        (backend Wave 2); the server refuses any other in words. */}
+                    {offersRegisteredVoid(loan, canVoidLoan) && (
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        className="mt-2"
+                        disabled={actionLoading}
+                        onClick={() => setRegisteredVoidOpen(true)}
+                      >
+                        <Ban className="mr-2 h-4 w-4" />
+                        Void Loan
+                      </Button>
+                    )}
                   </div>
                 </div>
               )}
@@ -3490,7 +3546,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
                 </div>
                 {fileLoanNo && (
                   <div className="col-span-2">
-                    <p className="text-xs text-muted-foreground">{IMPORTED_LOAN_NO_LABEL}</p>
+                    <p className="text-xs text-muted-foreground">{loanIsRegistered ? REGISTERED_LOAN_NO_LABEL : IMPORTED_LOAN_NO_LABEL}</p>
                     <p className="text-sm font-medium font-mono break-all">{fileLoanNo}</p>
                   </div>
                 )}
@@ -4252,6 +4308,12 @@ function LoanDetail({ loanId }: { loanId: number }) {
                   consequence="Ledger rows for the payments not loaded show no receipt number or amount paid and can't be voided here. The figures and balances are the server's and are complete."
                 />
               )}
+              {readsHistory && historicalFailed && (
+                <p role="alert" className="border-b px-4 py-2 text-xs text-destructive">
+                  We couldn&rsquo;t load the payments recorded at registration. The ledger below still lists them.
+                </p>
+              )}
+              {readsHistory && <HistoricalPayments rows={historicalPayments} />}
               <LedgerTable
                 ledger={ledger}
                 loading={ledgerLoading}
@@ -4434,7 +4496,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
             <DialogTitle>Statement of Account</DialogTitle>
             <DialogDescription>
               Full transaction history and balance for{" "}
-              <span className="font-medium">{loan.application_number}</span>.
+              <span className="font-medium">{loanNumber}</span>.
             </DialogDescription>
           </DialogHeader>
           {soaLoading ? (
@@ -5173,7 +5235,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
                 </PopoverContent>
               </Popover>
               {countedUntil !== null && (
-                <p className="text-xs text-muted-foreground break-words">{countedUntilHint(countedUntil)}</p>
+                <p className="text-xs text-muted-foreground break-words">{countedUntilHint(countedUntil, loanIsRegistered)}</p>
               )}
               {paymentDateError !== null && (
                 <p id="payment-date-error" role="alert" className="text-xs text-destructive break-words">
@@ -5895,6 +5957,16 @@ function LoanDetail({ loanId }: { loanId: number }) {
           opener={approveButtonRef}
         />
       )}
+
+      {/* Void a registered existing loan: a confirm first, since it reverses its opening position. */}
+      <ConfirmDeleteDialog
+        open={registeredVoidOpen}
+        {...registeredVoidConfirm(loanNumber)}
+        busy={actionLoading}
+        confirmLabel="Void Loan"
+        onCancel={() => setRegisteredVoidOpen(false)}
+        onConfirm={() => void handleVoidLoan()}
+      />
 
       <ReasonDialog
         open={voidOpen}

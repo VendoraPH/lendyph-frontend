@@ -94,3 +94,34 @@ test("an unreadable date sorts as if at creation, and never scrambles the rest",
   );
   assert.deepEqual(events.map((e) => e.label), ["a", "b", "c"]);
 });
+
+test("a registered existing loan shows its original release and its registration, never empty approval lines", () => {
+  const events = workflowEvents({
+    status: "ongoing",
+    created_at: "2026-12-09T02:00:00Z",
+    registration_source: "existing_loan",
+    registered_at: "2026-12-09T02:00:00Z",
+    released_at: "2026-01-15T00:00:00Z",
+    created_by_user: { id: 4, full_name: "Ana Santos" },
+  });
+  assert.deepEqual(
+    events.map((e) => [e.key, e.label, e.date]),
+    [
+      ["released", "Originally released (before Lendy)", "2026-01-15T00:00:00Z"],
+      ["registered", "Registered by Ana Santos", "2026-12-09T02:00:00Z"],
+    ],
+  );
+  for (const e of events) assert.doesNotMatch(e.label, /—|Submitted|Approved|Application created/);
+});
+
+test("a registered loan without its user or registration time still reads in words", () => {
+  const events = workflowEvents({ status: "ongoing", created_at: "2026-12-09T02:00:00Z", registration_source: "existing_loan" });
+  assert.deepEqual(events, [{ key: "registered", label: "Registered in Lendy", date: "2026-12-09T02:00:00Z" }]);
+});
+
+test("the Statement of Account dialog names the loan by its display number", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const page = readFileSync(join(process.cwd(), "src/app/(app)/loans/[id]/page.tsx"), "utf8");
+  assert.match(page, /Full transaction history and balance for\{" "\}\s*<span className="font-medium">\{loanNumber\}<\/span>/);
+});

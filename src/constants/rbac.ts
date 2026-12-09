@@ -217,6 +217,12 @@ const EVERY_PERMISSION: Permission[] = [
   // Settings → Menu Visibility (finish run round 6). Seeded for admin and
   // super_admin only; the page also needs the administrator password.
   "menu_visibility:manage",
+  // Existing Loans wizard and Settings → Usage (2026_12_09_100500). Seeded for
+  // admin and super_admin only.
+  "existing_loans:view",
+  "existing_loans:create",
+  "existing_loans:reconcile",
+  "usage:view",
 ];
 
 /**

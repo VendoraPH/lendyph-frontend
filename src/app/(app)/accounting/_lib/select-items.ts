@@ -55,6 +55,7 @@ const JOURNAL_SOURCES: Record<JournalSource, true> = {
   savings_interest: true,
   time_deposit: true,
   time_deposit_settlement: true,
+  existing_loan: true,
 };
 
 export const journalSourceItems: readonly SelectItemOption[] = [

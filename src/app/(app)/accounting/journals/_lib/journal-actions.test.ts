@@ -273,6 +273,14 @@ test("an expense's or a payment's entry waits on Expenses & Payables, in the ser
   }
 });
 
+test("a registered existing loan's opening position waits on voiding the loan, in the server's words", () => {
+  const voidTheLoan =
+    "This entry is a registered existing loan's opening position. It is reversed only by voiding the loan, so the loan and the books stay the same.";
+  const entry = { ...posted, source: "existing_loan" as const, reversible: false, not_reversible_reason: voidTheLoan };
+  const actions = journalActions(entry, holding(...ALL), { editing: false, balance: "balanced" });
+  assert.deepEqual(actions.reverse, { shown: true, disabledReason: voidTheLoan });
+});
+
 test("a server that sends no reversible field keeps today's Reverse", () => {
   assert.deepEqual(journalActions(posted, holding(...ALL), { editing: false, balance: "balanced" }).reverse, {
     shown: true,

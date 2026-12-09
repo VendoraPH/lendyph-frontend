@@ -24,6 +24,9 @@ export function StepFooter({
   submitting,
   submitDisabled,
   nextDisabled,
+  advancing = false,
+  backLabel = "Back",
+  nextLabel = "Next",
   describedBy,
   onBack,
   onNext,
@@ -39,6 +42,10 @@ export function StepFooter({
   submitting: boolean;
   submitDisabled: boolean;
   nextDisabled: boolean;
+  /** The form's `onAdvance` is saving the open step: every button waits, and Next spins. */
+  advancing?: boolean;
+  backLabel?: ReactNode;
+  nextLabel?: ReactNode;
   /** `aria-describedby` for Next and the submit button: the reason one is disabled. */
   describedBy?: string;
   onBack: () => void;
@@ -50,9 +57,9 @@ export function StepFooter({
     <div data-fab-clear={fabClear ? "" : undefined} className={className}>
       {actions ? <div className="mr-auto flex items-center gap-2">{actions}</div> : null}
       {buttons.back ? (
-        <Button key="back" type="button" variant="outline" onClick={onBack} disabled={submitting}>
+        <Button key="back" type="button" variant="outline" onClick={onBack} disabled={submitting || advancing}>
           <ChevronLeft aria-hidden="true" />
-          Back
+          {backLabel}
         </Button>
       ) : null}
       {/* Separate slots and keys: a clicked Next must never turn into the submit button in place. */}
@@ -62,12 +69,14 @@ export function StepFooter({
           type="button"
           variant={nextIsPrimary ? "default" : "outline"}
           onClick={onNext}
-          disabled={submitting || nextDisabled}
+          disabled={submitting || nextDisabled || advancing}
           aria-describedby={describedBy}
+          aria-busy={advancing || undefined}
           className={nextIsPrimary ? PRIMARY : undefined}
         >
-          Next
-          <ChevronRight aria-hidden="true" />
+          {advancing ? <Spinner className="size-4" /> : null}
+          {nextLabel}
+          {advancing ? null : <ChevronRight aria-hidden="true" />}
         </Button>
       ) : null}
       {buttons.submit ? (
@@ -75,7 +84,7 @@ export function StepFooter({
           key="submit"
           type="submit"
           onClick={onSubmitClick}
-          disabled={submitting || submitDisabled}
+          disabled={submitting || submitDisabled || advancing}
           aria-describedby={describedBy}
           className={PRIMARY}
         >

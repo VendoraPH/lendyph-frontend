@@ -28,6 +28,12 @@ test("the as-of date and every day before it are blocked; the day after is open"
 test("the hint names the as-of date in words, the same on any computer", () => {
   assert.equal(countedUntilHint("2026-06-30"), "The imported file counts payments up to Jun 30, 2026");
   assert.equal(countedUntilHint("2026-01-05"), "The imported file counts payments up to Jan 5, 2026");
+  // A registered existing loan reads the server's own sentence (ImportedPaymentsCutoff::message()).
+  assert.equal(
+    countedUntilHint("2026-06-30", true),
+    "This loan was registered with its payments up to Jun 30, 2026. Record only payments made after that date.",
+  );
+  assert.equal(countedUntilHint(null, true), null);
   assert.equal(countedUntilHint(null), null);
 });
 
@@ -48,12 +54,12 @@ test("the server's refusal on the payment date is picked out for the field", () 
 test("Record Payment and Payment Entry block the counted days and show the hint and refusal under the date", () => {
   const loanPage = readFileSync(join(process.cwd(), "src/app/(app)/loans/[id]/page.tsx"), "utf8");
   assert.match(loanPage, /disabled=\{\(day\) => paymentDayBlocked\(formatDateISO\(day\), countedUntil\)\}/);
-  assert.match(loanPage, /countedUntilHint\(countedUntil\)/);
+  assert.match(loanPage, /countedUntilHint\(countedUntil, loanIsRegistered\)/);
   assert.match(loanPage, /id="payment-date-error"/);
 
   const entry = readFileSync(join(process.cwd(), "src/app/(app)/payments/page.tsx"), "utf8");
   assert.match(entry, /min=\{firstPaymentDay\(entryCountedUntil\) \?\? undefined\}/);
-  assert.match(entry, /countedUntilHint\(entryCountedUntil\)/);
+  assert.match(entry, /countedUntilHint\(entryCountedUntil, isRegisteredExistingLoan\(selectedLoan\)\)/);
   assert.match(entry, /id="payment-date-error"/);
 });
 
@@ -62,4 +68,27 @@ test("Payment Entry's loan carries the as-of date from the server's row", async 
   const row = { id: 4, status: "ongoing", payments_counted_until: "2026-06-30" } as Parameters<typeof mapLoanToActiveLoan>[0];
   assert.equal(paymentsCountedUntil(mapLoanToActiveLoan(row)), "2026-06-30");
   assert.equal(mapLoanToActiveLoan({ id: 5, status: "ongoing" } as Parameters<typeof mapLoanToActiveLoan>[0]).payments_counted_until, null);
+});
+
+test("Payment Entry's summary row says a loan is registered, so it reads the registered sentence", async () => {
+  const { mapLoanToActiveLoan } = await import("@/app/(app)/payments/_lib/active-loans");
+  const { isRegisteredExistingLoan } = await import("./imported-loan");
+  type Row = Parameters<typeof mapLoanToActiveLoan>[0];
+  const registered = mapLoanToActiveLoan({
+    id: 6,
+    status: "ongoing",
+    payments_counted_until: "2026-06-30",
+    registration_source: "existing_loan",
+    registration_source_label: "Registered existing loan",
+  } as Row);
+  assert.equal(registered.registration_source, "existing_loan");
+  assert.equal(
+    countedUntilHint(paymentsCountedUntil(registered), isRegisteredExistingLoan(registered)),
+    "This loan was registered with its payments up to Jun 30, 2026. Record only payments made after that date.",
+  );
+  const imported = mapLoanToActiveLoan({ id: 7, status: "ongoing", payments_counted_until: "2026-06-30", registration_source: "csv_import" } as Row);
+  assert.equal(
+    countedUntilHint(paymentsCountedUntil(imported), isRegisteredExistingLoan(imported)),
+    "The imported file counts payments up to Jun 30, 2026",
+  );
 });

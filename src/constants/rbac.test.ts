@@ -364,6 +364,10 @@ const BACKEND_PERMISSIONS = [
   "users:update",
   "users:view",
   "menu_visibility:manage",
+  "existing_loans:view",
+  "existing_loans:create",
+  "existing_loans:reconcile",
+  "usage:view",
 ];
 
 // Held by the Chairman/Chairwoman's role (`bod1`) alone: RoleAndPermissionSeeder

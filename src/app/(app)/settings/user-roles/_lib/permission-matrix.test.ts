@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { PERMISSION_ACTION_WORDS } from "@/lib/permission-module-names";
+import type { Action } from "@/types";
 import { MODULE_ACTIONS, moduleActionLabel, moduleToggleActions } from "./permission-matrix";
 
 const offered = Object.entries(MODULE_ACTIONS).flatMap(([mod, actions]) =>
@@ -348,10 +349,35 @@ test("CIC sits after Credit Scoring and the other modules keep their order", () 
   assert.deepEqual(
     modules.filter((m) => m !== "cic"),
     [
-      "fees", "penalties", "dashboard", "borrowers", "loans", "loan_products", "loan_origination", "payments",
-      "share_capital", "collaterals", "reports", "users", "branches", "interbranch_transfers", "settings",
-      "menu_visibility", "audit_logs", "auto_pay", "gcash", "imports", "accounting", "chart_of_accounts", "journals",
+      "fees", "penalties", "dashboard", "borrowers", "loans", "loan_products", "loan_origination", "existing_loans",
+      "payments", "share_capital", "collaterals", "reports", "users", "branches", "interbranch_transfers", "settings",
+      "menu_visibility", "usage", "audit_logs", "auto_pay", "gcash", "imports", "accounting", "chart_of_accounts", "journals",
       "expenses", "cash_accounts", "credit_scoring", "reminders", "savings", "cda", "member_portal", "linda", "amla",
     ],
   );
+});
+
+// Existing Loans wizard: the backend seeds existing_loans:view|create|reconcile
+// and usage:view for admin and super_admin (2026_12_09_100500). Existing Loans
+// sits with the Loans modules, after Loan Origination; Usage sits with
+// Settings, after Menu Visibility.
+test("the matrix offers Existing Loans after Loan Origination and Usage after Menu Visibility, in words", () => {
+  const modules = Object.keys(MODULE_ACTIONS);
+  assert.deepEqual(MODULE_ACTIONS["existing_loans" as keyof typeof MODULE_ACTIONS], ["view", "create", "reconcile"]);
+  assert.deepEqual(MODULE_ACTIONS["usage" as keyof typeof MODULE_ACTIONS], ["view"]);
+  assert.equal(modules.indexOf("existing_loans"), modules.indexOf("loan_origination") + 1);
+  assert.equal(modules.indexOf("usage"), modules.indexOf("menu_visibility") + 1);
+  for (const [key, words] of [
+    ["existing_loans:view", "View existing loan registrations"],
+    ["existing_loans:create", "Register existing loans"],
+    ["existing_loans:reconcile", "Add reconciliation adjustments"],
+    ["usage:view", "View billable usage"],
+  ] as const) {
+    const [mod, act] = key.split(":") as [keyof typeof MODULE_ACTIONS, Action];
+    assert.equal(moduleActionLabel(mod, act), words, key);
+    assert.equal(PERMISSION_ACTION_WORDS[key], words, key);
+  }
+  const page = readFileSync(resolve(process.cwd(), "src/app/(app)/settings/user-roles/page.tsx"), "utf8");
+  assert.ok(page.indexOf("\n  existing_loans: {") > page.indexOf("\n  loan_origination: {"));
+  assert.ok(page.indexOf("\n  usage: {") > page.indexOf("\n  menu_visibility: {"));
 });

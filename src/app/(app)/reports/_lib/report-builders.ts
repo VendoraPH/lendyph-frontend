@@ -24,6 +24,7 @@ import type {
 } from "./types";
 import type { LoanStatus } from "@/types/loan";
 import { paidBeforeImportNote } from "@/lib/paid-before-import";
+import { historyDescription } from "@/lib/registration-history";
 import { statementReferenceKey } from "./report-chrome";
 
 /**
@@ -1287,6 +1288,7 @@ function normalizeSoaTransactionRow(raw: Record<string, unknown>): Record<string
   const referenceText = reference ? `Ref. ${reference}` : null;
   const line = normalizeTransactionRow(raw);
   const voided = pick(raw, ["voided"]) === true;
+  const historical = soaLineIsHistory(raw);
   const type = pick(raw, ["type"]);
   const isPayment = typeof type !== "string" || /payment/.test(type);
   const showsParts = isPayment || type === "paid_before_import";
@@ -1294,9 +1296,13 @@ function normalizeSoaTransactionRow(raw: Record<string, unknown>): Record<string
 
   return {
     ...line,
+    // A registered existing loan's history has no Lendy receipt: its Reference says where it came from.
+    reference: historical ? SOA_HISTORY_MARK : line.reference,
     particulars: voided
       ? voidedParticulars(line.particulars, pick(raw, ["amount_paid"]))
-      : line.particulars,
+      : historical && typeof line.particulars === "string"
+        ? historyDescription(line.particulars)
+        : line.particulars,
     amount_paid: isPayment && !voided ? toNumber(pick(raw, ["amount_paid"])) : null,
     debit: voided ? null : line.debit,
     credit: voided ? null : line.credit,
@@ -1310,6 +1316,36 @@ function normalizeSoaTransactionRow(raw: Record<string, unknown>): Record<string
     overpayment_applied: part("overpayment_applied"),
     principal_balance: pick(raw, ["principal_balance", "balance"]),
   };
+}
+
+/** The Reference of a registered existing loan's past payment, penalty or reconciliation line. */
+export const SOA_HISTORY_MARK = "Recorded at registration";
+
+const SOA_HISTORY_KINDS = new Set(["historical_payment", "historical_penalty", "reconciliation_adjustment"]);
+
+/**
+ * Whether the statement's loan was registered through the Existing Loans
+ * wizard: the server's `registration_source` says so. Only when a statement
+ * doesn't send it are its history lines read instead.
+ */
+export function soaLoanIsRegistered(
+  loan: Record<string, unknown> | null,
+  lines: readonly Record<string, unknown>[],
+): boolean {
+  const source = pick(loan, ["registration_source"]);
+  if (typeof source === "string" && source !== "") return source === "existing_loan";
+  return lines.some(soaLineIsHistory);
+}
+
+/**
+ * Whether a Statement of Account line is a registered existing loan's history
+ * (`historical`, or one of its kinds: `historical_payment`,
+ * `historical_penalty`, `reconciliation_adjustment`).
+ */
+export function soaLineIsHistory(raw: Record<string, unknown>): boolean {
+  if (pick(raw, ["historical"]) === true) return true;
+  const kind = pick(raw, ["kind", "type"]);
+  return typeof kind === "string" && SOA_HISTORY_KINDS.has(kind);
 }
 
 /** A voided line's words: the mark, capitalised, and the receipt's amount when sent. */
@@ -1430,7 +1466,13 @@ export function buildStatementOfAccountDoc(raw: unknown): ReportDocument {
   // On an imported loan Total Paid also holds what its file says was paid
   // before the import, which no receipt line carries; said in words.
   const paidBeforeImport = pick(summary, ["paid_before_import"]);
-  const totalPaidNote = paidBeforeImportNote(paidBeforeImport);
+  // A loan registered through the Existing Loans wizard was never imported:
+  // its past payments were paid before registration.
+  const registered = soaLoanIsRegistered(
+    loan,
+    asArray(pick(obj, ["transactions", "repayments", "payments", "ledger", "entries"])),
+  );
+  const totalPaidNote = paidBeforeImportNote(paidBeforeImport, registered);
 
   const overdueAmount = pick(summary, ["overdue_amount"]);
 
@@ -1481,7 +1523,12 @@ export function buildStatementOfAccountDoc(raw: unknown): ReportDocument {
       { label: "Total Paid", value: currencyOrDash(totalPaid) },
       // Inside Total Paid (and the principal and interest above it).
       ...(totalPaidNote
-        ? [{ label: "Of Which Paid Before the Import", value: currencyOrDash(paidBeforeImport) }]
+        ? [
+            {
+              label: registered ? "Of Which Paid Before Registration" : "Of Which Paid Before the Import",
+              value: currencyOrDash(paidBeforeImport),
+            },
+          ]
         : []),
     ],
   });

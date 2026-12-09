@@ -84,6 +84,8 @@ import {
   FileUp,
   ShieldAlert,
   EyeOff,
+  FileClock,
+  Receipt,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -197,6 +199,17 @@ const MODULE_META: Record<UIModule, ModuleMeta> = {
       "Configure public links and the module's settings",
     ],
   },
+  existing_loans: {
+    label: "Existing Loans",
+    description:
+      "Loans that started before Lendy, registered with their history. A registered loan is Ongoing at once, with no approval chain and no money released.",
+    icon: FileClock,
+    features: [
+      "View the Existing Loans list, drafts and their figures",
+      "Keep drafts and register existing loans (with Loans: Create and Members: View)",
+      "Add a documented reconciliation adjustment where the record differs",
+    ],
+  },
   payments: {
     label: "Payments",
     description: "Record and manage loan payments and receipts.",
@@ -286,6 +299,12 @@ const MODULE_META: Record<UIModule, ModuleMeta> = {
       "Which menus this deployment shows. Opening it also needs the administrator password, which the server checks.",
     icon: EyeOff,
     features: ["Show or hide menus, with their pages and settings, after entering the administrator password"],
+  },
+  usage: {
+    label: "Usage",
+    description: "This deployment's billable usage, such as existing loan registrations.",
+    icon: Receipt,
+    features: ["View the billable usage events and their monthly totals"],
   },
   audit_logs: {
     label: "Audit Trail",

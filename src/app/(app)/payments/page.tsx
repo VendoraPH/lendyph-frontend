@@ -74,6 +74,7 @@ import {
   paymentDayBlocked,
   paymentsCountedUntil,
 } from "@/app/(app)/loans/[id]/_lib/payments-counted-until";
+import { isRegisteredExistingLoan } from "@/app/(app)/loans/[id]/_lib/imported-loan";
 import { notifyError } from "@/lib/notify";
 import {
   dispatchPartialExtend,
@@ -816,7 +817,7 @@ function PaymentsContent() {
                   <CalendarIcon className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
                 </div>
                 {entryCountedUntil !== null && (
-                  <p className="text-xs text-muted-foreground break-words">{countedUntilHint(entryCountedUntil)}</p>
+                  <p className="text-xs text-muted-foreground break-words">{countedUntilHint(entryCountedUntil, isRegisteredExistingLoan(selectedLoan))}</p>
                 )}
                 {entryDateError !== null && (
                   <p id="payment-date-error" role="alert" className="text-xs text-destructive break-words">

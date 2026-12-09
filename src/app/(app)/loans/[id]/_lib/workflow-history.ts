@@ -16,6 +16,10 @@ export type WorkflowLoan = Pick<Loan, "status" | "created_at"> &
       | "released_by"
       | "released_by_user"
       | "updated_at"
+      | "registration_source"
+      | "registered_at"
+      | "created_by_user"
+      | "release_date"
     >
   > & { submitted_at?: string | null };
 
@@ -25,6 +29,7 @@ export type WorkflowEventKey =
   | "approved"
   | "rejected"
   | "released"
+  | "registered"
   | "sent_back"
   | "cancelled";
 
@@ -55,6 +60,7 @@ function wasSubmitted(loan: WorkflowLoan): boolean {
  * happened at creation, so it stays right after it; ties keep the order below.
  */
 export function workflowEvents(loan: WorkflowLoan): WorkflowEvent[] {
+  if (loan.registration_source === "existing_loan") return registeredEvents(loan);
   const events: WorkflowEvent[] = [
     { key: "created", label: "Application created", date: loan.created_at },
   ];
@@ -93,6 +99,25 @@ export function workflowEvents(loan: WorkflowLoan): WorkflowEvent[] {
     });
   }
 
+  return sortWorkflowEvents(events, loan.created_at);
+}
+
+/**
+ * A loan registered through the Existing Loans wizard had no application or
+ * approval chain in Lendy: its history is its original release (from the
+ * coop's record) and its registration, by the user who registered it
+ * (`created_by_user`) on `registered_at`. No submit, approve or release lines.
+ */
+function registeredEvents(loan: WorkflowLoan): WorkflowEvent[] {
+  const who = loan.created_by_user?.full_name ?? loan.created_by_user?.name ?? null;
+  const released = loan.released_at ?? loan.release_date ?? null;
+  const events: WorkflowEvent[] = [];
+  if (released) events.push({ key: "released", label: "Originally released (before Lendy)", date: released });
+  events.push({
+    key: "registered",
+    label: who ? `Registered by ${who}` : "Registered in Lendy",
+    date: loan.registered_at ?? loan.created_at,
+  });
   return sortWorkflowEvents(events, loan.created_at);
 }
 

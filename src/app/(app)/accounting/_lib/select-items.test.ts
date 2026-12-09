@@ -78,6 +78,7 @@ test("journal source items label every source in words, after any source", () =>
     { value: "savings_interest", label: "Savings interest" },
     { value: "time_deposit", label: "Time deposit placement" },
     { value: "time_deposit_settlement", label: "Time deposit settlement" },
+    { value: "existing_loan", label: "Existing loan opening position" },
   ]);
 });
 

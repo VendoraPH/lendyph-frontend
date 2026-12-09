@@ -5,13 +5,20 @@ import { join } from "node:path";
 import {
   IMPORTED_APPROVAL_TITLE,
   IMPORTED_LOAN_NO_LABEL,
+  REGISTERED_LOAN_NO_LABEL,
   importedApprovalNote,
   importedLoanNo,
   isImportedLoan,
+  isRegisteredExistingLoan,
+  registeredApprovalNote,
+  registeredApprovalTitle,
+  registrationSourceLabel,
 } from "./imported-loan";
 
 test("an imported loan shows its Loan No. from the file, only when there is one", () => {
   assert.equal(IMPORTED_LOAN_NO_LABEL, "Loan No. in the imported file");
+  // A loan registered through the wizard had no file.
+  assert.equal(REGISTERED_LOAN_NO_LABEL, "Loan No. from the coop's record");
   assert.equal(importedLoanNo({ external_loan_no: "L-2019-0042" }), "L-2019-0042");
 
   for (const loan of [{ external_loan_no: null }, { external_loan_no: "" }, { external_loan_no: "  " }, {}, null, undefined]) {
@@ -23,9 +30,9 @@ test("the loan page shows the file's Loan No. and what Total Paid holds from bef
   const page = readFileSync(join(process.cwd(), "src/app/(app)/loans/[id]/page.tsx"), "utf8");
 
   assert.match(page, /importedLoanNo\(loan\)/);
-  assert.match(page, /\{IMPORTED_LOAN_NO_LABEL\}/);
+  assert.match(page, /\{loanIsRegistered \? REGISTERED_LOAN_NO_LABEL : IMPORTED_LOAN_NO_LABEL\}/);
   // Both Total Paid figures (Loan Summary and the Amortization Balance tab).
-  assert.equal(page.match(/paidBeforeImportNote\(loanSummary\?\.paid_before_import\)/g)?.length, 1);
+  assert.equal(page.match(/paidBeforeImportNote\(loanSummary\?\.paid_before_import, isRegisteredExistingLoan\(loan\)\)/g)?.length, 1);
   assert.equal(page.match(/\{totalPaidNote && /g)?.length, 2);
 });
 
@@ -51,8 +58,9 @@ test("an imported loan's approval card says it came from the cooperative's recor
 test("the loan page shows the imported note instead of \"Approval chain unavailable\" and names the loan by its display number", () => {
   const page = readFileSync(join(process.cwd(), "src/app/(app)/loans/[id]/page.tsx"), "utf8");
 
-  assert.match(page, /\{IMPORTED_APPROVAL_TITLE\}/);
-  assert.match(page, /importedApprovalNote\(loan\)/);
+  // A registered existing loan is imported too (it carries its Loan No.), and reads its own note.
+  assert.match(page, /\{loanIsRegistered \? registeredApprovalTitle\(loan\) : IMPORTED_APPROVAL_TITLE\}/);
+  assert.match(page, /\{loanIsRegistered \? registeredApprovalNote\(loan\) : importedApprovalNote\(loan\)\}/);
   // Both "unavailable" notes stand aside for an imported loan.
   assert.equal(page.match(/!loanIsImported && approvalUnavailable/g)?.length, 1);
   assert.equal(page.match(/!loanIsImported && !approvalUnavailable && approvalSteps\.length === 0\s*&& loanShouldHaveAChain/g)?.length, 1);
@@ -60,4 +68,19 @@ test("the loan page shows the imported note instead of \"Approval chain unavaila
   assert.match(page, /const loanNumber = loanNumberLabel\(loan\)/);
   assert.doesNotMatch(page, /loan\.loan_account_number \|\| loan\.application_number/);
   assert.doesNotMatch(page, /\{loan\.loan_account_number\}/);
+});
+
+test("a loan from the Existing Loans wizard reads as registered, only when the server says so", () => {
+  assert.equal(isRegisteredExistingLoan({ registration_source: "existing_loan" }), true);
+  assert.equal(isRegisteredExistingLoan({ registration_source: "csv_import" }), false);
+  // The loan resource doesn't send registration_source yet: no loan reads as registered.
+  assert.equal(isRegisteredExistingLoan({}), false);
+  assert.equal(isRegisteredExistingLoan(null), false);
+  // The title and the chip read the server's registration_source_label.
+  assert.equal(registeredApprovalTitle({ registration_source_label: "Registered existing loan" }), "Registered existing loan (no approval chain)");
+  assert.equal(registrationSourceLabel({ registration_source_label: "Rehistradong utang" }), "Rehistradong utang");
+  assert.equal(registrationSourceLabel({ registration_source_label: " " }), "Registered existing loan");
+  assert.equal(registrationSourceLabel(null), "Registered existing loan");
+  assert.match(registeredApprovalNote({ display_number: "BC-07" }), /\(BC-07\).*no approval chain in Lendy/);
+  assert.doesNotMatch(registeredApprovalNote({ display_number: null }), /\(/);
 });
