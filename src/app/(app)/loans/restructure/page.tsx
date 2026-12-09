@@ -94,6 +94,7 @@ import { calendarDate, formatCurrency, formatDateObj, formatDateISO, formatDeduc
 import { currencyOrDash } from "@/lib/report-format";
 import { COLLECTED_BEFORE_INSURANCE, proceedsFigures } from "@/lib/restructure-proceeds";
 import { usePermission } from "@/hooks/use-permission";
+import { useSubmitPhase } from "@/hooks/use-submit-phase";
 import {
   buildLoanDeductions,
   readRestructurableBalance,
@@ -256,7 +257,10 @@ function RestructureLoanInner() {
   const [selectedCollaterals, setSelectedCollaterals] = useState<SelectedCollateral[]>([]);
   const [collateralPickerOpen, setCollateralPickerOpen] = useState(false);
 
-  const [submitting, setSubmitting] = useState(false);
+  // One save at a time, and none after the restructure was created: the
+  // button stays "saving" until the new loan's page opens.
+  const submitLock = useSubmitPhase();
+  const submitting = submitLock.phase !== "idle";
   const [formVisible, setFormVisible] = useState(false);
   // Set only when the selected member's loan list drain gave up
   // with pages outstanding, so the "which loan to restructure" picker is
@@ -719,6 +723,7 @@ function RestructureLoanInner() {
   }
 
   const handleSubmit = async () => {
+    if (!submitLock.canStart()) return;
     if (check.wait) {
       notifyInfo(check.wait);
       return;
@@ -733,7 +738,7 @@ function RestructureLoanInner() {
       return;
     }
     if (!restructureDate || !sourceLoanId || !borrowerId || paymentFrequency === null) return;
-    setSubmitting(true);
+    submitLock.move("start");
     try {
       // Contract: POST /loans/{loan}/restructure. The frequency field is
       // `frequency` (not `payment_frequency`), and `interest_method` is not
@@ -762,6 +767,8 @@ function RestructureLoanInner() {
       };
 
       const newLoan = await loanService.restructure(sourceLoanId, payload);
+      // The restructure exists from here on: what follows never frees the form.
+      submitLock.move("success");
 
       // The source loan's collaterals are already on the new loan: the API
       // copies them as it creates it. Only the ones added on this form are
@@ -803,7 +810,8 @@ function RestructureLoanInner() {
       // A 422 opens the first step holding one of its fields.
       stepperRef.current?.showErrors(serverFieldErrors(err));
     } finally {
-      setSubmitting(false);
+      // Frees the form only when the restructure wasn't created.
+      submitLock.move("settled");
     }
   };
 
