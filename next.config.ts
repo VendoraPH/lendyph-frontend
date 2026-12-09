@@ -78,8 +78,8 @@ const nextConfig: NextConfig = {
     // body, so the ceiling costs roughly 2x resident memory per in-flight
     // request — on an unauthenticated, public endpoint. 25 MB still clears the
     // ~20 MB legitimate maximum plus multipart overhead.
-    // Docs: node_modules/next/dist/docs/01-app/03-api-reference/05-config/
-    //       01-next-config-js/proxyClientMaxBodySize.md
+    // Docs: node_modules/next/dist/docs/app/api-reference/config/
+    //       next-config-js/proxyClientMaxBodySize.md
     proxyClientMaxBodySize: "25mb",
 
     // The client, not the proxy, decides when to stop waiting.
