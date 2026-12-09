@@ -1324,6 +1324,20 @@ export const SOA_HISTORY_MARK = "Recorded at registration";
 const SOA_HISTORY_KINDS = new Set(["historical_payment", "historical_penalty", "reconciliation_adjustment"]);
 
 /**
+ * Whether the statement's loan was registered through the Existing Loans
+ * wizard: the server's `registration_source` says so. Only when a statement
+ * doesn't send it are its history lines read instead.
+ */
+export function soaLoanIsRegistered(
+  loan: Record<string, unknown> | null,
+  lines: readonly Record<string, unknown>[],
+): boolean {
+  const source = pick(loan, ["registration_source"]);
+  if (typeof source === "string" && source !== "") return source === "existing_loan";
+  return lines.some(soaLineIsHistory);
+}
+
+/**
  * Whether a Statement of Account line is a registered existing loan's history
  * (`historical`, or one of its kinds: `historical_payment`,
  * `historical_penalty`, `reconciliation_adjustment`).
@@ -1452,10 +1466,11 @@ export function buildStatementOfAccountDoc(raw: unknown): ReportDocument {
   // On an imported loan Total Paid also holds what its file says was paid
   // before the import, which no receipt line carries; said in words.
   const paidBeforeImport = pick(summary, ["paid_before_import"]);
-  // A loan registered through the Existing Loans wizard (its history lines
-  // say so) was never imported: its past payments were paid before registration.
-  const registered = asArray(pick(obj, ["transactions", "repayments", "payments", "ledger", "entries"])).some(
-    soaLineIsHistory,
+  // A loan registered through the Existing Loans wizard was never imported:
+  // its past payments were paid before registration.
+  const registered = soaLoanIsRegistered(
+    loan,
+    asArray(pick(obj, ["transactions", "repayments", "payments", "ledger", "entries"])),
   );
   const totalPaidNote = paidBeforeImportNote(paidBeforeImport, registered);
 

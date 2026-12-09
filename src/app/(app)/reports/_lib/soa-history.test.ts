@@ -6,7 +6,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SOA_HISTORY_MARK, buildStatementOfAccountDoc, soaLineIsHistory } from "./report-builders";
+import { SOA_HISTORY_MARK, buildStatementOfAccountDoc, soaLineIsHistory, soaLoanIsRegistered } from "./report-builders";
 
 const PAST_PAYMENT = {
   type: "historical_payment",
@@ -71,4 +71,23 @@ test("a registered loan's Total Paid says paid before registration; an imported 
     transactions: [{ type: "paid_before_import", kind: "adjustment", particulars: "Paid before the loan was imported", credit: 1900 }],
   });
   assert.match(JSON.stringify(imported), /paid before the import/);
+});
+
+test("the loan's registration_source decides; history lines only when it isn't sent", () => {
+  assert.equal(soaLoanIsRegistered({ registration_source: "existing_loan" }, []), true);
+  assert.equal(soaLoanIsRegistered({ registration_source: "csv_import" }, [PAST_PAYMENT]), false);
+  assert.equal(soaLoanIsRegistered({ registration_source: "application" }, []), false);
+  assert.equal(soaLoanIsRegistered({}, [PAST_PAYMENT]), true);
+  assert.equal(soaLoanIsRegistered(null, []), false);
+});
+
+test("a registered loan with no history lines still reads paid before registration", () => {
+  const doc = buildStatementOfAccountDoc({
+    loan: { display_number: "OLD-0002", registration_source: "existing_loan", registration_source_label: "Registered existing loan" },
+    summary: { total_paid: 500, paid_before_import: 500 },
+    schedule: [],
+    transactions: [],
+  });
+  assert.match(JSON.stringify(doc), /Paid Before Registration/);
+  assert.doesNotMatch(JSON.stringify(doc), /Before the Import|before the import/);
 });

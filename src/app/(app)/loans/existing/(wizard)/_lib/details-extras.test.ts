@@ -86,6 +86,9 @@ test("the Review step shows them, and reads the replay again when it opens", () 
   // Its schedule shows only once the re-read answered, never the stale rows.
   assert.match(review, /const fresh = preview !== null && !previewLoading \? preview : null/);
   assert.doesNotMatch(review, /rows=\{preview\./);
+  // It lists the replay's periods (after the reconciliation adjustments), never schedule.original or .adjusted.
+  assert.match(review, /<PeriodsTable caption="Schedule as it will be saved" periods=\{fresh\.periods\} \/>/);
+  assert.doesNotMatch(review, /fresh\.schedule\.|ScheduleTable/);
   const wizard = readFileSync(join(process.cwd(), "src/app/(app)/loans/existing/(wizard)/_components/registration-wizard.tsx"), "utf8");
   assert.match(wizard, /if \(next === "review"\) preview\.retry\(\)/);
 });

@@ -14,7 +14,7 @@ import type { WizardStepId } from "../_lib/wizard-steps";
 import { Figure, FigureGrid, PreviewNote, day, peso } from "./figures";
 import { AllocationTable } from "./replay-tables";
 import { FeesSummary, PenaltiesSummary, ReviewSection } from "./review-sections";
-import { ScheduleTable } from "./schedule-table";
+import { PeriodsTable } from "./schedule-table";
 
 /**
  * Step 7: everything as saved, each section with an Edit link, every figure
@@ -111,16 +111,10 @@ export function ReviewStep({
           </ReviewSection>
 
           <ReviewSection title="Schedule" step="schedule" onEdit={onEdit}>
-            {fresh.schedule.adjusted ? (
-              <>
-                <h4 className="text-xs font-medium text-muted-foreground">Adjusted schedule</h4>
-                <ScheduleTable caption="Adjusted schedule" rows={fresh.schedule.adjusted} periods={fresh.periods} totals={fresh.schedule.totals} />
-                <h4 className="text-xs font-medium text-muted-foreground">Original schedule</h4>
-                <ScheduleTable caption="Original schedule" rows={fresh.schedule.original} />
-              </>
-            ) : (
-              <ScheduleTable caption="Schedule" rows={fresh.schedule.original} periods={fresh.periods} totals={fresh.schedule.totals} />
-            )}
+            {/* The rows Confirm & Save writes: the replay's periods, after the
+                reconciliation adjustments. `schedule.*` is the schedule from
+                before them, so Review never lists it. */}
+            <PeriodsTable caption="Schedule as it will be saved" periods={fresh.periods} />
           </ReviewSection>
 
           <ReviewSection title="Past Payments" step="payments" onEdit={onEdit}>
