@@ -652,7 +652,7 @@ export interface Loan {
    * on `GET /loans/{id}/summary`. Read `total_outstanding` or
    * `outstanding_principal` instead.
    */
-  outstanding_balance?: number;
+  outstanding_balance?: number | null;
   /**
    * Insurance premium left unpaid at release and still owed on the loan:
    * interest-free, collected first from each payment, on every loan that
@@ -703,7 +703,7 @@ export interface Loan {
   rejected_by?: string;
   released_by?: string;
   release_date?: string;
-  next_due_date?: string;
+  next_due_date?: string | null;
 }
 
 export interface LoanSchedule {
@@ -832,13 +832,14 @@ export interface LoanAdvancePreset {
 /**
  * `GET /loans/{id}/summary`: the loan's balances as the server works them
  * out. `total_outstanding` is everything owed, premium included;
- * `outstanding_balance` is a deprecated alias of it.
+ * `outstanding_balance` is a deprecated alias of it. A voided loan owes
+ * nothing, so its figures and next due date are null.
  */
 export interface LoanSummary {
   total_outstanding?: number | string | null;
   outstanding_principal?: number | string | null;
   /** Deprecated alias of `total_outstanding`. */
-  outstanding_balance?: number;
+  outstanding_balance?: number | null;
   /** One per open period, in allocation order (only the 1-period entry on Share Capital Build-Up loans). */
   advance_presets?: LoanAdvancePreset[];
   /** What clears the loan today. */
@@ -854,14 +855,14 @@ export interface LoanSummary {
   paid_before_import?: number | string | null;
   principal_paid?: number;
   interest_paid?: number;
-  overdue_amount?: number;
-  penalty_amount?: number;
+  overdue_amount?: number | null;
+  penalty_amount?: number | null;
   /**
    * The monthly late penalty charges counted in the penalty owed: the most on
    * any overdue period (backend #284). 0 when none.
    */
   penalty_months?: number;
-  next_due_date?: string;
+  next_due_date?: string | null;
   next_due_amount?: number;
 }
 
