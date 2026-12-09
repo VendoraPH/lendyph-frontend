@@ -27,11 +27,22 @@ test("with the flag on, Loans lists Existing Loans right under New Application",
   assert.equal(nav.EXISTING_LOANS_NAV.title, "Existing Loans");
 });
 
-test("Existing Loans needs existing_loans:view and follows Menu Visibility's Data Import", () => {
+test("Existing Loans needs existing_loans:view and has its own Menu Visibility switch", () => {
   const item = nav.EXISTING_LOANS_NAV;
   assert.equal(nav.navChildAllowed(item, holds("loans:view")), false);
   assert.equal(nav.navChildAllowed(item, holds("existing_loans:view")), true);
-  assert.equal(item.module, "data_import");
+  assert.equal(item.module, "loans.existing_loans");
+});
+
+test("Settings → Usage needs usage:view and every branch, and has no Menu Visibility switch", () => {
+  const settings = nav.SIDEBAR_NAV.find((i) => i.href === "/settings");
+  const usage = settings?.children?.find((c) => c.href === "/settings/usage");
+  assert.equal(usage, nav.USAGE_SETTINGS_NAV);
+  assert.equal(usage?.title, "Usage");
+  assert.equal(usage?.module, undefined);
+  assert.equal(nav.navChildAllowed(nav.USAGE_SETTINGS_NAV, holds("usage:view")), false);
+  assert.equal(nav.navChildAllowed(nav.USAGE_SETTINGS_NAV, holds("branches:view_all")), false);
+  assert.equal(nav.navChildAllowed(nav.USAGE_SETTINGS_NAV, holds("usage:view", "branches:view_all")), true);
 });
 
 test("the flag is read literally, so the browser build sees it", () => {

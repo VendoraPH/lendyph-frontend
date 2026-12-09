@@ -20,6 +20,7 @@ export type MenuModuleKey =
   | "loans"
   | "loans.reminders"
   | "loans.origination"
+  | "loans.existing_loans"
   | "payments"
   | "payments.auto_pay"
   | "share_capital"
@@ -89,6 +90,15 @@ export const MENU_MODULES: readonly MenuModule[] = [
     inBuild: env.features.loanOrigination,
     paths: ["/loans/origination"],
   },
+  // The Existing Loans Registration wizard: its list and drafts. The Add
+  // Existing Loan quick entry (/loans/existing/new) stays with Data Import.
+  {
+    key: "loans.existing_loans",
+    label: "Existing Loans",
+    parent: "loans",
+    inBuild: env.features.existingLoans,
+    paths: ["/loans/existing"],
+  },
   { key: "payments", label: "Payments", parent: null, inBuild: true, paths: ["/payments"] },
   { key: "payments.auto_pay", label: "Auto-Pay", parent: "payments", inBuild: true, paths: ["/payments/auto-pay"] },
   { key: "share_capital", label: "Share Capital", parent: null, inBuild: true, paths: ["/share-capital"] },
@@ -137,7 +147,7 @@ export const MENU_MODULES: readonly MenuModule[] = [
     label: "Data Import",
     parent: null,
     inBuild: true,
-    paths: ["/settings/data-import", "/printables/data-template", "/loans/existing"],
+    paths: ["/settings/data-import", "/printables/data-template", "/loans/existing/new"],
   },
 ];
 

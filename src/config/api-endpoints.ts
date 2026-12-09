@@ -129,6 +129,11 @@ export const API_ENDPOINTS = {
    * preview, reconciliation adjustments and Confirm & Save. 404 while the
    * backend's EXISTING_LOANS_ENABLED is off or Menu Visibility hides Data Import.
    */
+  /** Settings → Usage: the deployment's billable events by month and their CSV for the CRM (`usage:view` + `branches:view_all`). */
+  USAGE: {
+    EVENTS: "/usage/events",
+    EXPORT: "/usage/export",
+  },
   EXISTING_LOAN_REGISTRATIONS: {
     LIST: "/existing-loans/registrations",
     START: "/existing-loans/registrations",

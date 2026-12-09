@@ -446,13 +446,22 @@ export const EXECUTIVE_DASHBOARD_NAV: NavItem = {
 
 /**
  * Loans → Existing Loans: the registration wizard's list (ClickUp 14zfbg0fjzv),
- * for `existing_loans:view`. Its pages answer not found while the flag is off.
+ * for `existing_loans:view`, with its own Menu Visibility switch. Its pages
+ * answer not found while the flag is off or the switch hides it.
  */
 export const EXISTING_LOANS_NAV: NavSubItem = {
   title: "Existing Loans",
   href: "/loans/existing",
   permission: "existing_loans:view",
-  module: "data_import",
+  module: "loans.existing_loans",
+};
+
+/** Settings → Usage, for `usage:view` holders who see every branch. */
+export const USAGE_SETTINGS_NAV: NavSubItem = {
+  title: "Usage",
+  href: "/settings/usage",
+  permission: "usage:view",
+  alsoRequires: ["branches:view_all"],
 };
 
 export const SIDEBAR_NAV: NavItem[] = [
@@ -488,9 +497,9 @@ export const SIDEBAR_NAV: NavItem[] = [
     children: [
       { title: "All Loans", href: "/loans" },
       { title: "New Application", href: "/loans/new", permission: "loans:create" },
-      // NEXT_PUBLIC_ENABLE_EXISTING_LOANS only. Data Import owns /loans/existing
-      // in Menu Visibility, as the backend's wizard routes answer 404 while it
-      // hides Data Import.
+      // NEXT_PUBLIC_ENABLE_EXISTING_LOANS only. Its own Menu Visibility switch
+      // (loans.existing_loans) owns /loans/existing; the quick entry under it
+      // (/loans/existing/new) stays with Data Import.
       ...(env.features.existingLoans ? [EXISTING_LOANS_NAV] : []),
       { title: "Amortization Calculator", href: "/loans/amortization" },
       // binhs-coop only — gated on NEXT_PUBLIC_ENABLE_BINHS_AMORTIZATION at
@@ -714,6 +723,10 @@ export const SIDEBAR_NAV: NavItem[] = [
         permission: "imports:process",
         module: "data_import",
       },
+      // The billable events and their CSV for the CRM. Whole-cooperative, so it
+      // also needs branches:view_all, as the server does. No Menu Visibility
+      // switch: it is one of Settings' own pages. Ships with the wizard's flag.
+      ...(env.features.existingLoans ? [USAGE_SETTINGS_NAV] : []),
     ],
   },
 ];
