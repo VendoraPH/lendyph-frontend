@@ -2,16 +2,21 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { firstStepWithError, stepIndexForField, type FormStepDef } from "@/lib/form-stepper";
 import {
+  compressValidIdRows,
   editMemberPayload,
+  memberSaveErrorMessage,
   memberFieldErrors,
   memberFormSteps,
   memberStepMessage,
+  NEW_MEMBER_ID_FILES_MAX_BYTES,
   NEW_MEMBER_VALID_ID_REQUIRED,
   newMemberFormData,
   newMemberPayload,
   requiredMemberFieldErrors,
   validateMemberStep,
+  VALID_ID_STORAGE_FAILED,
   validIdErrorsOnFormRows,
+  validIdFilesTooLarge,
   validIdRowsToSend,
   validIdStepErrors,
   type MemberFormData,
@@ -389,4 +394,46 @@ test("the server's ID errors land on the form row they came from", () => {
   const steps = memberFormSteps({ mode: "create", married: false });
   assert.equal(steps[stepIndexForField("valid_ids", steps)]?.id, "valid_ids");
   assert.equal(steps[stepIndexForField("valid_ids.3.id_number", steps)]?.id, "valid_ids");
+});
+
+function sized(name: string, bytes: number, type = "image/jpeg"): File {
+  return new File([new Uint8Array(bytes)], name, { type });
+}
+
+test("compressValidIdRows shrinks only the sent rows' pictures and leaves the drafts as they were", async () => {
+  const pdf = sized("id.pdf", 10, "application/pdf");
+  const front = sized("front.jpg", 10);
+  const unsent = { ...blankId, type: "sss", id_number: "S1", front_file: sized("unsent.jpg", 10) };
+  const drafts = [{ ...blankId, type: "passport", id_number: "P1", front_file: front, back_file: pdf }, unsent];
+  const seen: string[] = [];
+  const compress = async (file: File) => {
+    seen.push(file.name);
+    return file.type.startsWith("image/") ? sized(`small-${file.name}`, 1) : file;
+  };
+
+  const out = await compressValidIdRows(drafts, [0], compress);
+
+  assert.deepEqual(seen, ["front.jpg", "id.pdf"]);
+  assert.equal(out[0].front_file?.name, "small-front.jpg");
+  assert.equal(out[0].back_file, pdf);
+  assert.equal(out[1], unsent);
+  assert.equal(drafts[0].front_file, front);
+});
+
+test("validIdFilesTooLarge counts both sides of the sent rows against 20 MB", () => {
+  const half = NEW_MEMBER_ID_FILES_MAX_BYTES / 2;
+  const ids = [
+    { ...blankId, front_file: sized("a.jpg", half), back_file: sized("b.jpg", half) },
+    { ...blankId, front_file: sized("c.jpg", 1) },
+  ];
+  assert.equal(validIdFilesTooLarge(ids, [0]), false);
+  assert.equal(validIdFilesTooLarge(ids, [0, 1]), true);
+  assert.equal(validIdFilesTooLarge(ids, [1]), false);
+});
+
+test("memberSaveErrorMessage reads the server's storage 503 in its own words", () => {
+  const stored = { response: { status: 503, data: { message: VALID_ID_STORAGE_FAILED } } };
+  assert.equal(memberSaveErrorMessage(stored, "fallback"), VALID_ID_STORAGE_FAILED);
+  const other = { response: { status: 503, data: { message: "Down for maintenance" } } };
+  assert.notEqual(memberSaveErrorMessage(other, "fallback"), VALID_ID_STORAGE_FAILED);
 });

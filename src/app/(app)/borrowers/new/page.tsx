@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowLeft, Camera, ImageIcon, Plus, X, SwitchCamera } from "lucide-react";
 import { toast } from "sonner";
 import { idFileNameProblem } from "@/lib/file-validation";
-import { notifyError, notifyValidation } from "@/lib/notify";
+import { compressImage } from "@/lib/image-compress";
+import { notifyValidation } from "@/lib/notify";
 import { sentencesMessage } from "@/app/(app)/borrowers/_components/utils";
 import { isDuplicateNameMessage } from "@/lib/duplicate-error";
 import { afterCreate, uploadFailureMessage, uploadMemberFiles } from "../[id]/_lib/member-uploads";
@@ -53,11 +54,15 @@ import { memberSubmitLock } from "../_lib/member-submit";
 import {
   memberFieldErrors,
   memberFormSteps,
+  compressValidIdRows,
+  memberSaveErrorMessage,
   memberStepMessage,
+  NEW_MEMBER_ID_FILES_TOO_LARGE,
   newMemberFormData,
   requiredMemberFieldErrors,
   validateMemberStep,
   validIdErrorsOnFormRows,
+  validIdFilesTooLarge,
   validIdRowsToSend,
   validIdStepErrors,
   type NewMemberFormData,
@@ -612,7 +617,15 @@ function NewBorrowerContent() {
     try {
       // The member and their valid IDs go in one request, so the server stores
       // them together: a refused ID saves no member. Only blank rows stay home.
-      const created = await borrowerService.createWithValidIds(newMemberFormData(form, force, validIds, idRows));
+      // Pictures are shrunk first, as public registration does; the request
+      // must stay under the 25 MB the proxy and server take.
+      const toSend = await compressValidIdRows(validIds, idRows, compressImage);
+      if (validIdFilesTooLarge(toSend, idRows)) {
+        toast.error(NEW_MEMBER_ID_FILES_TOO_LARGE);
+        stepperRef.current?.showErrors({ valid_ids: NEW_MEMBER_ID_FILES_TOO_LARGE });
+        return;
+      }
+      const created = await borrowerService.createWithValidIds(newMemberFormData(form, force, toSend, idRows));
       const borrowerId = (created as unknown as { id: number }).id;
       // The member exists from here, so the form stays locked until the page changes.
       submitLock.succeed();
@@ -666,7 +679,7 @@ function NewBorrowerContent() {
       // Open the step holding the first field the server refused; an ID's
       // error marks the form row it came from.
       if (apiError?.response?.status === 422) stepperRef.current?.showErrors(validIdErrorsOnFormRows(errs, idRows));
-      notifyError(err, "We couldn't save this member. Please check the details and try again.");
+      toast.error(memberSaveErrorMessage(err, "We couldn't save this member. Please check the details and try again."));
     }
   }
 

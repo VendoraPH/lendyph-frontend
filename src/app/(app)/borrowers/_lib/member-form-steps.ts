@@ -8,6 +8,7 @@
  * unchanged.
  */
 
+import { getErrorMessage } from "@/lib/api-error";
 import { dateHiredError } from "@/lib/date-hired";
 import { todayISO } from "@/lib/format";
 import { errorMessages, stepErrorsOf, type FormStepDef, type StepErrors } from "@/lib/form-stepper";
@@ -140,6 +141,19 @@ export function memberStepMessage(errors: StepErrors): string {
 export const NEW_MEMBER_VALID_ID_REQUIRED = "Add at least one valid ID: its type, its number and a picture of it.";
 
 /**
+ * Add Member sends its ID pictures with the create, and nginx, PHP and the
+ * proxy each stop a request at 25 MB, so the pictures together stay under the
+ * server's 20 MB cap (after compressImage). The server refuses more in the
+ * same words, on `valid_ids`.
+ */
+export const NEW_MEMBER_ID_FILES_MAX_BYTES = 20 * 1024 * 1024;
+export const NEW_MEMBER_ID_FILES_TOO_LARGE =
+  "The ID pictures add up to more than 20 MB. Use smaller pictures, or add more IDs from the member's page once they're saved.";
+
+/** The server's 503 when the disk didn't write an ID picture: nothing was saved. */
+export const VALID_ID_STORAGE_FAILED = "We couldn't save the ID pictures, so nothing was saved. Please try again.";
+
+/**
  * The shared valid ID check, keyed `valid_ids.<row>.<field>` so the row's field
  * gets focus. A started row must be complete. With `requireOne` (Add Member),
  * a form with no complete ID also fails, on `valid_ids`.
@@ -214,6 +228,50 @@ export function newMemberFormData(
     if (entry.back_file) body.append(`valid_ids[${n}][back_file]`, entry.back_file);
   });
   return body;
+}
+
+/**
+ * The rows to send with their pictures run through `compress` (compressImage:
+ * pictures shrunk, PDFs as they are). Other rows and the drafts themselves are
+ * left alone, so a refused save keeps the originals on the form.
+ */
+export async function compressValidIdRows<T extends ValidIdDraft>(
+  validIds: readonly T[],
+  rows: readonly number[],
+  compress: (file: File) => Promise<File>
+): Promise<T[]> {
+  const sent = new Set(rows);
+  return Promise.all(
+    validIds.map(async (entry, index) => {
+      if (!sent.has(index)) return entry;
+      return {
+        ...entry,
+        front_file: entry.front_file ? await compress(entry.front_file) : null,
+        back_file: entry.back_file ? await compress(entry.back_file) : null,
+      };
+    })
+  );
+}
+
+/** Whether the pictures of the rows to send add up to more than the create takes. */
+export function validIdFilesTooLarge(validIds: readonly ValidIdDraft[], rows: readonly number[]): boolean {
+  let total = 0;
+  for (const row of rows) {
+    const entry = validIds[row];
+    total += (entry?.front_file?.size ?? 0) + (entry?.back_file?.size ?? 0);
+  }
+  return total > NEW_MEMBER_ID_FILES_MAX_BYTES;
+}
+
+/**
+ * A failed member save in words: the server's own sentence for a disk that
+ * didn't keep the ID pictures (a 503, which the shared copy would read as
+ * "Something went wrong on our end"), else the shared reading.
+ */
+export function memberSaveErrorMessage(err: unknown, fallback: string): string {
+  const response = (err as { response?: { status?: number; data?: { message?: unknown } } } | null)?.response;
+  if (response?.status === 503 && response.data?.message === VALID_ID_STORAGE_FAILED) return VALID_ID_STORAGE_FAILED;
+  return getErrorMessage(err, fallback);
 }
 
 /**
