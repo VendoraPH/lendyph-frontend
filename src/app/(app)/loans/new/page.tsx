@@ -6,6 +6,7 @@ import { PageFill, PageLoader, ScrollBox } from "@/components/common/page-fill";
 import { FIT_CLASSES } from "@/lib/page-fill";
 import { FormStep, FormStepper, type FormStepperHandle } from "@/components/common/form-stepper";
 import { FORM_STEP_GRID, stepErrorsOf, type StepCheckTrigger, type StepErrors } from "@/lib/form-stepper";
+import { canStartSubmit, nextSubmitPhase, type SubmitPhase, type SubmitPhaseEvent } from "@/lib/submit-phase";
 import { MissingAccessNotice } from "./_components/missing-access-notice";
 import { missingAccessPlacement, missingLoanFormAccess } from "./_lib/missing-access";
 import { StaffPicker } from "@/components/common/staff-picker";
@@ -245,7 +246,14 @@ function NewLoanApplicationInner() {
   const [knownMembers, setKnownMembers] = useState<Record<number, MemberOption>>({});
   const [products, setProducts] = useState<LoanProduct[]>([]);
   const [loadingData, setLoadingData] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  // One save at a time, and none after a save succeeded (14zfbg0fydb). The
+  // ref answers a second click before the next render; the state shows it.
+  const [submitPhase, setSubmitPhase] = useState<SubmitPhase>("idle");
+  const submitPhaseRef = useRef<SubmitPhase>("idle");
+  const moveSubmitPhase = (event: SubmitPhaseEvent) => {
+    submitPhaseRef.current = nextSubmitPhase(submitPhaseRef.current, event);
+    setSubmitPhase(submitPhaseRef.current);
+  };
   const [existingLoan, setExistingLoan] = useState<Loan | null>(null);
   // The approval edit's state as the form opened: the step and the version
   // the save sends back.
@@ -852,6 +860,8 @@ function NewLoanApplicationInner() {
 
   // ── Submit ──
   const handleSubmit = async () => {
+    // A save that is running, or one that succeeded, is never sent again.
+    if (!canStartSubmit(submitPhaseRef.current)) return;
     if (collateralBlock) return;
     const missing = Object.values(missingFields);
     if (missing.length > 0) {
@@ -867,7 +877,7 @@ function NewLoanApplicationInner() {
     )
       return;
     try {
-      setSubmitting(true);
+      moveSubmitPhase("start");
       // Keep LOAN_FORM_SENT_FIELDS (./_lib/loan-form-steps) in step with the
       // keys sent here and in saveLoanEdit (`collaterals`).
       const payload = {
@@ -934,6 +944,7 @@ function NewLoanApplicationInner() {
             attached: attachedCollaterals,
           }),
         );
+        moveSubmitPhase("success");
         toast.success("Loan updated", { description: approvalEditSavedMessage(approvalEdit?.step?.name ?? null) });
         router.push(approvalCardHref(saved.id ?? save.loanId));
         return;
@@ -949,6 +960,7 @@ function NewLoanApplicationInner() {
           selectedCollaterals,
           attachedCollaterals,
         );
+        moveSubmitPhase("success");
 
         if (policyException && policyExceptionLetter) {
           try {
@@ -968,6 +980,8 @@ function NewLoanApplicationInner() {
 
       // Create mode
       const loan = await loanService.create(payload);
+      // The loan exists from here, so a retry would create a second one.
+      moveSubmitPhase("success");
 
       // Attach selected collaterals, by id. The server sets the value the
       // loan holds each at (its amount, or the member's share capital
@@ -1035,7 +1049,8 @@ function NewLoanApplicationInner() {
         ),
       );
     } finally {
-      setSubmitting(false);
+      // Frees the form only when the save didn't succeed.
+      moveSubmitPhase("settled");
     }
   };
 
@@ -1098,7 +1113,7 @@ function NewLoanApplicationInner() {
           onInvalid={onInvalid}
           submitLabel={isEditMode ? "Save Changes" : "Submit Loan Application"}
           submittingLabel={isEditMode ? "Saving..." : "Submitting..."}
-          submitting={submitting}
+          submitting={submitPhase !== "idle"}
           submitDisabled={collateralBlock !== null}
           submitDescribedBy={collateralBlock ? "save-blocked-reason" : undefined}
           actions={
