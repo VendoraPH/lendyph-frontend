@@ -115,6 +115,15 @@ export const API_ENDPOINTS = {
     /** The loan form's preview for that edit. */
     APPROVAL_EDIT_PREVIEW: (id: number) => `/loans/${id}/approval-edit/preview`,
   },
+  /**
+   * Add Existing Loan (quick entry): a loan already running before Lendy, typed
+   * in one at a time. Needs `imports:process` and `loans:create`; 404 while
+   * Menu Visibility hides Data Import, as the import API answers.
+   */
+  EXISTING_LOANS: {
+    PREVIEW: "/existing-loans/preview",
+    CREATE: "/existing-loans",
+  },
   LOAN_DOCUMENTS: {
     DISCLOSURE: (loanId: number) => `/loans/${loanId}/disclosure`,
     PROMISSORY_NOTE: (loanId: number) => `/loans/${loanId}/promissory-note`,

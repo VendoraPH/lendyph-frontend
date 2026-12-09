@@ -34,9 +34,12 @@ export function loanPageParts(isHidden: IsHidden) {
   };
 }
 
-/** The Loans list: its Auto-Pay column. */
+/**
+ * The Loans list: its Auto-Pay column, and the "Add Existing Loan" button,
+ * whose page Data Import owns.
+ */
 export function loanListParts(isHidden: IsHidden) {
-  return { autoPay: !isHidden("payments.auto_pay") };
+  return { autoPay: !isHidden("payments.auto_pay"), addExistingLoan: !isHidden("data_import") };
 }
 
 /**

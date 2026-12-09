@@ -35,6 +35,7 @@ import { tokenManager } from "@/lib/axios-client";
 import { signOut } from "@/lib/sign-out";
 import {
   detailPageTitle,
+  flatPageTitle,
   humanizeSegment,
   menuTitles,
   nestedPageTitle,
@@ -95,12 +96,16 @@ function Breadcrumb({ editParam }: { editParam: string | null }) {
 
   const subSegment = segments[1];
   const isId = /^\d+$/.test(subSegment);
-  const subLabel = isId
-    ? detailPageTitle(firstSegment, segments[2])
-    : subPageTitle(firstSegment, subSegment, { edit: editParam, menuTitle });
+  // A page whose middle part has no page (`/loans/existing/new`) reads as one part.
+  const flatLabel = flatPageTitle(segments);
+  const subLabel =
+    flatLabel ??
+    (isId
+      ? detailPageTitle(firstSegment, segments[2])
+      : subPageTitle(firstSegment, subSegment, { edit: editParam, menuTitle }));
   // A page a level further down (`/accounting/journals/new`) adds its own part.
   const nestedLabel =
-    !isId && segments.length > 2
+    flatLabel === undefined && !isId && segments.length > 2
       ? nestedPageTitle(firstSegment, subSegment, nestedSegment(segments), menuTitle)
       : null;
 
