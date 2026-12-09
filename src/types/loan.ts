@@ -658,7 +658,7 @@ export interface Loan {
    * interest-free, collected first from each payment, on every loan that
    * owes it. Part of `total_payable`.
    */
-  insurance_owed?: number | string;
+  insurance_owed?: number | string | null;
   /**
    * What a payment must be today to clear `insurance_owed` plus the first
    * open period in full, penalty included, with its parts. Null unless the
@@ -863,7 +863,7 @@ export interface LoanSummary {
    */
   penalty_months?: number;
   next_due_date?: string | null;
-  next_due_amount?: number;
+  next_due_amount?: number | null;
 }
 
 /** What a Ledger row is; the server may add kinds later. */

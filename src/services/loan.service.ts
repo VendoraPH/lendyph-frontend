@@ -53,7 +53,7 @@ export type ReleaseLoanPayload = {
   insurance_premium_amount?: number;
   insurance_payment_type?: "full" | "partial";
   insurance_partial_amount?: number;
-  insurance_remaining_balance?: number;
+  insurance_remaining_balance?: number | null;
   /**
    * The `fee_fingerprint` of the release preview the figures on screen came
    * from. The release is refused with a 409, and nothing written, if the fee
