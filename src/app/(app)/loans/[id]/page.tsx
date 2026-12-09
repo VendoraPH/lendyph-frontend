@@ -93,6 +93,7 @@ import {
   countedUntilHint,
   paymentDateRefusal,
   paymentDayBlocked,
+  paymentDayDisabled,
   paymentsCountedUntil,
 } from "./_lib/payments-counted-until";
 import { paidBeforeImportNote } from "@/lib/paid-before-import";
@@ -2433,9 +2434,12 @@ function LoanDetail({ loanId }: { loanId: number }) {
       await loanService.void(loan.id);
       toast.success("Loan voided");
       setRegisteredVoidOpen(false);
-      // Settled rather than thrown: the void already stands, and a failed
-      // re-read must not be reported as a failed void.
-      await Promise.allSettled([loadLoan(loan.id, loan).then(setLoan)]);
+      // A voided loan owes nothing: drop the pre-void figures at once, then
+      // re-read the server's (null) ones with the loan. Settled rather than
+      // thrown: the void already stands, and a failed re-read must not be
+      // reported as a failed void.
+      setLoanSummary(null);
+      await Promise.allSettled([loadLoan(loan.id, loan).then(setLoan), fetchLoanSummary(loan.id)]);
     } catch (err) {
       // The server's words: a registered loan with Lendy activity, one no
       // longer being repaid, a closed month, or a collision.
@@ -5226,7 +5230,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
                   <Calendar
                     mode="single"
                     selected={paymentDate}
-                    disabled={(day) => paymentDayBlocked(formatDateISO(day), countedUntil)}
+                    disabled={(day) => paymentDayDisabled(formatDateISO(day), countedUntil, todayISO())}
                     onSelect={(date) => {
                       if (date) setPaymentDate(date);
                       setPaymentDatePickerOpen(false);

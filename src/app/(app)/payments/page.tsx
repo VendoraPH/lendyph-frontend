@@ -810,6 +810,7 @@ function PaymentsContent() {
                     type="date"
                     value={paymentDate}
                     min={firstPaymentDay(entryCountedUntil) ?? undefined}
+                    max={todayISO()}
                     onChange={(e) => setPaymentDate(e.target.value)}
                     aria-invalid={entryDateError !== null || entryDayCounted}
                     aria-describedby={entryDateError !== null ? "payment-date-error" : undefined}

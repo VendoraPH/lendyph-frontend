@@ -6,7 +6,9 @@ import {
   countedUntilHint,
   firstPaymentDay,
   paymentDateRefusal,
+  paymentDayAfterToday,
   paymentDayBlocked,
+  paymentDayDisabled,
   paymentsCountedUntil,
 } from "./payments-counted-until";
 
@@ -23,6 +25,24 @@ test("the as-of date and every day before it are blocked; the day after is open"
   assert.equal(paymentDayBlocked("2026-07-01", "2026-06-30"), false);
   assert.equal(paymentDayBlocked("2026-06-30", null), false);
   assert.equal(paymentDayBlocked("", "2026-06-30"), false);
+});
+
+test("a day after Manila's today is refused; today and earlier days are open", () => {
+  assert.equal(paymentDayAfterToday("2026-12-10", "2026-12-09"), true);
+  assert.equal(paymentDayAfterToday("2027-01-01", "2026-12-31"), true);
+  assert.equal(paymentDayAfterToday("2026-12-09", "2026-12-09"), false);
+  assert.equal(paymentDayAfterToday("2026-12-08", "2026-12-09"), false);
+  assert.equal(paymentDayAfterToday("", "2026-12-09"), false);
+});
+
+test("the Record Payment calendar disables counted days and days after today, and nothing between", () => {
+  const today = "2026-12-09";
+  assert.equal(paymentDayDisabled("2026-06-30", "2026-06-30", today), true, "the as-of date");
+  assert.equal(paymentDayDisabled("2026-07-01", "2026-06-30", today), false, "the day after the as-of date");
+  assert.equal(paymentDayDisabled(today, "2026-06-30", today), false, "today");
+  assert.equal(paymentDayDisabled("2026-12-10", "2026-06-30", today), true, "tomorrow");
+  assert.equal(paymentDayDisabled("2026-12-10", null, today), true, "tomorrow, with no as-of date");
+  assert.equal(paymentDayDisabled("2026-01-01", null, today), false, "a past day, with no as-of date");
 });
 
 test("the hint names the as-of date in words, the same on any computer", () => {
@@ -51,14 +71,15 @@ test("the server's refusal on the payment date is picked out for the field", () 
   assert.equal(paymentDateRefusal(null), null);
 });
 
-test("Record Payment and Payment Entry block the counted days and show the hint and refusal under the date", () => {
+test("Record Payment and Payment Entry block the counted days and days after today, and show the hint and refusal under the date", () => {
   const loanPage = readFileSync(join(process.cwd(), "src/app/(app)/loans/[id]/page.tsx"), "utf8");
-  assert.match(loanPage, /disabled=\{\(day\) => paymentDayBlocked\(formatDateISO\(day\), countedUntil\)\}/);
+  assert.match(loanPage, /disabled=\{\(day\) => paymentDayDisabled\(formatDateISO\(day\), countedUntil, todayISO\(\)\)\}/);
   assert.match(loanPage, /countedUntilHint\(countedUntil, loanIsRegistered\)/);
   assert.match(loanPage, /id="payment-date-error"/);
 
   const entry = readFileSync(join(process.cwd(), "src/app/(app)/payments/page.tsx"), "utf8");
   assert.match(entry, /min=\{firstPaymentDay\(entryCountedUntil\) \?\? undefined\}/);
+  assert.match(entry, /max=\{todayISO\(\)\}/);
   assert.match(entry, /countedUntilHint\(entryCountedUntil, isRegisteredExistingLoan\(selectedLoan\)\)/);
   assert.match(entry, /id="payment-date-error"/);
 });
