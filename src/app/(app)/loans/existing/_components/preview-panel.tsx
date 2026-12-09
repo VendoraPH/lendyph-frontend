@@ -154,7 +154,7 @@ export function PreviewPanel({ view, onRetry }: { view: ExistingLoanPreviewView;
       </div>
     );
   }
-  if (view.status === "loading") {
+  if (view.status === "debouncing" || view.status === "loading") {
     return (
       <div role="status" className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
         <Spinner className="size-4" />
@@ -173,10 +173,12 @@ export function PreviewPanel({ view, onRetry }: { view: ExistingLoanPreviewView;
               <li key={i}>{m}</li>
             ))}
           </ul>
-          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-            <RefreshCw className="mr-2 size-4" />
-            Retry
-          </Button>
+          {view.fieldErrors ? null : (
+            <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+              <RefreshCw className="mr-2 size-4" />
+              Retry
+            </Button>
+          )}
         </div>
       </div>
     );

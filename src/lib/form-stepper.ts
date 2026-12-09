@@ -305,6 +305,14 @@ export function stepErrorsOf(errors: StepErrors, step: FormStepDef): Record<stri
   return out;
 }
 
+/**
+ * The ids of the steps holding any of the errors, in step order: the steps a
+ * background check (a server preview's 422) leaves un-ticked on the rail.
+ */
+export function stepIdsWithErrors(errors: StepErrors, steps: readonly FormStepDef[]): string[] {
+  return steps.filter((step) => Object.keys(stepErrorsOf(errors, step)).length > 0).map((step) => step.id);
+}
+
 /** Whether a `validateStep` result holds any error (`true` and `{}` hold none). */
 export function hasStepErrors(result: StepErrors | true): boolean {
   return result !== true && Object.values(result).some(hasMessage);

@@ -71,6 +71,7 @@ import {
   previousStepIndex,
   railStepClickable,
   stepFooterButtons,
+  stepIdsWithErrors,
   stepperLayoutClasses,
   type FormStepDef,
 } from "@/lib/form-stepper";
@@ -155,6 +156,11 @@ export function FormStepper({
       markPassed(steps[target].id, false);
       open(target, firstErrorField(errors, steps[target].fields));
       return true;
+    },
+    markErrors(errors) {
+      const ids = stepIdsWithErrors(errors, steps);
+      for (const id of ids) markPassed(id, false);
+      return ids.length > 0;
     },
     goTo(stepId) {
       const target = steps.findIndex((s) => s.id === stepId);
