@@ -297,6 +297,9 @@ function PaymentsContent() {
   const entryDayAfterToday = paymentDayAfterToday(paymentDate, todayISO());
   // A typed date that isn't a calendar day (a 5-digit year) can't be posted either.
   const entryDayMalformed = paymentDayMalformed(paymentDate);
+  // Nor can an empty one: a cleared field, or a date the browser can't read
+  // (Feb 31 reads empty).
+  const entryDayMissing = paymentDate === "";
   const entryDateError =
     dateServerError !== null && dateServerError.key === `${selectedLoanId}|${paymentDate}` ? dateServerError.message : null;
 
@@ -1215,6 +1218,10 @@ function PaymentsContent() {
                   entryDayCounted ||
                   entryDayAfterToday ||
                   entryDayMalformed ||
+                  entryDayMissing ||
+                  // The server refused this date (its preview, or a post), so
+                  // Post waits for a day it takes.
+                  entryDateError !== null ||
                   (needsReference && !referenceNumber.trim())
                 }
                 onClick={handleSubmit}

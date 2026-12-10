@@ -134,3 +134,11 @@ test("Payment Entry's Post Payment waits for a well-formed date", () => {
   const disabled = /disabled=\{\s*isSubmitting \|\|[\s\S]*?\}\s*onClick=\{handleSubmit\}/.exec(page)?.[0] ?? "";
   assert.match(disabled, /entryDayMalformed/);
 });
+
+test("Payment Entry's Post Payment waits while the date is empty or the server refused it", () => {
+  const page = readFileSync(join(process.cwd(), "src/app/(app)/payments/page.tsx"), "utf8");
+  assert.match(page, /const entryDayMissing = paymentDate === ""/);
+  const disabled = /disabled=\{\s*isSubmitting \|\|[\s\S]*?\}\s*onClick=\{handleSubmit\}/.exec(page)?.[0] ?? "";
+  assert.match(disabled, /entryDayMissing/);
+  assert.match(disabled, /entryDateError !== null/);
+});
