@@ -31,6 +31,16 @@ describe("balanceStatus", () => {
     assert.equal(balanceStatus({ status: "pending", is_late: false }), "upcoming");
     assert.equal(balanceStatus({ status: "overdue", is_late: false }), "upcoming");
   });
+
+  test("on a voided loan an unpaid period reads voided, never upcoming, partial or overdue", () => {
+    assert.equal(balanceStatus({ status: "pending", is_late: false }, true), "voided");
+    assert.equal(balanceStatus({ status: "partial", is_late: false }, true), "voided");
+    assert.equal(balanceStatus({ status: "overdue", is_late: false }, true), "voided");
+  });
+
+  test("on a voided loan a paid period keeps paid, as history", () => {
+    assert.equal(balanceStatus({ status: "paid", is_late: false }, true), "paid");
+  });
 });
 
 describe("a voided loan's owed figures (the server sends null)", () => {
@@ -51,7 +61,7 @@ describe("a voided loan's owed figures (the server sends null)", () => {
     for (const value of [0, "0.00", null, undefined]) assert.equal(penaltyOwed(value), false, String(value));
   });
 
-  test("a voided loan's periods aren't late, so none reads overdue", () => {
-    assert.equal(balanceStatus({ status: "overdue", is_late: false }), "upcoming");
+  test("a voided loan's periods aren't late, so none reads overdue or upcoming", () => {
+    assert.equal(balanceStatus({ status: "overdue", is_late: false }, true), "voided");
   });
 });

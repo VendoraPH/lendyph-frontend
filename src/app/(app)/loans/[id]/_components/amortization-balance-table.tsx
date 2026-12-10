@@ -25,6 +25,7 @@ const STATUS_STYLES: Record<BalanceStatus, string> = {
   partial: "border-yellow-500/40 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400",
   overdue: "border-destructive/40 bg-destructive/10 text-destructive",
   upcoming: "border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-400",
+  voided: "border-muted-foreground/30 bg-muted text-muted-foreground",
 };
 
 /** The request a stored answer belongs to. */
@@ -115,7 +116,7 @@ export function AmortizationBalanceTable({ loan, refreshKey }: AmortizationBalan
         </TableHeader>
         <TableBody>
           {balances.periods.map((period) => {
-            const status = balanceStatus(period);
+            const status = balanceStatus(period, loan.status === "void");
             return (
               <TableRow key={period.id} className={cn(status === "paid" && "text-muted-foreground/50")}>
                 <TableCell className="text-center">{period.period_number}</TableCell>
