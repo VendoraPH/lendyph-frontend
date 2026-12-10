@@ -1,7 +1,16 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { isActiveLoanStatus, isCollectibleLoanStatus } from "@/constants";
-import { LOAN_PICKER_TABS, loanPickerCounts, loanPickerTab, memberLoanParams } from "./member-loans";
+import { LOAN_STATUS_COLORS } from "@/constants";
+import type { Loan } from "@/types";
+import {
+  LOAN_PICKER_TABS,
+  loanPickerCounts,
+  loanPickerStatus,
+  loanPickerTab,
+  loansForPrintable,
+  memberLoanParams,
+} from "./member-loans";
 
 describe("one member's loans on the printable picker", () => {
   test("reads the summary rows, which hold every figure the table shows", () => {
@@ -55,5 +64,40 @@ describe("the picker's tabs", () => {
       { status: "defaulted" },
     ]);
     assert.deepEqual(counts, { active: 2, not_released: 2, closed: 1, all: 5 });
+  });
+});
+
+const row = (fields: Partial<Loan>) => ({ id: 1, status: "ongoing", ...fields }) as Loan;
+
+describe("the picker's status label", () => {
+  test("a loan past grace reads Past Due, as the Loans list reads it (display_status)", () => {
+    const loan = row({ status: "ongoing", display_status: "past_due" });
+    assert.deepEqual(loanPickerStatus(loan), { label: "Past Due", className: LOAN_STATUS_COLORS.past_due });
+  });
+
+  test("without display_status a loan reads its own status", () => {
+    assert.equal(loanPickerStatus(row({ status: "ongoing" })).label, "Current");
+    assert.equal(loanPickerStatus(row({ status: "void" })).label, "Voided");
+    assert.equal(loanPickerStatus(row({ status: "defaulted", display_status: "defaulted" })).label, "Defaulted");
+  });
+
+  test("a loan for approval names its step, as on the Loans list", () => {
+    const loan = row({ status: "for_review", current_status_label: "Credit Check" });
+    assert.equal(loanPickerStatus(loan).label, "For Approval - Credit Check");
+  });
+});
+
+describe("the loans a document can be printed for", () => {
+  const loans = [row({ id: 1, status: "ongoing" }), row({ id: 2, status: "void" }), row({ id: 3, status: "completed" })];
+
+  test("the demand letter leaves voided loans out: nothing is owed on them", () => {
+    assert.deepEqual(loansForPrintable(loans, "demand_letter").map((l) => l.id), [1, 3]);
+    assert.deepEqual(loanPickerCounts(loansForPrintable(loans, "demand_letter")).closed, 1);
+  });
+
+  test("every other loan document still lists them (the Statement is history)", () => {
+    for (const id of ["disclosure_statement", "promissory_note", "amortization_schedule", "release_voucher"]) {
+      assert.deepEqual(loansForPrintable(loans, id).map((l) => l.id), [1, 2, 3], id);
+    }
   });
 });
