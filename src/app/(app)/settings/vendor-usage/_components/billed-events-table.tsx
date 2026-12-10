@@ -51,10 +51,12 @@ export function BilledEventsTable({ events, monthLabel }: { events: readonly Ven
             <TableCell className="whitespace-nowrap">{event.loan_display_number ?? "—"}</TableCell>
             <TableCell>
               <span className="flex items-center gap-1">
-                <code className="font-mono text-xs" title={event.ref}>
+                <code className="font-mono text-xs" title={event.ref ?? undefined}>
                   {shortRef(event.ref)}
                 </code>
-                <CopyButton text={event.ref} label="Copy the whole reference" copied="Reference copied" />
+                {event.ref !== null && (
+                  <CopyButton text={event.ref} label="Copy the whole reference" copied="Reference copied" />
+                )}
               </span>
             </TableCell>
             <TableCell className="text-right tabular-nums">

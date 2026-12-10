@@ -11,6 +11,7 @@ import type {
   VendorUsageEndpoint,
   VendorUsageEntry,
   VendorUsageKind,
+  VendorUsageSettings,
 } from "@/types/vendor-usage";
 
 export const PAGE_TITLE = "Vendora Billing Link";
@@ -95,8 +96,30 @@ export function exportFileName(month: string, fromServer: string | null): string
 }
 
 /** A reference's first 12 characters, enough to tell rows apart; Copy takes the whole of it. */
-export function shortRef(ref: string): string {
+export function shortRef(ref: string | null): string {
+  if (ref === null || ref === "") return "—";
   return ref.length > 12 ? `${ref.slice(0, 12)}…` : ref;
+}
+
+/**
+ * Whether the administrator override is open now, and until when: the time
+ * this page was told when the password was typed here, else the server's
+ * `override_expires_at` (it may have been opened on Menu Visibility). An end
+ * time already past reads closed, whatever the last answer said; the server
+ * still decides every change.
+ */
+export function overrideState(
+  settings: Pick<VendorUsageSettings, "override_open" | "override_expires_at"> | null,
+  typedHereUntil: string | null,
+  now: number,
+): { open: boolean; until: string | null } {
+  if (settings?.override_open !== true) return { open: false, until: null };
+  const until = typedHereUntil ?? settings.override_expires_at ?? null;
+  if (until !== null) {
+    const ends = Date.parse(until);
+    if (!Number.isNaN(ends) && ends <= now) return { open: false, until: null };
+  }
+  return { open: true, until };
 }
 
 /** A pull's window in words: "Dec 1, 2026 to Dec 31, 2026", one end when only one is known, a dash with neither. */

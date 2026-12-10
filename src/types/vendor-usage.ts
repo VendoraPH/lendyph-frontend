@@ -39,6 +39,8 @@ export interface VendorUsageSettings {
   feed_url: string;
   /** Whether the administrator override is open for this sign-in. */
   override_open: boolean;
+  /** When this sign-in's administrator override closes; null when it isn't open. */
+  override_expires_at?: string | null;
   first_event_at: string | null;
 }
 
@@ -74,8 +76,11 @@ export interface VendorUsageBilledEvent {
   entry: VendorUsageEntry;
   loan_id: number | null;
   loan_display_number: string | null;
-  /** 64 lowercase hex: what the CRM's statement line carries. */
-  ref: string;
+  /**
+   * 64 lowercase hex: what the CRM's statement line carries. Null until the
+   * site's keys exist (the feed was never turned on and no token was issued).
+   */
+  ref: string | null;
   /** Two-decimal pesos, as the server sent it. */
   principal: string | null;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Lock } from "lucide-react";
 import { AccessDenied } from "@/components/common/access-denied";
 import { PageFill, PageLoader, ScrollBox } from "@/components/common/page-fill";
@@ -10,7 +10,7 @@ import { FIT_CLASSES } from "@/lib/page-fill";
 import { accessEndsText } from "@/app/(app)/settings/menu-visibility/_lib/menu-visibility-view";
 import { OverridePasswordDialog } from "@/app/(app)/settings/menu-visibility/_components/override-password-dialog";
 import { useVendorUsageSettings } from "../_hooks/use-vendor-usage-settings";
-import { PAGE_TITLE } from "../_lib/vendor-usage-view";
+import { PAGE_TITLE, overrideState } from "../_lib/vendor-usage-view";
 import { BilledEvents } from "./billed-events";
 import { LinkPanel } from "./link-panel";
 import { PullLog } from "./pull-log";
@@ -31,11 +31,23 @@ const OVERRIDE_DESCRIPTION =
 export function VendorUsageScreen() {
   const page = useVendorUsageSettings();
   const [tab, setTab] = useState<Tab>("link");
+  // The time the page last looked at the clock: set when the override's end
+  // time passes, so "Changes are open" turns closed without a server answer.
+  const [clock, setClock] = useState(0);
+  const overrideUntil = page.expiresAt ?? page.settings?.override_expires_at ?? null;
+  useEffect(() => {
+    if (overrideUntil === null) return;
+    const ends = Date.parse(overrideUntil);
+    if (Number.isNaN(ends)) return;
+    const handle = setTimeout(() => setClock(Date.now()), Math.max(0, ends - Date.now()) + 50);
+    return () => clearTimeout(handle);
+  }, [overrideUntil]);
   if (page.status === "denied") return <AccessDenied pageName={PAGE_TITLE} />;
 
   const settings = page.settings;
-  const overrideOpen = settings?.override_open === true;
-  const endsAt = overrideOpen ? accessEndsText(page.expiresAt) : null;
+  const override = overrideState(settings, page.expiresAt, clock);
+  const overrideOpen = override.open;
+  const endsAt = overrideOpen ? accessEndsText(override.until) : null;
 
   return (
     <PageFill className="fit:gap-4">

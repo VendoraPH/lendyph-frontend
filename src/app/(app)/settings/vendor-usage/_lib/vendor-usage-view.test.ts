@@ -27,6 +27,7 @@ import {
   monthOf,
   monthWords,
   shortRef,
+  overrideState,
   switchConfirm,
   tokenRevealReducer,
   windowText,
@@ -82,6 +83,7 @@ test("a reference is shortened on screen; a pull's window reads in words", () =>
   const ref = "9f2c".repeat(16);
   assert.equal(shortRef(ref), "9f2c9f2c9f2c…");
   assert.equal(shortRef("abc"), "abc");
+  assert.equal(shortRef(null), "—", "no keys yet: a dash, never a crash");
   assert.equal(windowText(null, null), "—");
   assert.equal(windowText("2026-12-01", "2026-12-31"), "Dec 1, 2026 to Dec 31, 2026");
   assert.equal(windowText("2026-12-10", "2026-12-10"), "Dec 10, 2026");
@@ -151,4 +153,15 @@ test("every figure is the server's: no money arithmetic in the page", () => {
     assert.doesNotMatch(text, /\.reduce\(|parseFloat|toFixed\(|Math\.round/, file);
     assert.doesNotMatch(text, /principal\s*[-+*/]/, file);
   }
+});
+
+test("the override reads open only until its end time, from this page or the server", () => {
+  const now = Date.parse("2026-12-10T10:00:00+08:00");
+  const open = { override_open: true, override_expires_at: "2026-12-10T10:10:00+08:00" };
+  assert.deepEqual(overrideState(open, null, now), { open: true, until: "2026-12-10T10:10:00+08:00" });
+  assert.deepEqual(overrideState(open, "2026-12-10T10:12:00+08:00", now), { open: true, until: "2026-12-10T10:12:00+08:00" });
+  assert.deepEqual(overrideState({ ...open, override_expires_at: "2026-12-10T09:59:00+08:00" }, null, now), { open: false, until: null });
+  assert.deepEqual(overrideState({ override_open: false, override_expires_at: null }, null, now), { open: false, until: null });
+  assert.deepEqual(overrideState({ override_open: true }, null, now), { open: true, until: null });
+  assert.deepEqual(overrideState(null, null, now), { open: false, until: null });
 });
