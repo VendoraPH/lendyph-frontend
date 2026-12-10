@@ -15,7 +15,7 @@ import { notifyError, notifySuccess } from "@/lib/notify";
 import { saveBlob } from "@/lib/save-blob";
 import { vendorUsageService } from "@/services/vendor-usage.service";
 import type { VendorUsageBilledEventsPage } from "@/types/vendor-usage";
-import { downloadLabel, exportFileName, isMonth, monthOf, monthWords } from "../_lib/vendor-usage-view";
+import { downloadLabel, exportFileName, isMonth, monthEnded, monthOf, monthWords } from "../_lib/vendor-usage-view";
 import { BilledEventCounts, BilledEventsTable } from "./billed-events-table";
 
 const PAGE_SIZES = [50, 100] as const;
@@ -54,6 +54,7 @@ export function BilledEvents() {
   const current = outcome !== null && outcome.key === key ? outcome : null;
   const data = current?.data ?? null;
   const monthLabel = monthWords(month);
+  const downloadable = monthEnded(month, todayISO());
 
   function download() {
     const asked = month;
@@ -80,10 +81,13 @@ export function BilledEvents() {
             setPage(1);
           }}
         />
-        <Button type="button" variant="outline" onClick={download} disabled={!isMonth(month) || exporting.submitting}>
+        <Button type="button" variant="outline" onClick={download} disabled={!downloadable || exporting.submitting}>
           {exporting.submitting ? <Spinner className="size-4" /> : <Download className="h-4 w-4" aria-hidden="true" />}
           {isMonth(month) ? downloadLabel(month) : "Download usage"}
         </Button>
+        {isMonth(month) && !downloadable && (
+          <span className="text-sm text-muted-foreground">{monthLabel} can be downloaded once the month has ended.</span>
+        )}
       </div>
       {!isMonth(month) ? (
         <p className="text-sm text-muted-foreground">Choose a month.</p>

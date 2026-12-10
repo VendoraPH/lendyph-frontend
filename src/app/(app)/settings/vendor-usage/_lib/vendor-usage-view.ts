@@ -74,6 +74,15 @@ export function isMonth(value: string): boolean {
   return MONTH.test(value);
 }
 
+/**
+ * Whether a month has ended by a Manila day (`Y-m-d`): only an ended month's
+ * usage can be downloaded, as the server signs nothing for the current or a
+ * future month.
+ */
+export function monthEnded(month: string, today: string): boolean {
+  return isMonth(month) && month < monthOf(today);
+}
+
 /** The month a Manila day (`Y-m-d`) falls in: the page opens on it. */
 export function monthOf(day: string): string {
   return day.slice(0, 7);

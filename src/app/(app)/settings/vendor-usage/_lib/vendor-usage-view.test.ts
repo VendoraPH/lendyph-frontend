@@ -27,6 +27,7 @@ import {
   monthOf,
   monthWords,
   shortRef,
+  monthEnded,
   overrideState,
   switchConfirm,
   tokenRevealReducer,
@@ -164,4 +165,12 @@ test("the override reads open only until its end time, from this page or the ser
   assert.deepEqual(overrideState({ override_open: false, override_expires_at: null }, null, now), { open: false, until: null });
   assert.deepEqual(overrideState({ override_open: true }, null, now), { open: true, until: null });
   assert.deepEqual(overrideState(null, null, now), { open: false, until: null });
+});
+
+test("only a month that has ended can be downloaded, by the Manila day", () => {
+  assert.equal(monthEnded("2026-11", "2026-12-10"), true);
+  assert.equal(monthEnded("2026-12", "2026-12-31"), false, "the current month isn't signed");
+  assert.equal(monthEnded("2027-01", "2026-12-10"), false, "nor a future one");
+  assert.equal(monthEnded("2026-12", "2027-01-01"), true);
+  assert.equal(monthEnded("", "2026-12-10"), false);
 });
