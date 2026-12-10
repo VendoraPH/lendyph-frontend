@@ -324,17 +324,19 @@ export function auditActionLabel(action: string): string {
 
 /**
  * Who did it. A member's own portal action reads as the server names it
- * ("Member: Juan Dela Cruz (BRW-000012)"); a row with no user (a login
- * attempt, a job) is the System.
+ * ("Member: Juan Dela Cruz (BRW-000012)"); a read of the Vendora Billing Link
+ * feed is "Vendora"; a row with no user (a login attempt, a job) is the System.
  */
 export function auditUserName(log: Pick<AuditLog, "user" | "actor_type" | "actor_label">): string {
   if (log.actor_type === "member") return log.actor_label?.trim() || "Member";
+  if (log.actor_type === "vendor") return log.actor_label?.trim() || "Vendora";
   return log.user?.full_name?.trim() || "System";
 }
 
 /** The user's role by its label (catalog, else the key in words); "Member Portal" for a member's own action. */
 export function auditUserRole(log: Pick<AuditLog, "user" | "actor_type">): string {
   if (log.actor_type === "member") return "Member Portal";
+  if (log.actor_type === "vendor") return "Vendora Billing Link";
   return roleLabelForKey(log.user?.roles?.[0], undefined);
 }
 
