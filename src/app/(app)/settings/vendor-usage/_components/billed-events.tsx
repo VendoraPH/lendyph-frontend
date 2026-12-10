@@ -74,7 +74,7 @@ export function BilledEvents() {
         <Input
           id="vu-month"
           type="month"
-          className="w-40"
+          className="w-44"
           value={month}
           onChange={(e) => {
             setMonth(e.target.value);
