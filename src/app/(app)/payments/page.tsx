@@ -71,9 +71,11 @@ import {
   countedUntilHint,
   firstPaymentDay,
   paymentDateRefusal,
+  paymentDayAfterToday,
   paymentDayBlocked,
   paymentsCountedUntil,
 } from "@/app/(app)/loans/[id]/_lib/payments-counted-until";
+import { isRegisteredExistingLoan } from "@/app/(app)/loans/[id]/_lib/imported-loan";
 import { notifyError } from "@/lib/notify";
 import {
   dispatchPartialExtend,
@@ -289,6 +291,9 @@ function PaymentsContent() {
   // field starts after it and says why.
   const entryCountedUntil = paymentsCountedUntil(selectedLoan);
   const entryDayCounted = paymentDayBlocked(paymentDate, entryCountedUntil);
+  // The server refuses a payment dated after today (Manila); a typed or
+  // arrow-key date can still pass the input's max, so Post waits for a valid day.
+  const entryDayAfterToday = paymentDayAfterToday(paymentDate, todayISO());
   const entryDateError =
     dateServerError !== null && dateServerError.key === `${selectedLoanId}|${paymentDate}` ? dateServerError.message : null;
 
@@ -809,14 +814,15 @@ function PaymentsContent() {
                     type="date"
                     value={paymentDate}
                     min={firstPaymentDay(entryCountedUntil) ?? undefined}
+                    max={todayISO()}
                     onChange={(e) => setPaymentDate(e.target.value)}
-                    aria-invalid={entryDateError !== null || entryDayCounted}
+                    aria-invalid={entryDateError !== null || entryDayCounted || entryDayAfterToday}
                     aria-describedby={entryDateError !== null ? "payment-date-error" : undefined}
                   />
                   <CalendarIcon className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
                 </div>
                 {entryCountedUntil !== null && (
-                  <p className="text-xs text-muted-foreground break-words">{countedUntilHint(entryCountedUntil)}</p>
+                  <p className="text-xs text-muted-foreground break-words">{countedUntilHint(entryCountedUntil, isRegisteredExistingLoan(selectedLoan))}</p>
                 )}
                 {entryDateError !== null && (
                   <p id="payment-date-error" role="alert" className="text-xs text-destructive break-words">
@@ -918,7 +924,7 @@ function PaymentsContent() {
                   <CreditCard className="size-4" />
                   {previewError
                     ? previewError === entryDateError
-                      ? "Choose a payment date after the one the imported file counts."
+                      ? "Choose another payment date."
                       : `Couldn't preview this payment: ${previewError}`
                     : "Working out the allocation…"}
                 </p>
@@ -1204,6 +1210,7 @@ function PaymentsContent() {
                   !selected.loaded ||
                   sendAmount === null ||
                   entryDayCounted ||
+                  entryDayAfterToday ||
                   (needsReference && !referenceNumber.trim())
                 }
                 onClick={handleSubmit}

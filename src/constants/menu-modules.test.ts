@@ -16,6 +16,7 @@ const FLAGS = [
   "NEXT_PUBLIC_ENABLE_CIC",
   "NEXT_PUBLIC_ENABLE_CREDIT_SCORING",
   "NEXT_PUBLIC_ENABLE_EXECUTIVE_DASHBOARD",
+  "NEXT_PUBLIC_ENABLE_EXISTING_LOANS",
   "NEXT_PUBLIC_ENABLE_LINDA",
   "NEXT_PUBLIC_ENABLE_LOAN_ORIGINATION",
   "NEXT_PUBLIC_ENABLE_MEMBER_PORTAL",
@@ -50,6 +51,7 @@ const CONTRACT_KEYS = [
   "loans",
   "loans.reminders",
   "loans.origination",
+  "loans.existing_loans",
   "payments",
   "payments.auto_pay",
   "share_capital",
@@ -78,6 +80,8 @@ const SETTINGS_OWN = [
   "/settings/user-roles",
   "/settings/approval-workflow",
   "/settings/menu-visibility",
+  // The billable usage: no Menu Visibility switch of its own.
+  "/settings/usage",
 ];
 
 test("the module map holds exactly the contract's keys, in the side menu's order", () => {
@@ -112,6 +116,7 @@ test("the four submenus carry their own keys", () => {
     nav.SIDEBAR_NAV.find((i) => i.href === section)?.children?.find((c) => c.href === href);
   assert.equal(child("/loans", "/loans/reminders")?.module, "loans.reminders");
   assert.equal(child("/loans", "/loans/origination")?.module, "loans.origination");
+  assert.equal(child("/loans", "/loans/existing")?.module, "loans.existing_loans");
   assert.equal(child("/payments", "/payments/auto-pay")?.module, "payments.auto_pay");
   assert.equal(child("/share-capital", "/share-capital/auto-credit")?.module, "share_capital.auto_credit");
 });
@@ -153,7 +158,6 @@ test("Data Import owns its page and its workbook; the registration link switch s
 
 test("Data Import owns Add Existing Loan under Loans, so hiding it makes the page not found", () => {
   assert.equal(mods.moduleForPath("/loans/existing/new"), "data_import");
-  assert.equal(mods.moduleForPath("/loans/existing"), "data_import");
   // The rest of Loans stays Loans', the new application form included.
   assert.equal(mods.moduleForPath("/loans/new"), "loans");
   assert.equal(mods.moduleForPath("/loans/existingx"), "loans");
@@ -161,6 +165,22 @@ test("Data Import owns Add Existing Loan under Loans, so hiding it makes the pag
   const owner = mods.moduleForPath("/loans/existing/new");
   assert.equal(mods.moduleHidden(owner, new Set(["data_import"])), true);
   assert.equal(mods.moduleHidden(owner, new Set(["loans.reminders"])), false);
+});
+
+test("Existing Loans has its own switch under Loans: the list and wizard pages, not the quick entry", () => {
+  const mod = mods.menuModule("loans.existing_loans");
+  assert.equal(mod?.label, "Existing Loans");
+  assert.equal(mod?.parent, "loans");
+  assert.equal(mods.moduleForPath("/loans/existing"), "loans.existing_loans");
+  assert.equal(mods.moduleForPath("/loans/existing/12"), "loans.existing_loans");
+  assert.equal(mods.moduleForPath("/loans/existing/new"), "data_import");
+  // Hidden, its pages read not found; hiding Loans hides it too. Hiding it leaves the quick entry.
+  assert.equal(mods.moduleHidden("loans.existing_loans", new Set(["loans.existing_loans"])), true);
+  assert.equal(mods.moduleHidden("loans.existing_loans", new Set(["loans"])), true);
+  assert.equal(mods.moduleHidden(mods.moduleForPath("/loans/existing/new"), new Set(["loans.existing_loans"])), false);
+  assert.equal(mods.moduleHidden(mods.moduleForPath("/loans/existing/12"), new Set(["data_import"])), false);
+  const loans = nav.visibleNav(nav.SIDEBAR_NAV, hiding("loans.existing_loans")).find((i) => i.href === "/loans");
+  assert.equal(loans?.children?.some((c) => c.href === "/loans/existing"), false);
 });
 
 /** Every page folder under `src/app/(app)`, as its URL path (dynamic and private segments left out). */

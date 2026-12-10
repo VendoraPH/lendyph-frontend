@@ -42,9 +42,15 @@ export interface StaffSearch {
  *   a 403 stops the search for good.
  * - `purpose` picks the query (`for=savings` on the savings form); `allowed`
  *   false asks nothing and reads as forbidden, for a user the client already
- *   knows lacks the purpose's permission.
+ *   knows lacks the purpose's permission. `borrowerId` names the member for
+ *   the Existing Loans purpose; the caller remounts the picker when it
+ *   changes, so the kept first page is that member's.
  */
-export function useStaffSearch(purpose: StaffPickerPurpose = "loans", allowed = true): StaffSearch {
+export function useStaffSearch(
+  purpose: StaffPickerPurpose = "loans",
+  allowed = true,
+  borrowerId: number | null = null,
+): StaffSearch {
   const [query, setQueryState] = useState("");
   const [asked, setAsked] = useState<string | null>("");
   const [failedQuery, setFailedQuery] = useState<string | null>(null);
@@ -81,7 +87,7 @@ export function useStaffSearch(purpose: StaffPickerPurpose = "loans", allowed = 
     if (asked === "" && firstPage) return;
     let cancelled = false;
     staffService
-      .list(staffListParams(purpose, asked))
+      .list(staffListParams(purpose, asked, borrowerId))
       .then((res) => {
         if (cancelled) return;
         const rows = res.data ?? [];
@@ -102,7 +108,7 @@ export function useStaffSearch(purpose: StaffPickerPurpose = "loans", allowed = 
     return () => {
       cancelled = true;
     };
-  }, [asked, firstPage, forbidden, allowed, purpose]);
+  }, [asked, firstPage, forbidden, allowed, purpose, borrowerId]);
 
   const locked = forbidden || !allowed;
   const { rows, view } = viewStaffSearch({ query, asked, failedQuery, page, firstPage, forbidden: locked });

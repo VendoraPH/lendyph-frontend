@@ -76,6 +76,23 @@ export interface FormStepperProps {
   actions?: ReactNode;
   initialStepId?: string;
   onStepChange?: (stepId: string) => void;
+  /** Back's label; "Back" by default (a wizard reads "Previous"). */
+  backLabel?: ReactNode;
+  /** Next's label; "Next" by default (a wizard reads "Continue"). */
+  nextLabel?: ReactNode;
+  /**
+   * A wizard whose server saves and checks each step: runs after the open
+   * step passes its own checks and before a later step opens (Next, Enter or
+   * the rail). Resolve true to move on, false to stay (show the refusal
+   * through `showErrors`). The footer and rail wait while it runs.
+   */
+  onAdvance?: (stepId: string) => Promise<boolean>;
+  /**
+   * The steps that have passed, when the parent owns that (a draft resumed
+   * from the server, whose saved steps can be opened again). The rail and
+   * forward moves read it instead of the stepper's own record.
+   */
+  passedSteps?: readonly string[];
   className?: string;
   ref?: Ref<FormStepperHandle>;
   /** One `<FormStep id>` per step. */

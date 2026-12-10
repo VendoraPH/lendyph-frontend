@@ -34,6 +34,9 @@ if [ "${TARGET:?}" = "production" ]; then
   export NEXT_PUBLIC_ENABLE_AMLA=true
   export NEXT_PUBLIC_ENABLE_MULTI_BRANCH=true
   export NEXT_PUBLIC_ENABLE_RECEIPT_SHARE_LINKS=true
+  # Production (Arvin, 2026-12-10, "do what is recommended"): the Existing Loans Registration wizard
+  # (Kevin's 14zfbg0fjzv; approved for all five sites at the PHP 20.00 registration price).
+  export NEXT_PUBLIC_ENABLE_EXISTING_LOANS=true
   export NEXT_PUBLIC_ENABLE_TD_CASH_REFERENCE=true
   # The proxy secret, delivered by the step before this one (production). Exported so
   # deploy.sh's children inherit it: never echoed, never on a command line ($(cat) gets
@@ -75,6 +78,8 @@ else
   export NEXT_PUBLIC_ENABLE_CIC=true
   # Staging only: receipt share links (Arvin, 2026-11-24, finish run round 2, decision 6).
   export NEXT_PUBLIC_ENABLE_RECEIPT_SHARE_LINKS=true
+  # Staging only: the Existing Loans Registration wizard (Kevin's 14zfbg0fjzv; Arvin, 2026-12-09).
+  export NEXT_PUBLIC_ENABLE_EXISTING_LOANS=true
   # Staging only: cash reference numbers, CSH on share capital and TD on time
   # deposits (Arvin, 2026-11-24, finish run round 2, decision 5).
   export NEXT_PUBLIC_ENABLE_CASH_PLEDGE_REFERENCE=true

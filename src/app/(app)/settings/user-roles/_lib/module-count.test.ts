@@ -48,7 +48,8 @@ test("admin's module count never exceeds the modules offered", () => {
 // four reminders permissions (Phase 2), savings:view, cda:view and
 // member_portal:view (Phase 3), penalties:view (Phase 4), linda:use
 // (Linda v1), and amla:view, interbranch_transfers:view and
-// loan_origination:view (Phase 6), and cic:view (Phase 10).
+// loan_origination:view (Phase 6), cic:view (Phase 10), and existing_loans:view
+// and usage:view (Existing Loans wizard).
 const REMINDERS = [
   "reminders:view",
   "reminders:send",
@@ -64,6 +65,8 @@ const REMINDERS = [
   "loan_origination:view",
   "menu_visibility:manage",
   "cic:view",
+  "existing_loans:view",
+  "usage:view",
 ];
 
 test("admin holding loan_products:manage, branches:view_all and reminders is in every offered module", () => {

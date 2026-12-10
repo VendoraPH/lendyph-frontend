@@ -3,7 +3,9 @@
  * was approved in the cooperative's own records before it came in, so it has
  * no chain here: its chip reads "Imported" beside the "Imported from the
  * cooperative's records" note (finish run round 8), never "No steps found",
- * whether its chain read came back empty or failed. Every other state reads
+ * whether its chain read came back empty or failed. A loan registered through
+ * the Existing Loans wizard reads the server's `registration_source_label`
+ * ("Registered existing loan") the same way. Every other state reads
  * as before. Pure, so it runs under `tsx --test`.
  */
 
@@ -16,10 +18,15 @@ export interface ApprovalChipState {
   stepCount: number;
   status: string;
   imported: boolean;
+  /** Registered through the Existing Loans wizard (`registration_source`); false while the resource doesn't say. */
+  registered?: boolean;
+  /** The server's words for how it entered Lendy (`registration_source_label`), read on its chip. */
+  registeredLabel?: string;
 }
 
 export function approvalChipLabel(state: ApprovalChipState): string {
   if (state.loading) return "Loading...";
+  if (state.registered && state.stepCount === 0) return state.registeredLabel?.trim() || "Registered";
   if (state.imported && state.stepCount === 0) return "Imported";
   if (state.unavailable) return "Unavailable";
   if (state.allApproved) return "Complete";

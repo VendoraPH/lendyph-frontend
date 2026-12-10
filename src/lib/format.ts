@@ -159,10 +159,11 @@ const appDayFmt = new Intl.DateTimeFormat("en-CA", {
  * falls on the previous day, so a cashier opening the payment form at 07:00
  * posted the receipt against yesterday; a computer set to New York was a day
  * behind until noon. Reach for this for defaults, filters and export filenames;
- * use `formatDateISO` when you already hold a picked `Date`.
+ * use `formatDateISO` when you already hold a picked `Date`. `now` is for
+ * tests; callers leave it out.
  */
-export function todayISO(): string {
-  return appDayFmt.format(new Date());
+export function todayISO(now: Date = new Date()): string {
+  return appDayFmt.format(now);
 }
 
 /**
