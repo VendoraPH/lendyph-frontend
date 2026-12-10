@@ -569,6 +569,13 @@ test("a member row without a label still reads as a member, never the System", (
   assert.equal(auditUserName(row), "Member");
 });
 
+test("a Vendora usage feed read reads as Vendora, under the Vendora Billing Link, never the System", () => {
+  const row = log({ user: null as unknown as AuditLog["user"], actor_type: "vendor", actor_label: "Vendora" });
+  assert.equal(auditUserName(row), "Vendora");
+  assert.equal(auditUserRole(row), "Vendora Billing Link");
+  assert.equal(auditUserName(log({ user: null as unknown as AuditLog["user"], actor_type: "vendor", actor_label: null })), "Vendora");
+});
+
 test("staff and system rows read as before", () => {
   assert.equal(auditUserName(log({ actor_type: "staff" })), "Ana Reyes");
   assert.equal(auditUserName(log({ user: null as unknown as AuditLog["user"], actor_type: "system" })), "System");
