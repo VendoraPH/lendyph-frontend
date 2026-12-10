@@ -368,14 +368,21 @@ const BACKEND_PERMISSIONS = [
   "existing_loans:create",
   "existing_loans:reconcile",
   "usage:view",
+  // Settings → Vendora Billing Link (CRM sales wave S4), seeded for super_admin alone.
+  "vendor_usage:manage",
 ];
 
 // Held by the Chairman/Chairwoman's role (`bod1`) alone: RoleAndPermissionSeeder
 // keeps it out of super_admin's and admin's Permission::all() sync.
 const CHAIR_ONLY = ["loans:edit_in_approval"];
 
-/** Every backend permission but the Chair's own. */
-const ADMINS_HOLD = BACKEND_PERMISSIONS.filter((permission) => !CHAIR_ONLY.includes(permission));
+// Seeded for super_admin alone (CRM sales wave S4): admin never holds it.
+const SUPER_ADMIN_ONLY = ["vendor_usage:manage"];
+
+/** Every backend permission but the Chair's own and the Super Admin's own. */
+const ADMINS_HOLD = BACKEND_PERMISSIONS.filter(
+  (permission) => !CHAIR_ONLY.includes(permission) && !SUPER_ADMIN_ONLY.includes(permission),
+);
 
 test("super_admin is labelled in words and holds every backend permission but the Chair's own", () => {
   assert.equal(ROLES.super_admin.label, "Super Admin");
@@ -383,7 +390,7 @@ test("super_admin is labelled in words and holds every backend permission but th
     ROLES.super_admin.description,
     "Platform super administrator — holds every permission. Reserved for the platform team, not client staff.",
   );
-  assert.deepEqual([...ROLES.super_admin.permissions].sort(), [...ADMINS_HOLD].sort());
+  assert.deepEqual([...ROLES.super_admin.permissions].sort(), [...ADMINS_HOLD, ...SUPER_ADMIN_ONLY].sort());
   assert.equal(new Set(ROLES.super_admin.permissions).size, ROLES.super_admin.permissions.length);
 });
 
@@ -396,8 +403,8 @@ test("ROLE_OPTIONS never offers super_admin", () => {
 
 // RoleAndPermissionSeeder syncs Permission::all() to admin too, and each
 // permission migration grants admin, so the catalog documents admin with all
-// but the Chair's own.
-test("admin holds every backend permission but the Chair's own", () => {
+// but the Chair's own and vendor_usage:manage, which is the Super Admin's alone.
+test("admin holds every backend permission but the Chair's own and the Super Admin's own", () => {
   assert.deepEqual([...ROLES.admin.permissions].sort(), [...ADMINS_HOLD].sort());
   assert.equal(new Set(ROLES.admin.permissions).size, ROLES.admin.permissions.length);
 });
