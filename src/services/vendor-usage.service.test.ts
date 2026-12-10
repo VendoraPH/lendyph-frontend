@@ -183,6 +183,8 @@ test("the export asks for the month and keeps the server's file name; a refusal 
 });
 
 test("an answer of the wrong shape is refused, never read as settings", () => {
-  assert.throws(() => service.unwrapAnswer({ data: { nope: true } }, (v): v is VendorUsageSettings => false));
+  const isSettings = (v: unknown): v is VendorUsageSettings => typeof (v as { enabled?: unknown })?.enabled === "boolean";
+  assert.throws(() => service.unwrapAnswer({ data: { nope: true } }, isSettings));
+  assert.throws(() => service.unwrapAnswer({ enabled: "yes" }, isSettings));
   assert.throws(() => service.readPage({ data: "x" }));
 });
