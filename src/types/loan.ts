@@ -773,18 +773,21 @@ export interface LoanExtensionPreview {
   new_due_date: string;
 }
 
-/** One component of a period: what was due, what the payments covered, what is left. */
+/**
+ * One component of a period: what was due, what the payments covered, what is
+ * left. `balance` is null on a voided loan, which owes nothing (#450).
+ */
 export interface AmortizationComponentBalance {
   due: number;
   paid: number;
-  balance: number;
+  balance: number | null;
 }
 
-/** Penalty is charged rather than scheduled, hence `charged` for `due`. */
+/** Penalty is charged rather than scheduled, hence `charged` for `due`. `balance` is null on a voided loan. */
 export interface AmortizationPenaltyBalance {
   charged: number;
   paid: number;
-  balance: number;
+  balance: number | null;
 }
 
 /** One period of `GET /loans/{id}/amortization-balances`. */
@@ -793,20 +796,21 @@ export interface AmortizationBalancePeriod {
   period_number: number;
   due_date: string;
   status: "pending" | "paid" | "partial" | "overdue";
-  /** Unpaid past its grace period: the same test as the summary's `overdue_amount`. */
+  /** Unpaid past its grace period: the same test as the summary's `overdue_amount`. Always false on a voided loan. */
   is_late: boolean;
   principal: AmortizationComponentBalance;
   interest: AmortizationComponentBalance;
   penalty: AmortizationPenaltyBalance;
-  /** Principal + interest + penalty still owed on this period. */
-  balance: number;
+  /** Principal + interest + penalty still owed on this period; null on a voided loan. */
+  balance: number | null;
 }
 
 /**
  * `GET /loans/{id}/amortization-balances`: what is still owed on each period,
  * per component. Every figure is the server's. `totals.balance`, `paid` and
  * `overdue` are the summary's `outstanding_balance`, `total_paid` and
- * `overdue_amount`.
+ * `overdue_amount`. A voided loan owes nothing (#450): its owed figures are
+ * null, while due, charged, paid and status stay numbers.
  */
 export interface LoanAmortizationBalances {
   periods: AmortizationBalancePeriod[];
@@ -815,10 +819,11 @@ export interface LoanAmortizationBalances {
     interest: AmortizationComponentBalance;
     penalty: AmortizationPenaltyBalance;
     paid: number;
-    /** Includes `insurance_owed`, so it equals Current Outstanding. */
-    balance: number;
-    overdue: number;
-    /** Insurance premium still owed on the loan, inside `balance`. */
+    /** Includes `insurance_owed`, so it equals Current Outstanding. Null on a voided loan. */
+    balance: number | null;
+    /** Null on a voided loan. */
+    overdue: number | null;
+    /** Insurance premium still owed on the loan, inside `balance`. Null on a voided loan. */
     insurance_owed?: number | string | null;
   };
 }

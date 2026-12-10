@@ -22,6 +22,7 @@
  * remedies.
  */
 
+import { LOAN_STATUS } from "@/constants/loan-status";
 import type { PrintableDocument, PrintBlock } from "../types";
 import {
   BLANK_LINE,
@@ -48,6 +49,21 @@ import {
  * configurable setting it should be read from there rather than edited here.
  */
 export const CURE_PERIOD_DAYS = 15;
+
+/** Why a voided loan gets no demand letter: it owes nothing (#450). */
+export const VOIDED_LOAN_DEMAND_REFUSAL =
+  "This loan was voided, so nothing is owed and no demand letter can be made.";
+
+/**
+ * The reason no demand letter can be made from this statement, or null when
+ * one can. A voided loan owes nothing, whatever arrears its schedule still
+ * shows. An unreadable account is not refused: it gets the blank form.
+ */
+export function demandLetterRefusal(raw: unknown): string | null {
+  const root = asRecord(raw);
+  const loan = asRecord(pick(root, ["loan"])) ?? root;
+  return pick(loan, ["status"]) === LOAN_STATUS.VOID ? VOIDED_LOAN_DEMAND_REFUSAL : null;
+}
 
 export function buildDemandLetterDoc(
   raw: unknown,

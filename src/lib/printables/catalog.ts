@@ -31,7 +31,7 @@ import type {
   PrintableDocument,
 } from "./types";
 import { buildAmortizationScheduleDoc } from "./templates/amortization-schedule";
-import { buildDemandLetterDoc } from "./templates/demand-letter";
+import { buildDemandLetterDoc, demandLetterRefusal } from "./templates/demand-letter";
 import { buildDisclosureDoc } from "./templates/disclosure";
 import { buildMemberLedgerCardDoc } from "./templates/member-ledger-card";
 import { buildOfficialReceiptDoc } from "./templates/official-receipt";
@@ -56,7 +56,7 @@ import {
 } from "./savings-fetchers";
 import { PRINTABLE_TITLES } from "@/lib/page-titles";
 import { printedTermsOf } from "./print-log";
-import { refusedOrNull } from "./refusal";
+import { PrintableRefusedError, refusedOrNull } from "./refusal";
 
 export { PrintableRefusedError } from "./refusal";
 
@@ -85,12 +85,20 @@ type TemplateBuilder = (
  * API is unreachable, which is exactly what a cooperative falls back to. So a
  * rejection maps to `null`, and the templates turn `null` into a skeleton.
  */
-function printableBuilder(fetcher: SubjectFetcher, build: TemplateBuilder) {
+function printableBuilder(
+  fetcher: SubjectFetcher,
+  build: TemplateBuilder,
+  refusal?: (raw: unknown) => string | null,
+) {
   return async (ctx: PrintableContext): Promise<PrintableDocument> => {
     // The detail page blocks the action until a subject is picked, so this
     // guards a malformed call rather than an expected state.
     if (!ctx.subjectId) return build(null, { org: ctx.org });
     const raw = await fetcher(ctx.subjectId).catch(refusedOrNull);
+    // A record the document can't be made for, read from the record itself
+    // (a voided loan's demand letter): refused in words, as the server's 422 is.
+    const refused = raw === null ? null : (refusal?.(raw) ?? null);
+    if (refused !== null) throw new PrintableRefusedError(refused);
     const doc = build(raw, { org: ctx.org });
     if (raw === null) return doc;
     // The terms this payload states, for the print log (disclosure and note).
@@ -197,7 +205,8 @@ export const PRINTABLE_CATALOG: PrintableDefinition[] = [
     icon: ScrollText,
     build: printableBuilder(
       (id) => reportService.statementOfAccount(id),
-      buildDemandLetterDoc
+      buildDemandLetterDoc,
+      demandLetterRefusal
     ),
   },
   {

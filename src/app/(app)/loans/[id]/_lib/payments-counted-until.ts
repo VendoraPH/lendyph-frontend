@@ -32,6 +32,21 @@ export function paymentDayAfterToday(day: string, today: string): boolean {
   return ISO_DAY.test(day) && ISO_DAY.test(today) && day > today;
 }
 
+/**
+ * Whether a typed payment date is filled in but isn't a real `Y-m-d` calendar
+ * day (a 5-digit year such as `20261-12-09`, say). Empty is not malformed: the
+ * field is simply not filled in yet.
+ */
+export function paymentDayMalformed(day: string): boolean {
+  if (day === "") return false;
+  const match = ISO_DAY.exec(day);
+  if (!match) return true;
+  const [, year, month, date] = match.map(Number);
+  // Read back on the UTC clock, so the computer's own zone never moves the day.
+  const parsed = new Date(Date.UTC(year, month - 1, date));
+  return parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== date;
+}
+
 /** Whether the payment date picker offers `day`: not counted by the as-of date, and not after today. */
 export function paymentDayDisabled(day: string, until: string | null, today: string): boolean {
   return paymentDayBlocked(day, until) || paymentDayAfterToday(day, today);

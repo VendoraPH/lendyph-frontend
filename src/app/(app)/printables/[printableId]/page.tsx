@@ -188,6 +188,7 @@ export default function PrintableDetailPage() {
                 // Two steps, not one: the member by name, then their loan off a
                 // table. See `LoanSubjectPicker`.
                 <LoanSubjectPicker
+                  printableId={printable.id}
                   borrowerId={borrowerId}
                   onBorrowerChange={setBorrowerId}
                   value={subjectId}
