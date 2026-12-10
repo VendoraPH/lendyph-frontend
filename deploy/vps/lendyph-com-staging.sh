@@ -56,6 +56,8 @@ export NEXT_PUBLIC_ENABLE_CIC=true
 export NEXT_PUBLIC_ENABLE_RECEIPT_SHARE_LINKS=true
 # Staging only: the Existing Loans Registration wizard (Kevin's 14zfbg0fjzv; Arvin, 2026-12-09).
 export NEXT_PUBLIC_ENABLE_EXISTING_LOANS=true
+# Staging only: Settings → Vendora Billing Link (CRM sales wave S4; Arvin, 2026-12-10, "Proceed").
+export NEXT_PUBLIC_ENABLE_VENDOR_USAGE=true
 # Staging only: cash reference numbers, CSH on share capital and TD on time
 # deposits (Arvin, 2026-11-24, finish run round 2, decision 5).
 export NEXT_PUBLIC_ENABLE_CASH_PLEDGE_REFERENCE=true
