@@ -134,6 +134,19 @@ export const API_ENDPOINTS = {
     EVENTS: "/usage/events",
     EXPORT: "/usage/export",
   },
+  /**
+   * Settings → Vendora Billing Link (S4 contract B). Every route needs
+   * `vendor_usage:manage`; writes also need the Menu Visibility administrator
+   * override (403 `override_required` without it). 404 while the backend's
+   * VENDOR_USAGE_ENABLED is off.
+   */
+  VENDOR_USAGE: {
+    SETTINGS: "/settings/vendor-usage",
+    TOKEN: "/settings/vendor-usage/token",
+    PULLS: "/settings/vendor-usage/pulls",
+    BILLED_EVENTS: "/settings/vendor-usage/billed-events",
+    EXPORT: "/settings/vendor-usage/export",
+  },
   EXISTING_LOAN_REGISTRATIONS: {
     LIST: "/existing-loans/registrations",
     START: "/existing-loans/registrations",
