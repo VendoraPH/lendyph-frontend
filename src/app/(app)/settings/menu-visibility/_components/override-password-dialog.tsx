@@ -25,7 +25,12 @@ interface OverridePasswordDialogProps {
   onUnlocked: (expiresAt: string) => void;
   /** The server refused the user outright (403): they lack the permission. */
   onDenied: () => void;
+  /** What the password opens, when another page asks for it (Menu Visibility's words by default). */
+  description?: string;
 }
+
+const MENU_VISIBILITY_DESCRIPTION =
+  "Menu Visibility changes which menus everyone on this deployment sees. Enter the administrator password to open it for a limited time; the page then shows when access ends.";
 
 /**
  * The administrator override. One password field, never prefilled: the
@@ -34,7 +39,13 @@ interface OverridePasswordDialogProps {
  * server checks it against its own hash; its words show under the field (a
  * wrong password) or as a message (too many tries, not set up).
  */
-export function OverridePasswordDialog({ open, onOpenChange, onUnlocked, onDenied }: OverridePasswordDialogProps) {
+export function OverridePasswordDialog({
+  open,
+  onOpenChange,
+  onUnlocked,
+  onDenied,
+  description = MENU_VISIBILITY_DESCRIPTION,
+}: OverridePasswordDialogProps) {
   const fieldId = useId();
   const fieldErrorId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -85,10 +96,7 @@ export function OverridePasswordDialog({ open, onOpenChange, onUnlocked, onDenie
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               Administrator password
             </DialogTitle>
-            <DialogDescription>
-              Menu Visibility changes which menus everyone on this deployment sees. Enter the administrator password to
-              open it for a limited time; the page then shows when access ends.
-            </DialogDescription>
+            <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor={fieldId}>Password</Label>

@@ -80,9 +80,10 @@ export interface AuditLog {
   };
   /**
    * Who wrote the row: `staff` (`user`), `member` (a member's own portal
-   * action: `user` is null and `actor_label` names them) or `system`.
+   * action: `user` is null and `actor_label` names them), `vendor` (Vendora's
+   * CRM reading the usage feed; `actor_label` is "Vendora") or `system`.
    */
-  actor_type?: "staff" | "member" | "system";
+  actor_type?: "staff" | "member" | "vendor" | "system";
   /** "Member: <name> (<number>)" on a member's row, else null. */
   actor_label?: string | null;
   action: AuditAction;

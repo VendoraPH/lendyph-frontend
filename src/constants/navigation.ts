@@ -464,6 +464,17 @@ export const USAGE_SETTINGS_NAV: NavSubItem = {
   alsoRequires: ["branches:view_all"],
 };
 
+/**
+ * Settings → Vendora Billing Link (CRM sales wave S4): the usage feed for
+ * Vendora's billing, for `vendor_usage:manage` (the Super Admin's). Changes
+ * also need the administrator password, which the server checks.
+ */
+export const VENDOR_USAGE_SETTINGS_NAV: NavSubItem = {
+  title: "Vendora Billing Link",
+  href: "/settings/vendor-usage",
+  permission: "vendor_usage:manage",
+};
+
 export const SIDEBAR_NAV: NavItem[] = [
   {
     title: "Dashboard",
@@ -727,6 +738,9 @@ export const SIDEBAR_NAV: NavItem[] = [
       // also needs branches:view_all, as the server does. No Menu Visibility
       // switch: it is one of Settings' own pages. Ships with the wizard's flag.
       ...(env.features.existingLoans ? [USAGE_SETTINGS_NAV] : []),
+      // What the site shares with Vendora's billing. No Menu Visibility switch:
+      // it is one of Settings' own pages. Gated on NEXT_PUBLIC_ENABLE_VENDOR_USAGE.
+      ...(env.features.vendorUsage ? [VENDOR_USAGE_SETTINGS_NAV] : []),
     ],
   },
 ];

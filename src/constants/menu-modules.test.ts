@@ -82,6 +82,8 @@ const SETTINGS_OWN = [
   "/settings/menu-visibility",
   // The billable usage: no Menu Visibility switch of its own.
   "/settings/usage",
+  // The Vendora Billing Link: no Menu Visibility switch of its own.
+  "/settings/vendor-usage",
 ];
 
 test("the module map holds exactly the contract's keys, in the side menu's order", () => {

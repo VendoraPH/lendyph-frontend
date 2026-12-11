@@ -88,6 +88,10 @@ export type Module =
   // Settings → Usage: the deployment's billable usage (existing loan
   // registrations and releases). `usage:view` only; admin and super_admin.
   | "usage"
+  // Settings → Vendora Billing Link (CRM sales wave S4): the usage feed for
+  // Vendora's billing, its token and allow-list. `vendor_usage:manage` only,
+  // seeded for super_admin alone; changes also need the administrator password.
+  | "vendor_usage"
   // ── Accounting ──
   //
   // Split across five modules rather than collapsed into one, because the
