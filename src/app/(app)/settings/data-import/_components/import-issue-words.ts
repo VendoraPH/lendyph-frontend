@@ -95,6 +95,7 @@ export const ISSUE_CATEGORY_WORDS: Readonly<Record<string, string>> = {
   // account number or member ID included).
   loan_no_too_long: "Loan number too long",
   loan_no_shortened_earlier: "Loan number shortened by an earlier import",
+  loan_no_is_lendy_number: "Loan number already given by Lendy",
   account_no_too_long: "Account number too long",
 
   // A share capital entry

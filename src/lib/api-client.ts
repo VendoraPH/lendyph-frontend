@@ -70,6 +70,12 @@ export const api = {
     return response.data as Blob;
   },
 
+  /** GET without unwrapping nested `data`: for endpoints whose answer's shape the caller reads itself. */
+  rawGet: async <T>(url: string, config?: AxiosRequestConfig): Promise<T> => {
+    const response = await axiosClient.get<T>(url, config);
+    return response.data;
+  },
+
   /** POST without unwrapping nested `data` — for endpoints that return flat responses (e.g. login) */
   rawPost: async <T>(
     url: string,

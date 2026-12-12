@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { listParams, readTab, registrationHref, rowActions, rowOutstanding, rowStatusLabel } from "./list-query";
+import { listParams, readTab, registrationHref, rowActions, rowLoanNumber, rowOutstanding, rowStatusLabel } from "./list-query";
 
 test("each tab sends its status; All sends none, so drafts and registered loans both list", () => {
   assert.deepEqual(listParams("all", "", 1, 25), { page: 1, per_page: 25 });
@@ -51,4 +51,11 @@ test("a voided row's Total Outstanding reads a dash, never its old figure; so do
   assert.equal(rowOutstanding({ status: "voided", total_outstanding: null }), null);
   assert.equal(rowOutstanding({ status: "registered", total_outstanding: null }), null);
   assert.equal(rowOutstanding({ status: "registered", total_outstanding: "12500.00" }), "12500.00");
+});
+
+test("a draft's Loan No. says it is assigned on save; other rows read the server's number", () => {
+  assert.equal(rowLoanNumber({ status: "draft", loan_number: null }), "Assigned on save");
+  assert.equal(rowLoanNumber({ status: "draft", loan_number: "BC-07" }), "Assigned on save");
+  assert.equal(rowLoanNumber({ status: "registered", loan_number: "EXST-00002" }), "EXST-00002");
+  assert.equal(rowLoanNumber({ status: "voided", loan_number: null }), "—");
 });

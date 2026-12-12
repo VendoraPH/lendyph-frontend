@@ -17,9 +17,12 @@ import { existingLoanRegistrationService } from "@/services/existing-loan-regist
 import type { RegistrationAdjustment, RegistrationDraft } from "@/types/existing-loan-registration";
 import type { StaffMember } from "@/types/staff";
 import { useLoanProducts } from "@/app/(app)/loans/reminders/_hooks/use-loan-products";
+import { useNextLoanNumber } from "../../_hooks/use-next-loan-number";
+import { keepKeyAfterFailure } from "@/hooks/use-submit-guard";
+import { confirmationHolds, duplicateRefusal } from "../../_lib/duplicate";
 import { useConfirmRegistration } from "../_hooks/use-confirm-registration";
 import { useRegistrationPreview } from "../_hooks/use-registration-preview";
-import { useWizardDraft } from "../_hooks/use-wizard-draft";
+import { useWizardDraft, wizardIdentity } from "../_hooks/use-wizard-draft";
 import { confirmBlocker, confirmBody, defaultOpeningAnswer } from "../_lib/confirm-attempt";
 import { stepChanged } from "../_lib/draft-form";
 import { EXISTING_LOANS_HREF } from "../_lib/list-query";
@@ -83,9 +86,22 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
     previewReady(completed) && stepId !== "member" && stepId !== "details",
     (err) => wizard.failed(err, [], "We couldn't work out the figures. Please try again."),
   );
-  const confirmation = useConfirmRegistration(draft.id, (err) =>
-    wizard.failed(err, ["in_opening_balances"], "We couldn't save the loan. Please try again."),
-  );
+  const nextNumber = useNextLoanNumber();
+  // Set only by "Save anyway" on Confirm & Save, for that member, release date
+  // and amount, and kept while a retry of that attempt may still replay it. A
+  // definite refusal drops it, and so does changing any of the three.
+  const confirmedDuplicate = useRef<string | null>(null);
+  const confirmation = useConfirmRegistration(draft.id, (err) => {
+    // A refused or raced save may have moved the next number.
+    nextNumber.refresh();
+    if (!keepKeyAfterFailure(err)) confirmedDuplicate.current = null;
+    const refused = duplicateRefusal(err);
+    if (refused) {
+      wizard.setDuplicate({ notice: refused, origin: "confirm", identity: wizardIdentity(wizard.form) });
+      return;
+    }
+    wizard.failed(err, ["in_opening_balances"], "We couldn't save the loan. Please try again.");
+  });
   const canListProducts = can("loans:view");
   const { products, error: productsError } = useLoanProducts(canListProducts);
   const previewProps = { preview: preview.preview, previewLoading: preview.loading, previewError: preview.error, onRetryPreview: preview.retry };
@@ -140,7 +156,29 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
       toast.error(blocker);
       return;
     }
-    confirmation.confirm(confirmBody(question.answer_required, answer));
+    runConfirm(false);
+  }
+
+  function runConfirm(saveAnyway: boolean) {
+    const identity = wizardIdentity(form);
+    if (saveAnyway) confirmedDuplicate.current = identity;
+    wizard.setDuplicate(null);
+    confirmation.confirm(confirmBody(question.answer_required, answer, confirmationHolds(confirmedDuplicate.current, identity)));
+  }
+
+  /** "Save anyway": a step's save again with the confirmation, then on to the next step; Confirm & Save again with it. */
+  function saveAnyway() {
+    const ask = wizard.duplicate;
+    if (!ask || wizard.saving || confirmation.busy) return;
+    if (ask.origin === "confirm") {
+      runConfirm(true);
+      return;
+    }
+    const origin = ask.origin;
+    wizard.saveStep(origin, { confirm_duplicate: true }).then((ok) => {
+      const next = WIZARD_STEPS[WIZARD_STEPS.findIndex((s) => s.id === origin) + 1];
+      if (ok && next && stepId === origin) stepperRef.current?.goTo(next.id);
+    });
   }
 
   return (
@@ -151,6 +189,17 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
           actionLabel={conflictAction(wizard.stale.kind).label}
           onReload={wizard.reloadStale}
         />
+      ) : null}
+      {wizard.duplicate ? (
+        <Alert>
+          <TriangleAlert aria-hidden="true" />
+          <AlertDescription role="alert" className="space-y-2">
+            <p>{wizard.duplicate.notice.message}</p>
+            <Button type="button" variant="outline" size="sm" disabled={wizard.saving || confirmation.busy} onClick={saveAnyway}>
+              Save anyway
+            </Button>
+          </AlertDescription>
+        </Alert>
       ) : null}
       {errors.step ? (
         <Alert variant="destructive">
@@ -171,6 +220,7 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
           // Review reads the replay again, so its schedule is the one after
           // the latest reconciliation adjustments, never step 4's.
           if (next === "review") preview.retry();
+          if (next === "details" || next === "review") nextNumber.refresh();
         }}
         backLabel="Previous"
         nextLabel="Continue"
@@ -210,6 +260,7 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
             onOfficerChange={setOfficer}
             today={today}
             savedCoMakers={draft.co_makers ?? []}
+            numberView={nextNumber.view}
           />
         </FormStep>
         <FormStep id="fees">
@@ -253,6 +304,7 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
         <FormStep id="review">
           <ReviewStep
             {...previewProps}
+            numberView={nextNumber.view}
             draft={draft}
             products={products}
             officerName={officer?.full_name ?? null}

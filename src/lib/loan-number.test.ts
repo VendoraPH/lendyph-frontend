@@ -60,3 +60,11 @@ test("the Loans list's Auto-Pay dialog names the loan by its display number", ()
   const page = readFileSync(join(process.cwd(), "src/app/(app)/loans/page.tsx"), "utf8");
   assert.match(page, /loanAccountNumber: loanNumberLabel\(loan\)/);
 });
+
+test("an existing loan registered in the app reads by its EXST- number, never its LA- application number (All Loans' Loan No. column)", () => {
+  assert.equal(
+    loanNumberLabel({ display_number: "EXST-00002", loan_account_number: "EXST-00002", application_number: "LA-000007" }),
+    "EXST-00002",
+  );
+  assert.equal(loanNumberLabel({ loan_account_number: "EXST-00002", application_number: "LA-000007" }), "EXST-00002");
+});
