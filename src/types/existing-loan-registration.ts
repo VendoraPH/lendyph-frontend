@@ -38,7 +38,8 @@ export type ReconciliationComponent = "principal" | "interest" | "penalty" | "in
 
 /** Step 2 as saved (`RegistrationRegistrar::details()`). */
 export interface RegistrationDetails {
-  external_loan_no: string;
+  /** The client's old number, optional; the loan's own number is assigned when it is saved. */
+  external_loan_no: string | null;
   loan_product_id: number;
   principal_amount: string;
   interest_rate: string;

@@ -78,7 +78,7 @@ export const EXISTING_LOAN_STEPS: readonly FormStepDef[] = [
   {
     id: "member",
     title: "Member and loan",
-    description: "Who the loan belongs to and its number in your records.",
+    description: "Who the loan belongs to, its number and the product.",
     fields: ["borrower_id", "external_loan_no", "loan_product_id", "purpose"],
   },
   {
@@ -111,7 +111,7 @@ export const EXISTING_LOAN_STEPS: readonly FormStepDef[] = [
 export const FIELD_LABELS: Readonly<Record<ExistingLoanField, string>> = {
   borrower_id: "Member",
   loan_product_id: "Loan Product",
-  external_loan_no: "Loan No.",
+  external_loan_no: "Previous loan no.",
   purpose: "Purpose",
   principal_amount: "Loan Amount",
   interest_rate: "Interest Rate",
@@ -131,7 +131,6 @@ export const FIELD_LABELS: Readonly<Record<ExistingLoanField, string>> = {
 
 const REQUIRED: readonly ExistingLoanField[] = [
   "borrower_id",
-  "external_loan_no",
   "loan_product_id",
   "principal_amount",
   "interest_rate",
@@ -184,7 +183,7 @@ export function existingLoanRequest(form: ExistingLoanForm): ExistingLoanRequest
   return {
     borrower_id: form.borrower_id,
     loan_product_id: form.loan_product_id,
-    external_loan_no: form.external_loan_no.trim(),
+    external_loan_no: optional(form.external_loan_no),
     purpose: optional(form.purpose),
     principal_amount: form.principal_amount.trim(),
     interest_rate: form.interest_rate.trim(),

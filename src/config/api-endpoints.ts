@@ -123,6 +123,8 @@ export const API_ENDPOINTS = {
   EXISTING_LOANS: {
     PREVIEW: "/existing-loans/preview",
     CREATE: "/existing-loans",
+    /** The Loan No. the next save would get (`{ next: "EXST-00012" }`); reserves nothing. */
+    NEXT_NUMBER: "/existing-loans/next-number",
   },
   /**
    * The Existing Loans Registration wizard: drafts, their steps, the replay's

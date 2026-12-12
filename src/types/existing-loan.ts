@@ -11,7 +11,8 @@
 export interface ExistingLoanRequest {
   borrower_id: number;
   loan_product_id: number;
-  external_loan_no: string;
+  /** The client's old number, optional. The loan's own number is assigned by the server on save and is never sent. */
+  external_loan_no: string | null;
   purpose: string | null;
   principal_amount: string;
   interest_rate: string;

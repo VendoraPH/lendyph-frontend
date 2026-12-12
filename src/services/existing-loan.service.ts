@@ -19,4 +19,12 @@ export const existingLoanService = {
    */
   create: (data: ExistingLoanRequest) =>
     api.post<ExistingLoanCreated>(API_ENDPOINTS.EXISTING_LOANS.CREATE, data),
+
+  /**
+   * `GET /existing-loans/next-number`: the Loan No. the next registration would
+   * get. Read-only; it reserves nothing, so the saved loan may get a later one.
+   * The answer is returned as the server sent it; `readNextNumber` reads it.
+   */
+  nextNumber: (signal?: AbortSignal) =>
+    api.rawGet<unknown>(API_ENDPOINTS.EXISTING_LOANS.NEXT_NUMBER, { signal }),
 };

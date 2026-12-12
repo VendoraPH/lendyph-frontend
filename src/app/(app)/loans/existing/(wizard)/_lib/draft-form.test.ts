@@ -184,3 +184,17 @@ test("a saved catalog fee reads back with its id, and is unchanged until its sta
   form.fees[0].status = "paid_separately";
   assert.equal(stepChanged("fees", form, saved), true);
 });
+
+test("the previous loan no. is optional and the details body never carries a loan number of the server's own", () => {
+  const form = formFromDraft(draft());
+  assert.equal(stepBody("details", form).external_loan_no, "BC-07");
+  const blank = { ...form, details: { ...form.details, external_loan_no: "  " } };
+  const body = stepBody("details", blank);
+  assert.equal(body.external_loan_no, null);
+  for (const key of ["loan_account_number", "loan_number", "display_number", "next", "number"]) {
+    assert.equal(key in body, false, key);
+  }
+  const noOldNumber = draft();
+  noOldNumber.steps.details = { ...(noOldNumber.steps.details as RegistrationDetails), external_loan_no: null };
+  assert.equal(formFromDraft(noOldNumber).details.external_loan_no, "");
+});

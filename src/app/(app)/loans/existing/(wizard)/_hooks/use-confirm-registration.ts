@@ -4,6 +4,7 @@ import { useSubmitPhase } from "@/hooks/use-submit-phase";
 import { mintIdempotencyKey } from "@/lib/idempotency-key";
 import { notifySuccess } from "@/lib/notify";
 import { existingLoanRegistrationService } from "@/services/existing-loan-registration.service";
+import { savedMessage } from "../../_lib/next-number";
 import { keyAfterFailure, keyForAttempt } from "../_lib/confirm-attempt";
 
 /**
@@ -28,7 +29,8 @@ export function useConfirmRegistration(id: number, onFailed: (err: unknown) => v
       .then((res) => {
         lock.move("success");
         keyRef.current = null;
-        notifySuccess(res.message);
+        // The number the server assigned, which may differ from the preview.
+        notifySuccess(res.data.display_number ? savedMessage(res.data.display_number, "registered") : res.message);
         router.push(`/loans/${res.data.id}`);
       })
       .catch((err: unknown) => {

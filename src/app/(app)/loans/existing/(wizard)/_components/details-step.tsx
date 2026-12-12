@@ -23,6 +23,8 @@ import {
   toggleId,
 } from "../_lib/details-extras";
 import { productDefaultFrequency } from "../../_lib/existing-loan-form";
+import { PREVIOUS_NUMBER_HINT, PREVIOUS_NUMBER_LABEL, type NextNumberView } from "../../_lib/next-number";
+import { LoanNumberField } from "../../_components/loan-number-field";
 import { useMemberCollaterals } from "../_hooks/use-member-collaterals";
 import { CoMakersField } from "./co-makers-field";
 import { CollateralField } from "./collateral-field";
@@ -56,7 +58,10 @@ export function DetailsStep({
   onOfficerChange,
   today,
   savedCoMakers,
+  numberView,
 }: WizardStepProps & {
+  /** The server's preview of this loan's number (read-only). */
+  numberView: NextNumberView;
   products: readonly LoanProduct[];
   productsNote: string | null;
   officer: StaffMember | null;
@@ -84,12 +89,12 @@ export function DetailsStep({
 
   return (
     <div className={FORM_STEP_GRID.grid}>
+      <LoanNumberField id="registration-loan-no" view={numberView} />
       <FormInput
-        id="registration-loan-no"
+        id="registration-previous-loan-no"
         field="external_loan_no"
-        label="Loan No."
-        required
-        hint="The loan's number in your records"
+        label={PREVIOUS_NUMBER_LABEL}
+        hint={PREVIOUS_NUMBER_HINT}
         maxLength={50}
         value={d.external_loan_no}
         onChange={(v) => set("external_loan_no", v)}

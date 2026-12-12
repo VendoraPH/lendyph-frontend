@@ -155,3 +155,18 @@ test("the frequency defaults to the product's own", () => {
   assert.equal(productDefaultFrequency(product({ frequencies: ["daily", "monthly"] })), "daily");
   assert.equal(productDefaultFrequency(product({ payment_frequency: undefined })), "monthly");
 });
+
+test("the previous loan no. is optional: blank goes up as null and never blocks the save", () => {
+  const blankNo = { ...filled(), external_loan_no: "   " };
+  assert.deepEqual(missingFields(blankNo), {});
+  assert.equal(existingLoanRequest(blankNo)?.external_loan_no, null);
+  assert.equal(missingFields(emptyExistingLoanForm(TODAY)).external_loan_no, undefined);
+});
+
+test("the body never carries a loan number of the server's own", () => {
+  const body = existingLoanRequest(filled());
+  assert.ok(body);
+  for (const key of ["loan_account_number", "loan_number", "display_number", "next", "number"]) {
+    assert.equal(key in body, false, key);
+  }
+});

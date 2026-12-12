@@ -7,6 +7,7 @@ import { rateWithPeriod, readTermUnit, termUnitNoun } from "@/lib/loan-terms";
 import type { LoanProduct } from "@/types/loan";
 import type { RegistrationDraft, RegistrationPreview } from "@/types/existing-loan-registration";
 import { usePermission } from "@/hooks";
+import { numberForReview, type NextNumberView } from "../../_lib/next-number";
 import { chargeDisclosure } from "../_lib/confirm-attempt";
 import { reviewCoMakers, reviewCollaterals } from "../_lib/details-extras";
 import { useMemberCollaterals } from "../_hooks/use-member-collaterals";
@@ -34,7 +35,10 @@ export function ReviewStep({
   onAnswer,
   answerError,
   blocker,
+  numberView,
 }: {
+  /** The server's preview of the loan's number; the saved loan may take a later one. */
+  numberView: NextNumberView;
   draft: RegistrationDraft;
   preview: RegistrationPreview | null;
   previewLoading: boolean;
@@ -76,7 +80,8 @@ export function ReviewStep({
       <ReviewSection title="Original Details" step="details" onEdit={onEdit}>
         {d ? (
           <FigureGrid>
-            <Figure label="Loan No." value={d.external_loan_no} />
+            <Figure label="Loan No." value={numberForReview(numberView)} />
+            <Figure label="Previous Loan No." value={d.external_loan_no || "—"} />
             <Figure label="Loan Product" value={product?.name ?? "—"} />
             <Figure label="Original Loan Amount" value={peso(d.principal_amount)} />
             <Figure label="Interest Rate" value={rateWithPeriod(d.interest_rate, product?.interest_rate_frequency)} />

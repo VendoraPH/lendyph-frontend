@@ -17,6 +17,7 @@ import { existingLoanRegistrationService } from "@/services/existing-loan-regist
 import type { RegistrationAdjustment, RegistrationDraft } from "@/types/existing-loan-registration";
 import type { StaffMember } from "@/types/staff";
 import { useLoanProducts } from "@/app/(app)/loans/reminders/_hooks/use-loan-products";
+import { useNextLoanNumber } from "../../_hooks/use-next-loan-number";
 import { useConfirmRegistration } from "../_hooks/use-confirm-registration";
 import { useRegistrationPreview } from "../_hooks/use-registration-preview";
 import { useWizardDraft } from "../_hooks/use-wizard-draft";
@@ -83,9 +84,12 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
     previewReady(completed) && stepId !== "member" && stepId !== "details",
     (err) => wizard.failed(err, [], "We couldn't work out the figures. Please try again."),
   );
-  const confirmation = useConfirmRegistration(draft.id, (err) =>
-    wizard.failed(err, ["in_opening_balances"], "We couldn't save the loan. Please try again."),
-  );
+  const nextNumber = useNextLoanNumber();
+  const confirmation = useConfirmRegistration(draft.id, (err) => {
+    // A refused or raced save may have moved the next number.
+    nextNumber.refresh();
+    wizard.failed(err, ["in_opening_balances"], "We couldn't save the loan. Please try again.");
+  });
   const canListProducts = can("loans:view");
   const { products, error: productsError } = useLoanProducts(canListProducts);
   const previewProps = { preview: preview.preview, previewLoading: preview.loading, previewError: preview.error, onRetryPreview: preview.retry };
@@ -171,6 +175,7 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
           // Review reads the replay again, so its schedule is the one after
           // the latest reconciliation adjustments, never step 4's.
           if (next === "review") preview.retry();
+          if (next === "details" || next === "review") nextNumber.refresh();
         }}
         backLabel="Previous"
         nextLabel="Continue"
@@ -210,6 +215,7 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
             onOfficerChange={setOfficer}
             today={today}
             savedCoMakers={draft.co_makers ?? []}
+            numberView={nextNumber.view}
           />
         </FormStep>
         <FormStep id="fees">
@@ -253,6 +259,7 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
         <FormStep id="review">
           <ReviewStep
             {...previewProps}
+            numberView={nextNumber.view}
             draft={draft}
             products={products}
             officerName={officer?.full_name ?? null}
