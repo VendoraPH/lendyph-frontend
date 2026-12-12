@@ -44,6 +44,8 @@ function errorsMessage(errors: unknown): string | null {
 }
 
 function displayNumberOf(value: unknown): string | null {
+  // Several matches may come as a list: the first is named, and the sentence says how many more.
+  if (Array.isArray(value)) return displayNumberOf(value[0]);
   if (typeof value !== "object" || value === null || !("display_number" in value)) return null;
   const n = (value as { display_number: unknown }).display_number;
   return typeof n === "string" && n.trim() !== "" ? n : null;
@@ -60,6 +62,25 @@ export function previewDuplicate(preview: Pick<ExistingLoanPreview, "possible_du
 /** The preview's warnings without the duplicate sentence, which the notice above Save shows instead. */
 export function warningsWithoutDuplicate<T extends { field: string | null }>(warnings: readonly T[]): T[] {
   return warnings.filter((w) => w.field !== POSSIBLE_DUPLICATE_CODE);
+}
+
+/**
+ * What a "Save anyway" confirmation is for: the member, release date and
+ * amount the duplicate check compares. A confirmation holds only while these
+ * are as they were when it was given; change any one and the server is asked
+ * again. Compared as typed, so even a reformatted amount asks again.
+ */
+export function duplicateIdentity(entry: {
+  borrower_id: number | null;
+  date_released: string;
+  principal_amount: string;
+}): string {
+  return JSON.stringify([entry.borrower_id, entry.date_released.trim(), entry.principal_amount.trim()]);
+}
+
+/** Whether a confirmation given for `confirmedFor` still holds for the entry as it stands. */
+export function confirmationHolds(confirmedFor: string | null, current: string): boolean {
+  return confirmedFor !== null && confirmedFor === current;
 }
 
 /** The body for "Save anyway": the same entry, confirmed. */

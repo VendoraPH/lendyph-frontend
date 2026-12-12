@@ -19,10 +19,10 @@ import type { StaffMember } from "@/types/staff";
 import { useLoanProducts } from "@/app/(app)/loans/reminders/_hooks/use-loan-products";
 import { useNextLoanNumber } from "../../_hooks/use-next-loan-number";
 import { keepKeyAfterFailure } from "@/hooks/use-submit-guard";
-import { duplicateRefusal } from "../../_lib/duplicate";
+import { confirmationHolds, duplicateRefusal } from "../../_lib/duplicate";
 import { useConfirmRegistration } from "../_hooks/use-confirm-registration";
 import { useRegistrationPreview } from "../_hooks/use-registration-preview";
-import { useWizardDraft } from "../_hooks/use-wizard-draft";
+import { useWizardDraft, wizardIdentity } from "../_hooks/use-wizard-draft";
 import { confirmBlocker, confirmBody, defaultOpeningAnswer } from "../_lib/confirm-attempt";
 import { stepChanged } from "../_lib/draft-form";
 import { EXISTING_LOANS_HREF } from "../_lib/list-query";
@@ -87,16 +87,17 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
     (err) => wizard.failed(err, [], "We couldn't work out the figures. Please try again."),
   );
   const nextNumber = useNextLoanNumber();
-  // Set by "Save anyway" on Confirm & Save, and kept while a retry of that
-  // attempt may still replay it; a definite refusal drops it.
-  const confirmedDuplicate = useRef(false);
+  // Set only by "Save anyway" on Confirm & Save, for that member, release date
+  // and amount, and kept while a retry of that attempt may still replay it. A
+  // definite refusal drops it, and so does changing any of the three.
+  const confirmedDuplicate = useRef<string | null>(null);
   const confirmation = useConfirmRegistration(draft.id, (err) => {
     // A refused or raced save may have moved the next number.
     nextNumber.refresh();
-    if (!keepKeyAfterFailure(err)) confirmedDuplicate.current = false;
+    if (!keepKeyAfterFailure(err)) confirmedDuplicate.current = null;
     const refused = duplicateRefusal(err);
     if (refused) {
-      wizard.setDuplicate({ notice: refused, origin: "confirm" });
+      wizard.setDuplicate({ notice: refused, origin: "confirm", identity: wizardIdentity(wizard.form) });
       return;
     }
     wizard.failed(err, ["in_opening_balances"], "We couldn't save the loan. Please try again.");
@@ -159,9 +160,10 @@ export function RegistrationWizard({ initial }: { initial: RegistrationDraft }) 
   }
 
   function runConfirm(saveAnyway: boolean) {
-    if (saveAnyway) confirmedDuplicate.current = true;
+    const identity = wizardIdentity(form);
+    if (saveAnyway) confirmedDuplicate.current = identity;
     wizard.setDuplicate(null);
-    confirmation.confirm(confirmBody(question.answer_required, answer, confirmedDuplicate.current));
+    confirmation.confirm(confirmBody(question.answer_required, answer, confirmationHolds(confirmedDuplicate.current, identity)));
   }
 
   /** "Save anyway": a step's save again with the confirmation, then on to the next step; Confirm & Save again with it. */

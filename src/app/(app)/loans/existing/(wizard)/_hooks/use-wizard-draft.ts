@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { getErrorMessage, validationErrors } from "@/lib/api-error";
 import { notifyWarning } from "@/lib/notify";
-import { duplicateRefusal, type DuplicateNotice } from "../../_lib/duplicate";
+import { duplicateIdentity, duplicateRefusal, type DuplicateNotice } from "../../_lib/duplicate";
 import { existingLoanRegistrationService } from "@/services/existing-loan-registration.service";
 import type { RegistrationDraft, RegistrationServerStep } from "@/types/existing-loan-registration";
 import { errorsWithout, firstMessages, formAfterSave, formFromDraft, stepBody, withoutKeys, type WizardForm } from "../_lib/draft-form";
@@ -24,7 +24,17 @@ const fieldsOf = (step: RegistrationServerStep): readonly string[] => WIZARD_STE
 export interface DuplicateAsk {
   notice: DuplicateNotice;
   origin: RegistrationServerStep | "confirm";
+  /** The member, release date and amount it was asked for (`duplicateIdentity`): it is dropped when any changes. */
+  identity: string;
 }
+
+/** The wizard form's member, release date and amount, as the duplicate check compares them. */
+export const wizardIdentity = (form: WizardForm): string =>
+  duplicateIdentity({
+    borrower_id: form.borrower_id,
+    date_released: form.details.date_released,
+    principal_amount: form.details.principal_amount,
+  });
 
 /**
  * The draft as the server holds it, the form as typed, and saving one step
@@ -57,8 +67,8 @@ export function useWizardDraft(
 
   function update(change: (form: WizardForm) => WizardForm, ...fields: string[]) {
     setForm(change);
-    // An edit to the step that was refused for a duplicate withdraws the question.
-    setDuplicate((d) => (d && d.origin !== "confirm" ? null : d));
+    // A change to the member, release date or amount withdraws the question.
+    setDuplicate((d) => (d && d.identity !== wizardIdentity(change(form)) ? null : d));
     if (fields.length > 0) setErrors((e) => withoutKeys(e, fields));
   }
 
@@ -117,7 +127,7 @@ export function useWizardDraft(
         },
         (err: unknown) => {
           const refused = duplicateRefusal(err);
-          if (refused) setDuplicate({ notice: refused, origin: step });
+          if (refused) setDuplicate({ notice: refused, origin: step, identity: wizardIdentity(form) });
           else failed(err, fieldsOf(step));
           return false;
         },
