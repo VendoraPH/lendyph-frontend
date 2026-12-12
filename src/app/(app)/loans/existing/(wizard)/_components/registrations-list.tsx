@@ -35,6 +35,7 @@ import {
   readTab,
   registrationHref,
   rowActions,
+  rowLoanNumber,
   rowOutstanding,
   rowStatusLabel,
   type RegistrationTab,
@@ -262,7 +263,7 @@ function RegistrationsTable({
             const actions = rowActions(row, canCreate);
             return (
               <TableRow key={row.id}>
-                <TableCell className="font-medium">{row.loan_number ?? "—"}</TableCell>
+                <TableCell className="font-medium">{rowLoanNumber(row)}</TableCell>
                 <TableCell>
                   {row.member ? (
                     <div className="min-w-0">

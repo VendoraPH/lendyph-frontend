@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { getErrorMessage, validationErrors } from "@/lib/api-error";
 import { notifyWarning } from "@/lib/notify";
+import { duplicateIdentity, duplicateRefusal, type DuplicateNotice } from "../../_lib/duplicate";
 import { existingLoanRegistrationService } from "@/services/existing-loan-registration.service";
 import type { RegistrationDraft, RegistrationServerStep } from "@/types/existing-loan-registration";
 import { errorsWithout, firstMessages, formAfterSave, formFromDraft, stepBody, withoutKeys, type WizardForm } from "../_lib/draft-form";
@@ -18,6 +19,22 @@ import {
 import { WIZARD_STEPS, looseMessages } from "../_lib/wizard-steps";
 
 const fieldsOf = (step: RegistrationServerStep): readonly string[] => WIZARD_STEPS.find((s) => s.id === step)?.fields ?? [];
+
+/** A likely duplicate the server refused, waiting on "Save anyway": from a step's save or from Confirm & Save. */
+export interface DuplicateAsk {
+  notice: DuplicateNotice;
+  origin: RegistrationServerStep | "confirm";
+  /** The member, release date and amount it was asked for (`duplicateIdentity`): it is dropped when any changes. */
+  identity: string;
+}
+
+/** The wizard form's member, release date and amount, as the duplicate check compares them. */
+export const wizardIdentity = (form: WizardForm): string =>
+  duplicateIdentity({
+    borrower_id: form.borrower_id,
+    date_released: form.details.date_released,
+    principal_amount: form.details.principal_amount,
+  });
 
 /**
  * The draft as the server holds it, the form as typed, and saving one step
@@ -46,9 +63,12 @@ export function useWizardDraft(
   const [version, setVersion] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [duplicate, setDuplicate] = useState<DuplicateAsk | null>(null);
 
   function update(change: (form: WizardForm) => WizardForm, ...fields: string[]) {
     setForm(change);
+    // A change to the member, release date or amount withdraws the question.
+    setDuplicate((d) => (d && d.identity !== wizardIdentity(change(form)) ? null : d));
     if (fields.length > 0) setErrors((e) => withoutKeys(e, fields));
   }
 
@@ -82,10 +102,12 @@ export function useWizardDraft(
     toast.error(getErrorMessage(err, fallback));
   }
 
-  function saveStep(step: RegistrationServerStep): Promise<boolean> {
+  /** `extra` rides on the step's body: `{ confirm_duplicate: true }` for "Save anyway". */
+  function saveStep(step: RegistrationServerStep, extra?: { confirm_duplicate: true }): Promise<boolean> {
     setSaving(true);
+    setDuplicate(null);
     return existingLoanRegistrationService
-      .saveStep(draft.id, step, stepBody(step, form))
+      .saveStep(draft.id, step, { ...stepBody(step, form), ...extra })
       .then(
         (res) => {
           setDraft(res.data);
@@ -104,7 +126,9 @@ export function useWizardDraft(
           return true;
         },
         (err: unknown) => {
-          failed(err, fieldsOf(step));
+          const refused = duplicateRefusal(err);
+          if (refused) setDuplicate({ notice: refused, origin: step, identity: wizardIdentity(form) });
+          else failed(err, fieldsOf(step));
           return false;
         },
       )
@@ -160,6 +184,8 @@ export function useWizardDraft(
     update,
     saveStep,
     saving,
+    duplicate,
+    setDuplicate,
     version,
     notice,
     reload,

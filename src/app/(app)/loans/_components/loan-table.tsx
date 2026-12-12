@@ -9,6 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { loanNumberLabel } from "@/lib/loan-number";
 import { ArrowDown, ArrowUp, ArrowUpDown, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PermissionButton } from "@/components/common";
@@ -72,6 +73,8 @@ export function LoanTable({
     <Table>
       <TableHeader>
         <TableRow>
+          {/* The loan's own number (EXST-, LN- or an imported Loan No.); the list sorts only by application number, so this heading isn't a sort button. */}
+          <TableHead>Loan No.</TableHead>
           {COLUMNS.map((col) => {
             const isActive = sort.key === col.key;
             const Icon = !isActive
@@ -112,7 +115,10 @@ export function LoanTable({
             className="cursor-pointer hover:bg-muted/50"
             onClick={() => onRowClick(loan.id)}
           >
-            <TableCell className="font-mono text-sm">
+            <TableCell className="font-mono text-sm font-medium">
+              {loanNumberLabel(loan)}
+            </TableCell>
+            <TableCell className="font-mono text-sm text-muted-foreground">
               {loan.application_number}
             </TableCell>
             <TableCell className="font-medium">
@@ -183,7 +189,7 @@ export function LoanTable({
         {loans.length === 0 && (
           <TableRow>
             <TableCell
-              colSpan={COLUMNS.length + (onAutoPayClick ? 2 : 1)}
+              colSpan={COLUMNS.length + (onAutoPayClick ? 3 : 2)}
               className="h-24 text-center text-muted-foreground"
             >
               {emptyIllustration && hasIllustration(emptyIllustration) && (

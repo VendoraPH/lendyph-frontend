@@ -97,3 +97,9 @@ test("the disclosure names the server's fee, and says no charge applies at ₱0.
   assert.equal(chargeDisclosure("0", peso), "No registration charge applies to this site.");
   assert.equal(chargeDisclosure("0.50", peso).includes("₱0.50"), true);
 });
+
+test("Save anyway adds confirm_duplicate to the confirm body, with or without the opening answer", () => {
+  assert.deepEqual(confirmBody(false, null), {});
+  assert.deepEqual(confirmBody(false, null, true), { confirm_duplicate: true });
+  assert.deepEqual(confirmBody(true, false, true), { in_opening_balances: false, confirm_duplicate: true });
+});

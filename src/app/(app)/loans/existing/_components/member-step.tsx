@@ -6,9 +6,14 @@ import { FORM_STEP_GRID } from "@/lib/form-stepper";
 import type { MemberOption } from "@/hooks/use-member-search";
 import type { LoanProduct } from "@/types/loan";
 import { describedBy, FieldShell } from "./field-shell";
+import { LoanNumberField } from "./loan-number-field";
+import { PREVIOUS_NUMBER_HINT, PREVIOUS_NUMBER_LABEL, type NextNumberView } from "../_lib/next-number";
 import type { StepProps } from "./step-props";
 
-/** Step 1: the member, the Loan No. from the coop's records, the product and the purpose. */
+/**
+ * Step 1: the member, the Loan No. (the server's, read-only), the client's
+ * previous loan no. (optional), the product and the purpose.
+ */
 export function MemberStep({
   form,
   errors,
@@ -19,7 +24,9 @@ export function MemberStep({
   products,
   productsNote,
   onProductChange,
+  numberView,
 }: StepProps & {
+  numberView: NextNumberView;
   member: MemberOption | null;
   onMemberChange: (member: MemberOption | null) => void;
   canSearchMembers: boolean;
@@ -44,23 +51,24 @@ export function MemberStep({
         />
       </FieldShell>
 
+      <LoanNumberField id="existing-loan-no" view={numberView} />
+
       <FieldShell
-        id="existing-loan-no"
+        id="existing-previous-loan-no"
         field="external_loan_no"
-        label="Loan No."
-        required
-        hint="The loan's number in your records"
+        label={PREVIOUS_NUMBER_LABEL}
+        hint={PREVIOUS_NUMBER_HINT}
         error={errors.external_loan_no}
       >
         <Input
-          id="existing-loan-no"
+          id="existing-previous-loan-no"
           name="external_loan_no"
           maxLength={50}
           autoComplete="off"
           value={form.external_loan_no}
           onChange={(e) => setField("external_loan_no", e.target.value)}
           aria-invalid={!!errors.external_loan_no || undefined}
-          aria-describedby={describedBy("existing-loan-no", true, !!errors.external_loan_no)}
+          aria-describedby={describedBy("existing-previous-loan-no", true, !!errors.external_loan_no)}
         />
       </FieldShell>
 

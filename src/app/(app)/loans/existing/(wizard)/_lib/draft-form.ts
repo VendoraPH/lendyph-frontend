@@ -122,7 +122,7 @@ export function formFromDraft(draft: RegistrationDraft): WizardForm {
     borrower_id: steps.member?.borrower_id ?? draft.member?.id ?? null,
     details: d
       ? {
-          external_loan_no: d.external_loan_no,
+          external_loan_no: text(d.external_loan_no),
           loan_product_id: d.loan_product_id,
           principal_amount: d.principal_amount,
           interest_rate: d.interest_rate,
@@ -184,7 +184,7 @@ export function stepBody(step: RegistrationServerStep, form: WizardForm): Record
     case "details": {
       const d = form.details;
       return {
-        external_loan_no: d.external_loan_no.trim(),
+        external_loan_no: orNull(d.external_loan_no),
         loan_product_id: d.loan_product_id,
         principal_amount: d.principal_amount.trim(),
         interest_rate: d.interest_rate.trim(),

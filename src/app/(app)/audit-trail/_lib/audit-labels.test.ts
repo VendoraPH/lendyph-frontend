@@ -651,12 +651,10 @@ test("a payout's reference recorded after the transfer reads in words", () => {
   assert.equal(auditActionLabel("savings_payout_reference_recorded"), "Payout reference recorded");
 });
 
-test("Menu Visibility's three actions read in words", () => {
-  assert.equal(auditActionLabel("menu_visibility_override_granted"), "Menu Visibility opened with the administrator password");
-  assert.equal(auditActionLabel("menu_visibility_override_refused"), "Menu Visibility password refused");
+test("the administrator override's actions read in words, naming neither page it opens", () => {
+  // The same override opens Menu Visibility and Vendora Billing Link, so its rows name neither page.
+  assert.equal(auditActionLabel("menu_visibility_override_granted"), "Administrator override opened");
+  assert.equal(auditActionLabel("menu_visibility_override_refused"), "Administrator override password refused");
+  assert.equal(auditActionLabel("menu_visibility_override_ended"), "Administrator override ended");
   assert.equal(auditActionLabel("menu_visibility_changed"), "Menu visibility changed");
-});
-
-test("ending Menu Visibility access with Lock reads in words", () => {
-  assert.equal(auditActionLabel("menu_visibility_override_ended"), "Menu Visibility access ended");
 });

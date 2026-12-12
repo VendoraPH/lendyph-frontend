@@ -1,4 +1,5 @@
 import { AlertCircle, AlertTriangle, Info, RefreshCw } from "lucide-react";
+import { warningsWithoutDuplicate } from "../_lib/duplicate";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -43,11 +44,11 @@ function ReadyPreview({ preview }: { preview: ExistingLoanPreview }) {
   const t = preview.totals;
   return (
     <div className="space-y-4">
-      {preview.warnings.length > 0 ? (
+      {warningsWithoutDuplicate(preview.warnings).length > 0 ? (
         <div role="status" className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-500/40 dark:bg-amber-500/10">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
           <ul className="space-y-1">
-            {preview.warnings.map((w, i) => (
+            {warningsWithoutDuplicate(preview.warnings).map((w, i) => (
               <li key={i}>{w.message}</li>
             ))}
           </ul>
