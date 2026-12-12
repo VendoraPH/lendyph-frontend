@@ -351,7 +351,7 @@ export function StepPhotoIds({
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold">
-            Valid IDs <span className="text-destructive">*</span>
+            Valid IDs <span className="text-xs font-normal text-muted-foreground">(optional)</span>
           </h3>
           <Button type="button" variant="outline" size="sm" onClick={addValidId}>
             <Plus className="h-3.5 w-3.5 mr-1" />
@@ -361,7 +361,7 @@ export function StepPhotoIds({
 
         {validIds.length === 0 ? (
           <p className="text-xs text-muted-foreground py-3 text-center border border-dashed rounded-md">
-            No IDs added yet. At least one valid ID (with a front photo) is required.
+            No IDs added yet. A valid ID is optional; add one now or give it to the branch later.
           </p>
         ) : (
           <div className="space-y-3">

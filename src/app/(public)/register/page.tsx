@@ -246,10 +246,9 @@ export default function RegisterPage() {
   };
 
   function handleNextPhotoIds() {
-    // KYC: at least one valid ID is required before review (mirrors the backend
-    // gate that blocks approving a registration with no ID), and every ID the
-    // applicant started must be complete. An ID left half-filled used to be
-    // dropped silently at submit, so the application "succeeded" without it.
+    // A valid ID is optional (LLMP-5), but every ID the applicant started must
+    // be complete. An ID left half-filled used to be dropped silently at
+    // submit, so the application "succeeded" without it.
     const { ok, errors } = validateValidIds(validIds);
     setValidIdErrors(errors);
     if (!ok) {
