@@ -13,9 +13,10 @@ import type { Action, Module } from "@/types";
  *   has never offered it, and a role keeps whatever it holds on save.
  * - `auto_credit` (`auto_credit:process`) is named so the catalog can list the
  *   API's full set; the matrix doesn't offer it either.
- * - `vendor_usage` (`vendor_usage:manage`, Settings → Vendora Billing Link) is
- *   seeded for super_admin alone and stays the Super Admin's: the matrix
- *   doesn't offer it, and a role keeps whatever it holds on save.
+ * - `vendor_usage` (`vendor_usage:manage`, Settings → Vendora Link's Billing
+ *   Link) and `vendor_settings` (`vendor_settings:manage`, its Settings Link)
+ *   are seeded for super_admin alone and stay the Super Admin's: the matrix
+ *   doesn't offer them, and a role keeps whatever it holds on save.
  *
  * `credit_scoring` is offered again: the backend seeds
  * `credit_scoring:view|override|settings` (admin and super_admin hold them by
@@ -60,7 +61,10 @@ import type { Action, Module } from "@/types";
  * backend seeds `existing_loans:view|create|reconcile` and `usage:view` for
  * admin and super_admin (migration 2026_12_09_100500).
  */
-export type UIModule = Exclude<Module, "collections" | "loan_adjustments" | "auto_credit" | "vendor_usage">;
+export type UIModule = Exclude<
+  Module,
+  "collections" | "loan_adjustments" | "auto_credit" | "vendor_usage" | "vendor_settings"
+>;
 
 // Applicable actions per module — only the actions that make sense for each area
 export const MODULE_ACTIONS: Record<UIModule, Action[]> = {

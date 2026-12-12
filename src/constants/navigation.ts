@@ -34,6 +34,7 @@ import { AMLA_RISK_RULES_PERMISSIONS } from "@/lib/amla/monitoring-access";
 import { AMLA_CTR_READ, AMLA_REPORT_READ, AMLA_STR_READ } from "@/lib/amla/case-access";
 import { EXECUTIVE_DASHBOARD_PERMISSION } from "@/app/(app)/dashboard/_lib/executive-access";
 import type { MenuModuleKey } from "./menu-modules";
+import type { RuntimeFeatureKey } from "@/lib/runtime-features";
 
 export interface NavSubItem {
   title: string;
@@ -66,6 +67,11 @@ export interface NavSubItem {
    * Settings page of a module (Accounting, Savings). Hidden with it.
    */
   module?: MenuModuleKey;
+  /**
+   * The runtime feature this page belongs to (`useFeature`): its build flag
+   * puts it in the menu, and it goes while the site switches the feature off.
+   */
+  feature?: RuntimeFeatureKey;
 }
 
 export interface NavItem {
@@ -108,17 +114,20 @@ export interface NavItem {
 /**
  * The menu without the modules Menu Visibility hides: a hidden section goes
  * with its pages, and a hidden page (a submenu with its own switch, a
- * module's Settings page) goes alone. Permissions are checked afterwards, as
+ * module's Settings page) goes alone. A page of a runtime feature the site
+ * switched off (`featureOn`) goes too. Permissions are checked afterwards, as
  * before.
  */
-export function visibleNav(menu: readonly NavItem[], isHidden: (key: MenuModuleKey) => boolean): NavItem[] {
+export function visibleNav(
+  menu: readonly NavItem[],
+  isHidden: (key: MenuModuleKey) => boolean,
+  featureOn: (key: RuntimeFeatureKey) => boolean = () => true,
+): NavItem[] {
+  const shown = (child: NavSubItem) =>
+    (!child.module || !isHidden(child.module)) && (!child.feature || featureOn(child.feature));
   return menu
     .filter((item) => !item.module || !isHidden(item.module))
-    .map((item) =>
-      item.children
-        ? { ...item, children: item.children.filter((child) => !child.module || !isHidden(child.module)) }
-        : item,
-    );
+    .map((item) => (item.children ? { ...item, children: item.children.filter(shown) } : item));
 }
 
 /** Whether the menu shows a section: its permission (or one of its pages) and everything it also requires. */
@@ -199,6 +208,7 @@ export const INTERBRANCH_TRANSFERS_NAV: NavSubItem = {
   title: "Interbranch Transfers",
   href: "/accounting/interbranch-transfers",
   permission: "interbranch_transfers:view",
+  feature: "multi_branch",
 };
 
 /** Settings → Penalties, for `penalties:view`, shown only while its flag is on. */
@@ -207,6 +217,7 @@ export const PENALTIES_SETTINGS_NAV: NavSubItem = {
   href: "/settings/penalties",
   permission: "penalties:view",
   module: "loans",
+  feature: "penalty_configs",
 };
 
 /**
@@ -465,14 +476,26 @@ export const USAGE_SETTINGS_NAV: NavSubItem = {
 };
 
 /**
- * Settings → Vendora Billing Link (CRM sales wave S4): the usage feed for
- * Vendora's billing, for `vendor_usage:manage` (the Super Admin's). Changes
- * also need the administrator password, which the server checks.
+ * Who can open Settings → Vendora Link: a holder of either section's
+ * permission. The Billing Link's `vendor_usage:manage` counts only in a build
+ * with NEXT_PUBLIC_ENABLE_VENDOR_USAGE; the Settings Link's
+ * `vendor_settings:manage` has no build flag (the site's own switch decides,
+ * and the page leaves out a section whose API answers 404).
+ */
+export const VENDORA_LINK_PERMISSIONS: Permission[] = env.features.vendorUsage
+  ? ["vendor_usage:manage", "vendor_settings:manage"]
+  : ["vendor_settings:manage"];
+
+/**
+ * Settings → Vendora Link: the Billing Link (CRM sales wave S4, the usage feed
+ * for Vendora's billing) and the Settings Link (Vendora CRM's settings token),
+ * both the Super Admin's. Changes also need the administrator password, which
+ * the server checks.
  */
 export const VENDOR_USAGE_SETTINGS_NAV: NavSubItem = {
-  title: "Vendora Billing Link",
+  title: "Vendora Link",
   href: "/settings/vendor-usage",
-  permission: "vendor_usage:manage",
+  permission: VENDORA_LINK_PERMISSIONS,
 };
 
 export const SIDEBAR_NAV: NavItem[] = [
@@ -516,7 +539,7 @@ export const SIDEBAR_NAV: NavItem[] = [
       // binhs-coop only — gated on NEXT_PUBLIC_ENABLE_BINHS_AMORTIZATION at
       // build time. The route itself also 404s when the flag is off.
       ...(env.features.binhsAmortization
-        ? [{ title: "Amortization BINHS", href: "/loans/amortization-binhs" }]
+        ? [{ title: "Amortization BINHS", href: "/loans/amortization-binhs", feature: "binhs_amortization" as const }]
         : []),
       { title: "Restructure", href: "/loans/restructure", permission: "loans:restructure" },
       // Shown with `reminders:view`, which the server grants to admin and
@@ -738,9 +761,10 @@ export const SIDEBAR_NAV: NavItem[] = [
       // also needs branches:view_all, as the server does. No Menu Visibility
       // switch: it is one of Settings' own pages. Ships with the wizard's flag.
       ...(env.features.existingLoans ? [USAGE_SETTINGS_NAV] : []),
-      // What the site shares with Vendora's billing. No Menu Visibility switch:
-      // it is one of Settings' own pages. Gated on NEXT_PUBLIC_ENABLE_VENDOR_USAGE.
-      ...(env.features.vendorUsage ? [VENDOR_USAGE_SETTINGS_NAV] : []),
+      // What the site shares with Vendora, and the Settings Link Vendora CRM
+      // uses. No Menu Visibility switch: it is one of Settings' own pages. Its
+      // permissions carry the Billing Link's build flag (VENDORA_LINK_PERMISSIONS).
+      VENDOR_USAGE_SETTINGS_NAV,
     ],
   },
 ];

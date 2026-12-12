@@ -92,6 +92,10 @@ export type Module =
   // Vendora's billing, its token and allow-list. `vendor_usage:manage` only,
   // seeded for super_admin alone; changes also need the administrator password.
   | "vendor_usage"
+  // Settings → Vendora Link's Settings Link: the token Vendora CRM reads and
+  // changes this site's settings with. `vendor_settings:manage` only, seeded for
+  // super_admin alone; changes also need the administrator password.
+  | "vendor_settings"
   // ── Accounting ──
   //
   // Split across five modules rather than collapsed into one, because the

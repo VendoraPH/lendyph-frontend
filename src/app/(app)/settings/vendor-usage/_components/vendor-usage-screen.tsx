@@ -1,40 +1,60 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { notFound } from "next/navigation";
 import { Lock } from "lucide-react";
 import { AccessDenied } from "@/components/common/access-denied";
 import { PageFill, PageLoader, ScrollBox } from "@/components/common/page-fill";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { env } from "@/config/env";
+import { usePermission } from "@/hooks/use-permission";
 import { FIT_CLASSES } from "@/lib/page-fill";
 import { accessEndsText } from "@/app/(app)/settings/menu-visibility/_lib/menu-visibility-view";
 import { OverridePasswordDialog } from "@/app/(app)/settings/menu-visibility/_components/override-password-dialog";
+import { useAdminOverride } from "../_hooks/use-admin-override";
+import { useVendorSettingsLink } from "../_hooks/use-vendor-settings-link";
 import { useVendorUsageSettings } from "../_hooks/use-vendor-usage-settings";
-import { PAGE_TITLE, overrideState } from "../_lib/vendor-usage-view";
+import { PAGE_TITLE } from "../_lib/vendor-usage-view";
+import { TAB_LABELS, vendoraLinkOverride, vendoraLinkView, type VendoraLinkTab } from "../_lib/vendora-link-view";
 import { BilledEvents } from "./billed-events";
 import { LinkPanel } from "./link-panel";
 import { PullLog } from "./pull-log";
+import { SettingsLinkPanel } from "./settings-link-panel";
 import { TokenRevealDialog } from "./token-reveal-dialog";
 
-type Tab = "link" | "pulls" | "billed";
-const TABS: readonly Tab[] = ["link", "pulls", "billed"];
-
 const OVERRIDE_DESCRIPTION =
-  "The Vendora Billing Link decides what this site shares with Vendora's billing. Enter the administrator password to change it; access lasts a limited time, for this sign-in only.";
+  "The Vendora Link decides what this site shares with Vendora and whether Vendora CRM can change its settings. Enter the administrator password to change it; access lasts a limited time, for this sign-in only.";
+
+function LoadFailed({ what, onRetry }: { what: string; onRetry: () => void }) {
+  return (
+    <div role="alert" className="rounded-lg border p-4 text-sm">
+      <p>The {what} couldn&apos;t be loaded. Please try again.</p>
+      <Button variant="outline" className="mt-3" onClick={onRetry}>
+        Try again
+      </Button>
+    </div>
+  );
+}
 
 /**
- * Settings → Vendora Billing Link (CRM sales wave S4): the site's usage feed
- * for Vendora's billing. Anyone holding `vendor_usage:manage` can read it;
- * changes also need the administrator password, asked for when the server
- * wants it.
+ * Settings → Vendora Link: the Billing Link (CRM sales wave S4, the usage feed
+ * for Vendora's billing; `vendor_usage:manage` and its build flag) and the
+ * Settings Link (Vendora CRM's settings token; `vendor_settings:manage`). Each
+ * section shows only to its permission's holders, and goes while its API
+ * answers 404 (the site's switch off). Changes to either need the
+ * administrator password, asked for when the server wants it.
  */
 export function VendorUsageScreen() {
-  const page = useVendorUsageSettings();
-  const [tab, setTab] = useState<Tab>("link");
+  const { can } = usePermission();
+  const override = useAdminOverride();
+  const billing = useVendorUsageSettings(env.features.vendorUsage && can("vendor_usage:manage"), override);
+  const settingsLink = useVendorSettingsLink(can("vendor_settings:manage"), override);
+  const [picked, setPicked] = useState<VendoraLinkTab | null>(null);
   // The time the page last looked at the clock: set when the override's end
   // time passes, so "Changes are open" turns closed without a server answer.
   const [clock, setClock] = useState(0);
-  const overrideUntil = page.expiresAt ?? page.settings?.override_expires_at ?? null;
+  const overrideUntil = override.expiresAt ?? billing.settings?.override_expires_at ?? null;
   useEffect(() => {
     if (overrideUntil === null) return;
     const ends = Date.parse(overrideUntil);
@@ -42,12 +62,15 @@ export function VendorUsageScreen() {
     const handle = setTimeout(() => setClock(Date.now()), Math.max(0, ends - Date.now()) + 50);
     return () => clearTimeout(handle);
   }, [overrideUntil]);
-  if (page.status === "denied") return <AccessDenied pageName={PAGE_TITLE} />;
 
-  const settings = page.settings;
-  const override = overrideState(settings, page.expiresAt, clock);
-  const overrideOpen = override.open;
-  const endsAt = overrideOpen ? accessEndsText(override.until) : null;
+  const view = vendoraLinkView(billing.status, settingsLink.status);
+  if (override.denied || view.kind === "denied") return <AccessDenied pageName={PAGE_TITLE} />;
+  if (view.kind === "not_found") notFound();
+
+  const overrideNow = vendoraLinkOverride(billing.settings, override.expiresAt, override.lockedHere, clock);
+  const endsAt = overrideNow.open ? accessEndsText(overrideNow.until) : null;
+  const tabs = view.kind === "ready" ? view.tabs : [];
+  const tab = picked !== null && tabs.includes(picked) ? picked : (tabs[0] ?? null);
 
   return (
     <PageFill className="fit:gap-4">
@@ -55,14 +78,14 @@ export function VendorUsageScreen() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{PAGE_TITLE}</h1>
           <p className="text-sm text-muted-foreground">
-            The feed Vendora&rsquo;s billing reads to count this site&rsquo;s loan releases and existing loan
-            registrations, its token, every read, and the monthly usage file.
+            What this site shares with Vendora: the billing feed Vendora&rsquo;s billing reads, and the Settings Link
+            Vendora CRM manages this site&rsquo;s settings through.
           </p>
         </div>
-        {overrideOpen && (
+        {overrideNow.open && (
           <div className="flex items-center gap-3">
             <span className="text-sm text-muted-foreground">{endsAt ?? "Changes are open"}</span>
-            <Button variant="outline" onClick={page.lock} disabled={page.submitting}>
+            <Button variant="outline" onClick={override.lock} disabled={override.submitting}>
               <Lock className="h-4 w-4" aria-hidden="true" />
               Lock
             </Button>
@@ -70,50 +93,65 @@ export function VendorUsageScreen() {
         )}
       </div>
 
-      {page.status === "loading" && <PageLoader />}
+      {view.kind === "loading" && <PageLoader />}
 
-      {page.status === "error" && (
-        <div role="alert" className="shrink-0 rounded-lg border p-4 text-sm">
-          <p>The Vendora Billing Link couldn&apos;t be loaded. Please try again.</p>
-          <Button variant="outline" className="mt-3" onClick={page.retry}>
-            Try again
-          </Button>
-        </div>
-      )}
-
-      {page.status === "ready" && settings && (
+      {view.kind === "ready" && tab !== null && (
         <Tabs
           value={tab}
-          onValueChange={(next: string) => setTab(TABS.find((t) => t === next) ?? "link")}
+          onValueChange={(next: string) => setPicked(tabs.find((t) => t === next) ?? null)}
           className={FIT_CLASSES.section}
         >
           <TabsList className="shrink-0">
-            <TabsTrigger value="link">Link</TabsTrigger>
-            <TabsTrigger value="pulls">Pull log</TabsTrigger>
-            <TabsTrigger value="billed">Billed events</TabsTrigger>
+            {tabs.map((t) => (
+              <TabsTrigger key={t} value={t}>
+                {TAB_LABELS[t]}
+              </TabsTrigger>
+            ))}
           </TabsList>
-          <TabsContent value="link" className={FIT_CLASSES.section}>
-            <ScrollBox className="p-px">
-              <LinkPanel settings={settings} page={page} />
-            </ScrollBox>
-          </TabsContent>
-          <TabsContent value="pulls" className={FIT_CLASSES.section}>
-            <PullLog />
-          </TabsContent>
-          <TabsContent value="billed" className={FIT_CLASSES.section}>
-            <BilledEvents />
-          </TabsContent>
+          {tabs.includes("billing") && (
+            <TabsContent value="billing" className={FIT_CLASSES.section}>
+              <ScrollBox className="p-px">
+                {billing.settings && billing.status === "ready" ? (
+                  <LinkPanel settings={billing.settings} page={billing} />
+                ) : (
+                  <LoadFailed what="Billing Link" onRetry={billing.retry} />
+                )}
+              </ScrollBox>
+            </TabsContent>
+          )}
+          {tabs.includes("pulls") && (
+            <TabsContent value="pulls" className={FIT_CLASSES.section}>
+              <PullLog />
+            </TabsContent>
+          )}
+          {tabs.includes("billed") && (
+            <TabsContent value="billed" className={FIT_CLASSES.section}>
+              <BilledEvents />
+            </TabsContent>
+          )}
+          {tabs.includes("settings") && (
+            <TabsContent value="settings" className={FIT_CLASSES.section}>
+              <ScrollBox className="p-px">
+                {settingsLink.link && settingsLink.status === "ready" ? (
+                  <SettingsLinkPanel link={settingsLink.link} page={settingsLink} />
+                ) : (
+                  <LoadFailed what="Settings Link" onRetry={settingsLink.retry} />
+                )}
+              </ScrollBox>
+            </TabsContent>
+          )}
         </Tabs>
       )}
 
       <OverridePasswordDialog
-        open={page.askPassword}
-        onOpenChange={page.passwordDialog}
-        onUnlocked={page.unlocked}
-        onDenied={page.denied}
+        open={override.askPassword}
+        onOpenChange={override.passwordDialog}
+        onUnlocked={override.unlocked}
+        onDenied={override.deny}
         description={OVERRIDE_DESCRIPTION}
       />
-      <TokenRevealDialog reveal={page.reveal} onClose={page.closeReveal} />
+      <TokenRevealDialog reveal={billing.reveal} onClose={billing.closeReveal} />
+      <TokenRevealDialog reveal={settingsLink.reveal} onClose={settingsLink.closeReveal} noun="settings token" />
     </PageFill>
   );
 }

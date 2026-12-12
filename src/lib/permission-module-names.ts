@@ -22,6 +22,7 @@ export const PERMISSION_ACTION_WORDS: Readonly<Record<string, string>> = {
   "existing_loans:reconcile": "Add reconciliation adjustments",
   "usage:view": "View billable usage",
   "vendor_usage:manage": "Manage the Vendora Billing Link",
+  "vendor_settings:manage": "Manage the Vendora Settings Link",
 };
 
 /** Short words that stay lower case in a title, unless they come first. */

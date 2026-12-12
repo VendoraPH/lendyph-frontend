@@ -140,7 +140,7 @@ import { LoanCollateralsCard } from "./_components/loan-collaterals-card";
 import { ReleaseDeductions } from "./_components/release-deductions";
 import { FormulaSnapshot, type FormulaSnapshotItem } from "./_components/formula-snapshot";
 import { PenaltyTerms } from "@/components/loans/penalty-terms";
-import { env } from "@/config/env";
+import { useFeature } from "@/hooks/use-feature";
 import { ReleaseCoMakers } from "./_components/release-co-makers";
 import { ForwardToPicker } from "./_components/forward-to-picker";
 import {
@@ -784,6 +784,7 @@ export default function LoanDetailPage({
 
 function LoanDetail({ loanId }: { loanId: number }) {
   const router = useRouter();
+  const penaltyConfigs = useFeature("penalty_configs");
 
   const [loan, setLoan] = useState<Loan | undefined>();
   const [loading, setLoading] = useState(true);
@@ -3631,7 +3632,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
                   </p>
                 </div>
                 {/* The penalty terms the loan was created with, from the server. */}
-                {env.features.penaltyConfigs && (
+                {penaltyConfigs && (
                   <div>
                     <p className="text-xs text-muted-foreground">Penalty</p>
                     <PenaltyTerms loan={loan} className="font-medium" />

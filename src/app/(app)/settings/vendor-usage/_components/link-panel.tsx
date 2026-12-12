@@ -6,7 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { formatDateTime } from "@/lib/format";
 import type { VendorUsageSettings } from "@/types/vendor-usage";
 import type { VendorUsageSettingsPage } from "../_hooks/use-vendor-usage-settings";
-import { switchConfirm } from "../_lib/vendor-usage-view";
+import { MAX_ALLOWED_IPS, switchConfirm } from "../_lib/vendor-usage-view";
 import { AllowedIpsEditor } from "./allowed-ips-editor";
 import { ConfirmChangeDialog, type PendingChange } from "./confirm-change-dialog";
 import { CopyButton } from "./copy-button";
@@ -93,7 +93,18 @@ export function LinkPanel({ settings, page }: LinkPanelProps) {
         onConfirm={setConfirming}
       />
 
-      <AllowedIpsEditor saved={settings.allowed_ips} busy={busy} onSave={page.update} />
+      <AllowedIpsEditor
+        saved={settings.allowed_ips}
+        busy={busy}
+        onSave={(allowedIps, said, onRefused, after) => page.update({ allowed_ips: allowedIps }, said, onRefused, after)}
+        description={
+          <>
+            Only these addresses may read the feed: IPv4 or IPv6 addresses, or ranges such as 203.0.113.0/24, at most{" "}
+            {MAX_ALLOWED_IPS}. Leave it empty to let any address read it with the token.
+          </>
+        }
+        savedEmpty="Any address may read the feed now"
+      />
 
       <section aria-labelledby="vu-key" className="space-y-2 rounded-lg border p-4">
         <h2 id="vu-key" className="text-base font-semibold">

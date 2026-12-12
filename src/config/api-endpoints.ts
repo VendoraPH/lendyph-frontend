@@ -147,6 +147,16 @@ export const API_ENDPOINTS = {
     BILLED_EVENTS: "/settings/vendor-usage/billed-events",
     EXPORT: "/settings/vendor-usage/export",
   },
+  /**
+   * Settings → Vendora Link's Settings Link: the settings token Vendora CRM
+   * reads and changes this site's settings with. Every route needs
+   * `vendor_settings:manage`; writes also need the administrator override.
+   * Every route answers 404 while VENDOR_SETTINGS_ENABLED is off.
+   */
+  VENDOR_SETTINGS: {
+    SETTINGS: "/settings/vendor-settings",
+    TOKEN: "/settings/vendor-settings/token",
+  },
   EXISTING_LOAN_REGISTRATIONS: {
     LIST: "/existing-loans/registrations",
     START: "/existing-loans/registrations",
@@ -942,6 +952,8 @@ export const API_ENDPOINTS = {
    * user; the rest need `menu_visibility:manage`, and `SETTINGS` also an
    * active administrator override (`OVERRIDE`, for this sign-in only).
    */
+  /** The site's runtime feature switches (Vendora Settings Link); any signed-in staff user. */
+  MODULES: "/modules",
   MENU_VISIBILITY: {
     HIDDEN: "/menu-visibility/hidden",
     OVERRIDE: "/menu-visibility/override",

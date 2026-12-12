@@ -1,10 +1,9 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { VendorUsageChanges } from "@/types/vendor-usage";
 import {
   MAX_ALLOWED_IPS,
   allowedIpErrors,
@@ -12,23 +11,30 @@ import {
   allowedIpsPayload,
 } from "../_lib/vendor-usage-view";
 
+type Errors = { list: string | null; rows: Record<number, string> };
+
 interface AllowedIpsEditorProps {
   saved: readonly string[];
   busy: boolean;
-  onSave: (changes: VendorUsageChanges, said: string, onRefused: (err: unknown) => boolean, after: () => void) => void;
+  /** Sends the list; `said` is the success toast, `onRefused` places the server's 422 under its rows. */
+  onSave: (allowedIps: string[], said: string, onRefused: (err: unknown) => boolean, after: () => void) => void;
+  /** What the list guards, under its heading. */
+  description: ReactNode;
+  /** The toast when an empty list is saved. */
+  savedEmpty: string;
+  /** Checks the working copy before it's sent: its words, or null to send it. */
+  check?: (rows: readonly string[]) => Errors | null;
 }
-
-type Errors = { list: string | null; rows: Record<number, string> };
 const NO_ERRORS: Errors = { list: null, rows: {} };
 
 const rowsFrom = (saved: readonly string[]) => (saved.length > 0 ? [...saved] : [""]);
 
 /**
- * The addresses the feed answers, up to 20 IPv4 or IPv6 addresses or CIDR
+ * The addresses a link answers, up to 20 IPv4 or IPv6 addresses or CIDR
  * ranges. Empty means any address. The server checks each one and its words
- * show under the row it names.
+ * show under the row it names; `check` can say so before it's sent.
  */
-export function AllowedIpsEditor({ saved, busy, onSave }: AllowedIpsEditorProps) {
+export function AllowedIpsEditor({ saved, busy, onSave, description, savedEmpty, check }: AllowedIpsEditorProps) {
   const baseId = useId();
   const [base, setBase] = useState(saved);
   const [rows, setRows] = useState<string[]>(() => rowsFrom(saved));
@@ -55,10 +61,15 @@ export function AllowedIpsEditor({ saved, busy, onSave }: AllowedIpsEditorProps)
 
   function save() {
     const sent = rows;
+    const found = check?.(sent) ?? null;
+    if (found) {
+      setErrors(found);
+      return;
+    }
     const payload = allowedIpsPayload(sent);
     onSave(
-      { allowed_ips: payload },
-      payload.length > 0 ? "Allowed addresses saved" : "Any address may read the feed now",
+      payload,
+      payload.length > 0 ? "Allowed addresses saved" : savedEmpty,
       (err) => {
         const placed = allowedIpErrors(err, sent);
         if (!placed) return false;
@@ -77,10 +88,7 @@ export function AllowedIpsEditor({ saved, busy, onSave }: AllowedIpsEditorProps)
         <h2 id={`${baseId}-title`} className="text-base font-semibold">
           Allowed addresses
         </h2>
-        <p className="text-sm text-muted-foreground">
-          Only these addresses may read the feed: IPv4 or IPv6 addresses, or ranges such as 203.0.113.0/24, at most{" "}
-          {MAX_ALLOWED_IPS}. Leave it empty to let any address read it with the token.
-        </p>
+        <p className="text-sm text-muted-foreground">{description}</p>
       </div>
       <ul className="space-y-2" aria-describedby={errors.list ? listErrorId : undefined}>
         {rows.map((row, index) => {

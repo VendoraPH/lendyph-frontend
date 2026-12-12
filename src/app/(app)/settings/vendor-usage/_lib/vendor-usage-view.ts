@@ -14,7 +14,8 @@ import type {
   VendorUsageSettings,
 } from "@/types/vendor-usage";
 
-export const PAGE_TITLE = "Vendora Billing Link";
+/** The page's title and its Settings menu entry: the Billing Link and the Settings Link share it. */
+export const PAGE_TITLE = "Vendora Link";
 
 export const KIND_ORDER: readonly VendorUsageKind[] = ["new_release", "restructure_release", "existing_loan_registration"];
 

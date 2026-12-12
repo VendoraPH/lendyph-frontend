@@ -238,12 +238,13 @@ const EVERY_PERMISSION: Permission[] = [
  * behave exactly as the server says.
  */
 /**
- * Seeded for super_admin alone, never admin: Settings → Vendora Billing Link
- * (CRM sales wave S4) decides what the site shares with Vendora's billing, and
- * Vendora holds each site's Super Admin. Its changes also need the
- * administrator password.
+ * Seeded for super_admin alone, never admin: Settings → Vendora Link's Billing
+ * Link (CRM sales wave S4) decides what the site shares with Vendora's billing,
+ * and its Settings Link lets Vendora CRM change this site's settings; Vendora
+ * holds each site's Super Admin. Their changes also need the administrator
+ * password.
  */
-export const SUPER_ADMIN_ONLY_PERMISSIONS: Permission[] = ["vendor_usage:manage"];
+export const SUPER_ADMIN_ONLY_PERMISSIONS: Permission[] = ["vendor_usage:manage", "vendor_settings:manage"];
 
 export const ROLES: Record<Role, RoleConfig> = {
   // The platform team's role. It labels the role; it is never offered as a

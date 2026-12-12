@@ -17,19 +17,22 @@ interface TokenRevealDialogProps {
   reveal: TokenReveal;
   /** Forgets the token: once closed it can't be shown again. */
   onClose: () => void;
+  /** What the token is, in lower case: "usage token" (the Billing Link) or "settings token". */
+  noun?: string;
 }
 
 /**
- * The newly issued usage token, shown once. Closing the dialog forgets it
+ * The newly issued token (usage or settings), shown once. Closing the dialog forgets it
  * (the page keeps only its prefix, from the server), so it is copied now into
  * the CRM's connection or not at all.
  */
-export function TokenRevealDialog({ reveal, onClose }: TokenRevealDialogProps) {
+export function TokenRevealDialog({ reveal, onClose, noun = "usage token" }: TokenRevealDialogProps) {
+  const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
   return (
     <Dialog open={reveal !== null} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Usage token issued</DialogTitle>
+          <DialogTitle>{Noun} issued</DialogTitle>
           <DialogDescription>
             Paste it into this site&rsquo;s connection in Vendora&rsquo;s CRM. Any earlier token has already stopped
             working.
@@ -47,11 +50,11 @@ export function TokenRevealDialog({ reveal, onClose }: TokenRevealDialogProps) {
             <div className="flex items-center gap-2">
               <code
                 className="min-w-0 flex-1 break-all rounded-md border bg-muted/40 px-3 py-2 font-mono text-sm"
-                aria-label="Usage token"
+                aria-label={Noun}
               >
                 {reveal.token}
               </code>
-              <CopyButton text={reveal.token} label="Copy the usage token" copied="Usage token copied" withText />
+              <CopyButton text={reveal.token} label={`Copy the ${noun}`} copied={`${Noun} copied`} withText />
             </div>
           </div>
         )}

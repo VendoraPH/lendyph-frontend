@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormStep, FormStepper, type FormStepperHandle } from "@/components/common/form-stepper";
 import { MemberSearchPicker } from "@/components/common/member-search-picker";
-import { env } from "@/config/env";
+import { useFeature } from "@/hooks/use-feature";
 import { useApiResource, useDialogOpening, usePermission } from "@/hooks";
 import { useCashReferencePreview } from "@/hooks/use-cash-reference-preview";
 import type { MemberOption } from "@/hooks/use-member-search";
@@ -78,7 +78,7 @@ export function PlaceTimeDepositDialog({ open, onOpenChange, onPlaced }: PlaceTi
   // the Reference field shows its next number, read-only, and moves on after
   // each placement.
   const [placedCount, setPlacedCount] = useState(0);
-  const serverNumbersCash = env.features.timeDepositCashReference;
+  const serverNumbersCash = useFeature("td_cash_reference");
   // The number belongs to the placement date's year (yesterday can be last
   // year on Jan 1), so the preview follows the date field.
   const cashPreview = useCashReferencePreview(

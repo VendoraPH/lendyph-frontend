@@ -1,6 +1,6 @@
 "use client";
 
-import { env } from "@/config/env";
+import { useFeature } from "@/hooks/use-feature";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useDialogOpening, usePermission } from "@/hooks";
@@ -184,6 +184,7 @@ function ProductFormDialog({
   title: string;
   description: string;
 }) {
+  const penaltyConfigs = useFeature("penalty_configs");
   const [form, setForm] = useState<ProductForm>(initialData ?? EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   // The server's refusal, shown in the dialog. The dialog stays open on a
@@ -602,7 +603,7 @@ function ProductFormDialog({
                     onChange={(e) => update("notarial_fee", e.target.value)}
                   />
                 </div>
-                {env.features.penaltyConfigs ? (
+                {penaltyConfigs ? (
                   // Penalty terms are set in Settings → Penalties; the stored rate
                   // is sent back unchanged, so the server's answer decides.
                   <div className="space-y-2">
@@ -945,6 +946,7 @@ function ProductActionsCell({
 // ── Main Page ──
 
 function LoanProductsContent() {
+  const penaltyConfigs = useFeature("penalty_configs");
   // Creating, editing (activating and deactivating included) and deleting a
   // product needs `loan_products:manage`; the page itself only `loans:view`.
   const canManage = usePermission().can("loan_products:manage");
@@ -1158,7 +1160,7 @@ function LoanProductsContent() {
                 <div>
                   <p className="text-xs text-muted-foreground">Penalty</p>
                   <p className="text-xs">
-                    {env.features.penaltyConfigs ? (
+                    {penaltyConfigs ? (
                       <PenaltySourceLine source={product.penalty_source} />
                     ) : (
                       `${formatRate(product.penalty_rate)}%/mo`

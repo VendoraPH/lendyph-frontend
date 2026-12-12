@@ -38,14 +38,11 @@ import { notifyError } from "@/lib/notify";
 import { getErrorMessage } from "@/lib/api-error";
 import { usePermission } from "@/hooks";
 import { completeRows } from "@/lib/paginate";
-import { env } from "@/config/env";
+import { useFeature } from "@/hooks/use-feature";
 import { FormulaExpressionField } from "./_components/formula-expression-field";
 import { useFormulaCheck } from "./_hooks/use-formula-check";
 import { FEE_STEPS, FORMULA_CHECK_PENDING, feeStepErrors, isWrittenFormula, type FeeStepInput } from "./_lib/fee-steps";
 import { feeProductsRead, feeProductsText } from "./_lib/fee-products";
-
-// Formula fees written as an expression, where the backend evaluates them.
-const FEE_FORMULAS = env.features.feeFormulas;
 
 const FORMULA_MODES: readonly { mode: FormulaMode; label: string }[] = [
   { mode: "rate", label: "Rate of principal" },
@@ -76,6 +73,9 @@ interface FeeFormDialogProps {
 }
 
 function FeeFormDialog({ open, onOpenChange, fee, products, onSave }: FeeFormDialogProps) {
+  // Formula fees written as an expression, where the backend evaluates them:
+  // the build flag AND the site's switch.
+  const feeFormulas = useFeature("fee_formulas");
   const isEdit = !!fee;
   const [name, setName] = useState("");
   const [type, setType] = useState<FeeType>("fixed");
@@ -114,14 +114,14 @@ function FeeFormDialog({ open, onOpenChange, fee, products, onSave }: FeeFormDia
 
   const stepperRef = useRef<FormStepperHandle>(null);
   const feeForm: FeeStepInput["form"] = { name, type, value, productIds: selectedProducts, conditions, formula };
-  const writtenFormula = isWrittenFormula({ form: feeForm, expressions: FEE_FORMULAS });
+  const writtenFormula = isWrittenFormula({ form: feeForm, expressions: feeFormulas });
   const formulaCheck = useFormulaCheck({
     enabled: open && writtenFormula,
     expression: formula.expression ?? "",
     minAmount: formula.minAmount,
     maxAmount: formula.maxAmount,
   });
-  const stepInput: FeeStepInput = { form: feeForm, expressions: FEE_FORMULAS, formulaCheckValid: formulaCheck.valid };
+  const stepInput: FeeStepInput = { form: feeForm, expressions: feeFormulas, formulaCheckValid: formulaCheck.valid };
 
   function toggleProduct(id: number) {
     setSelectedProducts((prev) =>
@@ -144,7 +144,7 @@ function FeeFormDialog({ open, onOpenChange, fee, products, onSave }: FeeFormDia
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (saving) return;
-    const result = buildFeePayload(feeForm, { expressions: FEE_FORMULAS });
+    const result = buildFeePayload(feeForm, { expressions: feeFormulas });
     if ("error" in result) {
       toast.error(result.error);
       return;
@@ -238,7 +238,7 @@ function FeeFormDialog({ open, onOpenChange, fee, products, onSave }: FeeFormDia
             </FormStep>
 
             <FormStep id="amount">
-              {FEE_FORMULAS && type === "formula" && (
+              {feeFormulas && type === "formula" && (
                 <div role="radiogroup" aria-label="How the formula fee is worked out" className={FORM_STEP_GRID.roomy}>
                   {FORMULA_MODES.map(({ mode, label }) => (
                     <label

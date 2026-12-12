@@ -74,7 +74,7 @@ import { MethodReferenceFields } from "@/components/common/method-reference-fiel
 import { PAYMENT_METHOD_OPTIONS, type RecordPaymentMethod } from "@/constants/payment-methods";
 import { paymentReferenceError } from "@/lib/payment-reference";
 import { cashAutoReference, savedReferencesText } from "@/lib/cash-reference";
-import { env } from "@/config/env";
+import { useFeature } from "@/hooks/use-feature";
 import { useCashReferencePreview } from "@/hooks/use-cash-reference-preview";
 import { useDialogOpening } from "@/hooks/use-dialog-opening";
 import { createLatestGate, drainPledgesWithTotal, readPledgeTotalAmount } from "./_lib/pledge-totals";
@@ -227,7 +227,7 @@ function PledgeEntryContent() {
   // Cash entries are numbered by the server (CSH-…); the field shows its next
   // number while a Cash form is open, and moves on after every save.
   const [entriesSaved, setEntriesSaved] = useState(0);
-  const cashNumbering = env.features.cashPledgeReference;
+  const cashNumbering = useFeature("cash_pledge_reference");
   // Every entry here is dated today, so the preview asks for today's series.
   const cashPreview = useCashReferencePreview(
     shareCapitalService.nextCashReference,

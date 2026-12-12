@@ -370,6 +370,8 @@ const BACKEND_PERMISSIONS = [
   "usage:view",
   // Settings → Vendora Billing Link (CRM sales wave S4), seeded for super_admin alone.
   "vendor_usage:manage",
+  // Settings → Vendora Link's Settings Link, seeded for super_admin alone.
+  "vendor_settings:manage",
 ];
 
 // Held by the Chairman/Chairwoman's role (`bod1`) alone: RoleAndPermissionSeeder
@@ -377,7 +379,7 @@ const BACKEND_PERMISSIONS = [
 const CHAIR_ONLY = ["loans:edit_in_approval"];
 
 // Seeded for super_admin alone (CRM sales wave S4): admin never holds it.
-const SUPER_ADMIN_ONLY = ["vendor_usage:manage"];
+const SUPER_ADMIN_ONLY = ["vendor_usage:manage", "vendor_settings:manage"];
 
 /** Every backend permission but the Chair's own and the Super Admin's own. */
 const ADMINS_HOLD = BACKEND_PERMISSIONS.filter(
