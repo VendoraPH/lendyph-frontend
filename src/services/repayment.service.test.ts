@@ -169,6 +169,13 @@ before(async () => {
       })));
     }
 
+    // `nextCashReference()` (CRM task LLMP-4): `{success, data: {reference_number}}`,
+    // in the year of `date` (today's when left out).
+    if (path === "/repayments/cash-reference/next") {
+      const year = (query.date ?? "2026-12-13").slice(0, 4);
+      return res.end(JSON.stringify({ success: true, data: { reference_number: `PYMT-${year}-0001` } }));
+    }
+
     // Served so a per-row request would be COUNTED here, not just 404.
     const detail = path.match(/^\/repayments\/(\d+)$/);
     if (detail) {
@@ -319,5 +326,21 @@ describe("member Payments tab — every payment across every loan", () => {
       assert.equal(Number(r.query.per_page), MAX_PER_PAGE);
     }
     assert.equal(requests.length, listReqs.length, "and nothing else: no per-loan or per-row requests");
+  });
+});
+
+describe("the next cash payment's PYMT number (LLMP-4)", () => {
+  test("asks for the payment date's number, and today's while the date isn't whole", async () => {
+    requests = [];
+
+    assert.deepEqual(await repaymentService.nextCashReference("2026-12-31"), { reference_number: "PYMT-2026-0001" });
+    assert.deepEqual(await repaymentService.nextCashReference("2026-12-3"), { reference_number: "PYMT-2026-0001" });
+    assert.deepEqual(await repaymentService.nextCashReference(), { reference_number: "PYMT-2026-0001" });
+
+    assert.deepEqual(requests, [
+      { path: "/repayments/cash-reference/next", query: { date: "2026-12-31" } },
+      { path: "/repayments/cash-reference/next", query: {} },
+      { path: "/repayments/cash-reference/next", query: {} },
+    ]);
   });
 });

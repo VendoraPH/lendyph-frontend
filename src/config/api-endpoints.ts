@@ -192,6 +192,8 @@ export const API_ENDPOINTS = {
     /** The receipt's share link: GET its status, POST to make one (finish run round 2, decision 6). */
     SHARE_LINK: (id: number) => `/repayments/${id}/share-link`,
     SHARE_LINK_REVOKE: (id: number) => `/repayments/${id}/share-link/revoke`,
+    /** The PYMT number the next cash payment would get (CRM task LLMP-4): payments:create. */
+    NEXT_CASH_REFERENCE: "/repayments/cash-reference/next",
   },
   LOAN_PRODUCTS: {
     LIST: "/loan-products",
