@@ -1,9 +1,11 @@
 // Cash entries get their reference number from the server, one series per
 // kind of record: [PREFIX]-[super admin user id]-[year]-[sequence], e.g.
 // CSH-1002325-2026-0001 for share capital and TD-0012-2026-0001 for time
-// deposits. The server assigns it when the record saves, so a number is never
-// used twice or skipped, and each entry of a bulk batch gets its own. Before
-// that the field shows the server's preview of the next one, read-only.
+// deposits. Cash loan payments have no id part: PYMT-[year]-[sequence], e.g.
+// PYMT-2026-0001 (CRM task LLMP-4). The server assigns it when the record
+// saves, so a number is never used twice or skipped, and each entry of a bulk
+// batch gets its own. Before that the field shows the server's preview of the
+// next one, read-only.
 // Dependency-free, so it runs under `tsx --test`.
 
 import type { RecordPaymentMethod } from "@/constants/payment-methods";
@@ -14,16 +16,24 @@ export interface CashReferenceSeries {
   prefix: string;
   /** "entry", "placement": used in the field's hint. */
   noun: string;
+  /** False for a series whose numbers carry no super admin id (PYMT). */
+  ownerPart?: boolean;
 }
 
 /** Cash share capital entries. */
 export const SHARE_CAPITAL_CASH_SERIES: CashReferenceSeries = { prefix: "CSH", noun: "entry" };
 /** Cash time deposit placements. */
 export const TIME_DEPOSIT_CASH_SERIES: CashReferenceSeries = { prefix: "TD", noun: "placement" };
+/** Cash loan payments: Record Payment, Payment Entry and an extension's "pay" collection. */
+export const PAYMENT_CASH_SERIES: CashReferenceSeries = { prefix: "PYMT", noun: "payment", ownerPart: false };
 
-/** `[PREFIX]-[digits]-[YYYY]-[at least four digits]`. */
+/**
+ * `[PREFIX]-[digits]-[YYYY]-[at least four digits]`, or
+ * `[PREFIX]-[YYYY]-[at least four digits]` for a series with no id part.
+ */
 export function cashReferencePattern(series: CashReferenceSeries): RegExp {
-  return new RegExp(String.raw`^${series.prefix}-\d+-\d{4}-\d{4,}$`);
+  const owner = series.ownerPart === false ? "" : String.raw`\d+-`;
+  return new RegExp(String.raw`^${series.prefix}-${owner}\d{4}-\d{4,}$`);
 }
 
 export const CASH_REFERENCE_PATTERN = cashReferencePattern(SHARE_CAPITAL_CASH_SERIES);
@@ -79,6 +89,16 @@ export function cashAutoReference(
   entries = 1,
 ): AutoReference | null {
   return seriesAutoReference(SHARE_CAPITAL_CASH_SERIES, enabled, method, preview, entries);
+}
+
+/**
+ * The loan payment series, for Record Payment, Payment Entry and the Extend
+ * dialog. Always on: the server numbers every cash payment it saves. A preview
+ * that couldn't be read (no payments:create, or a failed request) leaves the
+ * field read-only and empty, with its "Assigned when saved" placeholder.
+ */
+export function paymentCashAutoReference(method: string, preview: string | null): AutoReference | null {
+  return seriesAutoReference(PAYMENT_CASH_SERIES, true, method, preview);
 }
 
 /**
