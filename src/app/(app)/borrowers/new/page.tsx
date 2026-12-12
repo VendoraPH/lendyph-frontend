@@ -406,9 +406,9 @@ function NewBorrowerContent() {
       return;
     }
 
-    // At least one valid ID, with its type, number and picture (ClickUp
-    // 14zfbg0fyd8), and every ID that was started must be complete.
-    const idProblems = validIdStepErrors(validIds, { requireOne: true });
+    // A valid ID is optional (LLMP-5), but every ID that was started must be
+    // complete: its type, number and picture.
+    const idProblems = validIdStepErrors(validIds);
     if (Object.keys(idProblems).length > 0) {
       toast.error(sentencesMessage(Object.values(idProblems)));
       stepperRef.current?.showErrors(idProblems);
@@ -712,7 +712,7 @@ function NewBorrowerContent() {
           ref={stepperRef}
           steps={steps}
           mode="create"
-          validateStep={(id) => validateMemberStep(steps.find((s) => s.id === id), form, validIds, todayISO(), "create")}
+          validateStep={(id) => validateMemberStep(steps.find((s) => s.id === id), form, validIds, todayISO())}
           onInvalid={notifyStepErrors}
           submitLabel="Create Member"
           submittingLabel={checkingDuplicate ? "Checking..." : "Creating..."}
@@ -1132,7 +1132,7 @@ function NewBorrowerContent() {
           {/* Valid IDs */}
           <FormStep id="valid_ids">
             <Card>
-              {/* data-field: a missing ID focuses "Add ID". */}
+              {/* data-field: an ID problem focuses this card. */}
               <CardContent className="pt-6 fit:pt-0 space-y-4" data-field="valid_ids">
                 <div className="flex items-center justify-end">
                   <Button
@@ -1148,7 +1148,7 @@ function NewBorrowerContent() {
 
                 {validIds.length === 0 ? (
                   <p className="text-sm text-muted-foreground py-4 text-center">
-                    No valid IDs added yet. A new member needs at least one: click &quot;Add ID&quot;, then choose its type, enter its number and add a picture.
+                    No valid IDs added yet. A valid ID is optional: click &quot;Add ID&quot; to add one with its type, number and a picture, or add it later from the member&apos;s page.
                   </p>
                 ) : (
                   <div className="grid gap-4 xl:grid-cols-2">

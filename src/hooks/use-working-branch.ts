@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
-import { env } from "@/config/env";
+import { useFeature } from "@/hooks/use-feature";
 import { ALL_BRANCHES } from "@/lib/branch-filter";
 import { branchViewer } from "@/lib/user-branches";
 import {
@@ -44,7 +44,7 @@ export function forgetUserWorkingBranch(userId: number | null | undefined): void
 }
 
 export interface WorkingBranch {
-  /** `NEXT_PUBLIC_ENABLE_MULTI_BRANCH`. Off: no working branch, ever. */
+  /** `NEXT_PUBLIC_ENABLE_MULTI_BRANCH` AND the site's switch (`useFeature`). Off: no working branch, ever. */
   enabled: boolean;
   viewAll: boolean;
   /** What is stored for this user, checked only for its form. */
@@ -61,7 +61,7 @@ export interface WorkingBranch {
 export function useWorkingBranch(): WorkingBranch {
   const user = useAuthStore((s) => s.user);
   const viewAll = useAuthStore((s) => s.hasPermission("branches:view_all"));
-  const enabled = env.features.multiBranch;
+  const enabled = useFeature("multi_branch");
   const userId = user?.id ?? null;
   const stored = useSyncExternalStore(
     subscribe,

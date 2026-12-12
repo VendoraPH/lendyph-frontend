@@ -214,9 +214,6 @@ const EVERY_PERMISSION: Permission[] = [
   "loan_origination:assess",
   "loan_origination:convert",
   "loan_origination:settings",
-  // Settings → Menu Visibility (finish run round 6). Seeded for admin and
-  // super_admin only; the page also needs the administrator password.
-  "menu_visibility:manage",
   // Existing Loans wizard and Settings → Usage (2026_12_09_100500). Seeded for
   // admin and super_admin only.
   "existing_loans:view",
@@ -237,14 +234,6 @@ const EVERY_PERMISSION: Permission[] = [
  * and a role whose server-side grants have drifted from this list will still
  * behave exactly as the server says.
  */
-/**
- * Seeded for super_admin alone, never admin: Settings → Vendora Billing Link
- * (CRM sales wave S4) decides what the site shares with Vendora's billing, and
- * Vendora holds each site's Super Admin. Its changes also need the
- * administrator password.
- */
-export const SUPER_ADMIN_ONLY_PERMISSIONS: Permission[] = ["vendor_usage:manage"];
-
 export const ROLES: Record<Role, RoleConfig> = {
   // The platform team's role. It labels the role; it is never offered as a
   // choice (see ROLE_OPTIONS).
@@ -252,7 +241,7 @@ export const ROLES: Record<Role, RoleConfig> = {
     label: "Super Admin",
     description:
       "Platform super administrator — holds every permission. Reserved for the platform team, not client staff.",
-    permissions: [...EVERY_PERMISSION, ...SUPER_ADMIN_ONLY_PERMISSIONS],
+    permissions: [...EVERY_PERMISSION],
   },
   admin: {
     label: "Admin",

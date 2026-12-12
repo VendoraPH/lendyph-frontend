@@ -291,16 +291,18 @@ test("AMLA's toggle-all leaves sanctions and the AMLA log to their own checkboxe
   assert.equal(swept.length, 11);
 });
 
-// Menu Visibility (finish run round 6): one permission, offered beside Settings,
-// read as "Manage menu visibility" everywhere (roles screen, users, audit).
-test("the matrix offers menu_visibility:manage, right after Settings, in words", () => {
-  assert.deepEqual(MODULE_ACTIONS["menu_visibility" as keyof typeof MODULE_ACTIONS], ["manage"]);
-  const modules = Object.keys(MODULE_ACTIONS);
-  assert.equal(modules.indexOf("menu_visibility"), modules.indexOf("settings") + 1);
-  assert.equal(moduleActionLabel("menu_visibility" as keyof typeof MODULE_ACTIONS, "manage"), "Manage menu visibility");
-  assert.equal(PERMISSION_ACTION_WORDS["menu_visibility:manage"], "Manage menu visibility");
+// Vendora Settings Link §8: Vendora CRM changes the menus and the Vendora
+// links, so the role editor offers none of their permissions.
+test("the matrix offers no Menu Visibility or Vendora permission", () => {
+  for (const removed of ["menu_visibility", "vendor_usage", "vendor_settings"]) {
+    assert.equal(Object.keys(MODULE_ACTIONS).includes(removed), false, removed);
+    assert.equal(offered.some((p) => p.startsWith(`${removed}:`)), false, removed);
+  }
+  for (const key of ["menu_visibility:manage", "vendor_usage:manage", "vendor_settings:manage"]) {
+    assert.equal(PERMISSION_ACTION_WORDS[key], undefined, key);
+  }
   const page = readFileSync(resolve(process.cwd(), "src/app/(app)/settings/user-roles/page.tsx"), "utf8");
-  assert.ok(page.indexOf("\n  menu_visibility: {") > page.indexOf("\n  settings: {"));
+  assert.equal(page.includes("\n  menu_visibility: {"), false);
 });
 
 // CIC Reporting (Phase 10): the API seeds exactly these five for admin and
@@ -351,7 +353,7 @@ test("CIC sits after Credit Scoring and the other modules keep their order", () 
     [
       "fees", "penalties", "dashboard", "borrowers", "loans", "loan_products", "loan_origination", "existing_loans",
       "payments", "share_capital", "collaterals", "reports", "users", "branches", "interbranch_transfers", "settings",
-      "menu_visibility", "usage", "audit_logs", "auto_pay", "gcash", "imports", "accounting", "chart_of_accounts", "journals",
+      "usage", "audit_logs", "auto_pay", "gcash", "imports", "accounting", "chart_of_accounts", "journals",
       "expenses", "cash_accounts", "credit_scoring", "reminders", "savings", "cda", "member_portal", "linda", "amla",
     ],
   );
@@ -360,13 +362,13 @@ test("CIC sits after Credit Scoring and the other modules keep their order", () 
 // Existing Loans wizard: the backend seeds existing_loans:view|create|reconcile
 // and usage:view for admin and super_admin (2026_12_09_100500). Existing Loans
 // sits with the Loans modules, after Loan Origination; Usage sits with
-// Settings, after Menu Visibility.
-test("the matrix offers Existing Loans after Loan Origination and Usage after Menu Visibility, in words", () => {
+// Settings, right after it.
+test("the matrix offers Existing Loans after Loan Origination and Usage after Settings, in words", () => {
   const modules = Object.keys(MODULE_ACTIONS);
   assert.deepEqual(MODULE_ACTIONS["existing_loans" as keyof typeof MODULE_ACTIONS], ["view", "create", "reconcile"]);
   assert.deepEqual(MODULE_ACTIONS["usage" as keyof typeof MODULE_ACTIONS], ["view"]);
   assert.equal(modules.indexOf("existing_loans"), modules.indexOf("loan_origination") + 1);
-  assert.equal(modules.indexOf("usage"), modules.indexOf("menu_visibility") + 1);
+  assert.equal(modules.indexOf("usage"), modules.indexOf("settings") + 1);
   for (const [key, words] of [
     ["existing_loans:view", "View existing loan registrations"],
     ["existing_loans:create", "Register existing loans"],
@@ -379,5 +381,5 @@ test("the matrix offers Existing Loans after Loan Origination and Usage after Me
   }
   const page = readFileSync(resolve(process.cwd(), "src/app/(app)/settings/user-roles/page.tsx"), "utf8");
   assert.ok(page.indexOf("\n  existing_loans: {") > page.indexOf("\n  loan_origination: {"));
-  assert.ok(page.indexOf("\n  usage: {") > page.indexOf("\n  menu_visibility: {"));
+  assert.ok(page.indexOf("\n  usage: {") > page.indexOf("\n  settings: {"));
 });

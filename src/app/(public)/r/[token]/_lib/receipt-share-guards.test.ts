@@ -59,7 +59,9 @@ test("the receipt page offers Share link beside Download Image, only when the fl
   assert.match(page, /<ShareReceiptLink repaymentId=\{receipt\.id\} \/>\s*<DownloadReceiptImageButton/);
 
   const button = code(read("src/app/(app)/payments/_components/share-receipt-link.tsx"));
-  assert.match(button, /useApiResource\(fetchStatus, env\.features\.receiptShareLinks\)/);
+  // The build flag AND the site's runtime switch (useFeature).
+  assert.match(button, /const shareLinks = useFeature\("receipt_share_links"\);/);
+  assert.match(button, /useApiResource\(fetchStatus, shareLinks\)/);
   assert.match(button, /if \(!status\.data\) return null;/);
 });
 

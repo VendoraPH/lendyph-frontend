@@ -39,7 +39,10 @@ test("the link needs penalties:view", () => {
 
 test("with the flag on the form hides the Penalty Rate input and shows the source; off, it's unchanged", () => {
   const page = read("src/app/(app)/settings/loan-products/page.tsx");
-  assert.match(page, /env\.features\.penaltyConfigs \? \(\s*\/\/[^\n]*\n[^\n]*\n\s*<div className="space-y-2">\s*<p className="text-sm font-medium">Penalty<\/p>/);
+  // The build flag AND the site's runtime switch (useFeature), read once per component that shows it.
+  assert.equal(page.match(/const penaltyConfigs = useFeature\("penalty_configs"\);/g)?.length, 2);
+  assert.doesNotMatch(page, /env\.features\.penaltyConfigs/);
+  assert.match(page, /penaltyConfigs \? \(\s*\/\/[^\n]*\n[^\n]*\n\s*<div className="space-y-2">\s*<p className="text-sm font-medium">Penalty<\/p>/);
   assert.match(page, /<PenaltySourceLine source=\{penaltySource\} isNew=\{!initialData\} \/>/);
   assert.match(page, /<PenaltySourceLine source=\{product\.penalty_source\} \/>/);
   assert.match(page, /id="penalty-rate"/);

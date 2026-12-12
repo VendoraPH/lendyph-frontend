@@ -24,7 +24,7 @@ import {
   Info,
 } from "lucide-react";
 import { toast } from "sonner";
-import { env } from "@/config/env";
+import { useFeature } from "@/hooks/use-feature";
 import { usePermission } from "@/hooks/use-permission";
 import { branchService } from "@/services";
 import type { ApiBranch } from "@/services/branch.service";
@@ -51,7 +51,8 @@ function BranchesContent() {
   const [editBranch, setEditBranch] = useState<ApiBranch | null>(null);
   const [detailsBranch, setDetailsBranch] = useState<ApiBranch | null>(null);
   const { can } = usePermission();
-  const features = branchPageFeatures(env.features.multiBranch, can);
+  const multiBranch = useFeature("multi_branch");
+  const features = branchPageFeatures(multiBranch, can);
 
   // A refresh after a change keeps the page (and any open dialog) on screen;
   // only the first load shows the loader.

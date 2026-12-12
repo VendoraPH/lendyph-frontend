@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { env } from "@/config/env";
+import { useFeature } from "@/hooks/use-feature";
 import { DisabledReason } from "@/components/common/disabled-reason";
 import { ReasonDialog } from "@/components/common/reason-dialog";
 import { usePermission } from "@/hooks/use-permission";
@@ -33,7 +33,8 @@ const COPY = {
 export function BranchStatusActionButton({ branch, onChanged }: { branch: ApiBranch; onChanged: () => void }) {
   const { can } = usePermission();
   const [open, setOpen] = useState(false);
-  const action = branchStatusAction(branch, env.features.multiBranch);
+  const multiBranch = useFeature("multi_branch");
+  const action = branchStatusAction(branch, multiBranch);
   if (!action || !mayChangeBranchStatus(can)) return null;
 
   const copy = COPY[action.target];
