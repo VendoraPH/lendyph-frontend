@@ -569,7 +569,7 @@ test("a member row without a label still reads as a member, never the System", (
   assert.equal(auditUserName(row), "Member");
 });
 
-test("a Vendora usage feed read reads as Vendora, under the Vendora Billing Link, never the System", () => {
+test("a Vendora billing feed pull reads as Vendora, under Vendora Billing, never the System", () => {
   // The feed's reads are filed as `vendor_usage_read` (VendorUsageAudit::READ).
   const row = log({
     user: null as unknown as AuditLog["user"],
@@ -578,39 +578,40 @@ test("a Vendora usage feed read reads as Vendora, under the Vendora Billing Link
     action: "vendor_usage_read" as AuditLog["action"],
   });
   assert.equal(auditUserName(row), "Vendora");
-  assert.equal(auditUserRole(row), "Vendora Billing Link");
+  assert.equal(auditUserRole(row), "Vendora Billing");
   assert.equal(auditUserName(log({ user: null as unknown as AuditLog["user"], actor_type: "vendor", actor_label: null })), "Vendora");
 });
 
-test("a Vendora row reads under the Vendora Billing Link only for the billing feed's actions; every other one is the Settings Link's", () => {
+test("Vendora CRM's settings changes and their side rows read under Vendora CRM; only billing feed rows under Vendora Billing", () => {
   const vendor = (action: string) =>
     log({ user: null as unknown as AuditLog["user"], actor_type: "vendor", actor_label: "Vendora", action: action as AuditLog["action"] });
-  for (const action of ["vendor_settings_changed", "vendor_settings_request", "vendor_settings_read"]) {
-    assert.equal(auditUserRole(vendor(action)), "Vendora Settings Link", action);
+  // The change itself, the signed request, and the site's own rows filed during a CRM change.
+  for (const action of ["vendor_settings_changed", "vendor_settings_request", "menu_visibility_changed", "linda_settings_updated", "updated"]) {
+    assert.equal(auditUserRole(vendor(action)), "Vendora CRM", action);
     assert.equal(auditUserName(vendor(action)), "Vendora", action);
   }
-  // The site's own rows filed during a CRM change (Menu Visibility, Linda's model) are the Settings Link's too.
-  for (const action of ["menu_visibility_changed", "linda_settings_updated", "updated"]) {
-    assert.equal(auditUserRole(vendor(action)), "Vendora Settings Link", action);
-  }
-  // Only the billing feed's own actions read under the Billing Link.
   for (const action of ["vendor_usage_read", "vendor_usage_exported", "vendor_usage_settings_changed"]) {
-    assert.equal(auditUserRole(vendor(action)), "Vendora Billing Link", action);
+    assert.equal(auditUserRole(vendor(action)), "Vendora Billing", action);
   }
-  // Staff rows about the Settings Link (issued by the super admin) keep the staff member's role.
+  // A staff row keeps the staff member's role, whatever its action.
   assert.equal(
     auditUserRole(log({ user: { id: 7, full_name: "Ana", roles: ["super_admin"] }, actor_type: "staff", action: "vendor_settings_token_issued" as AuditLog["action"] })),
     "Super Admin",
   );
 });
 
-test("the Settings Link's actions read in words", () => {
+test("Vendora's actions read in words, the retired ones too, so past rows still read", () => {
   assert.equal(auditActionLabel("vendor_settings_changed"), "Settings changed through Vendora CRM");
+  assert.equal(auditActionLabel("vendor_settings_request"), "Settings request from Vendora CRM");
   assert.equal(auditActionLabel("vendor_settings_read"), "Settings read by Vendora CRM");
+  // Retired with the site's own Vendora Link and Menu Visibility pages (§8): past rows keep their words.
+  assert.equal(auditActionLabel("vendor_settings_link_changed"), "Settings Link changed");
   assert.equal(auditActionLabel("vendor_settings_token_issued"), "Settings token issued");
   assert.equal(auditActionLabel("vendor_settings_token_revoked"), "Settings token revoked");
-  assert.equal(auditActionLabel("vendor_settings_request"), "Settings Link request from Vendora CRM");
-  assert.equal(auditActionLabel("vendor_settings_link_changed"), "Settings Link changed");
+  assert.equal(auditActionLabel("menu_visibility_changed"), "Menu visibility changed");
+  assert.equal(auditActionLabel("menu_visibility_override_granted"), "Administrator override opened");
+  assert.equal(auditActionLabel("menu_visibility_override_refused"), "Administrator override password refused");
+  assert.equal(auditActionLabel("menu_visibility_override_ended"), "Administrator override ended");
 });
 
 test("staff and system rows read as before", () => {

@@ -134,29 +134,6 @@ export const API_ENDPOINTS = {
     EVENTS: "/usage/events",
     EXPORT: "/usage/export",
   },
-  /**
-   * Settings → Vendora Billing Link (S4 contract B). Every route needs
-   * `vendor_usage:manage`; writes also need the Menu Visibility administrator
-   * override (403 `override_required` without it). 404 while the backend's
-   * VENDOR_USAGE_ENABLED is off.
-   */
-  VENDOR_USAGE: {
-    SETTINGS: "/settings/vendor-usage",
-    TOKEN: "/settings/vendor-usage/token",
-    PULLS: "/settings/vendor-usage/pulls",
-    BILLED_EVENTS: "/settings/vendor-usage/billed-events",
-    EXPORT: "/settings/vendor-usage/export",
-  },
-  /**
-   * Settings → Vendora Link's Settings Link: the settings token Vendora CRM
-   * reads and changes this site's settings with. Every route needs
-   * `vendor_settings:manage`; writes also need the administrator override.
-   * Every route answers 404 while VENDOR_SETTINGS_ENABLED is off.
-   */
-  VENDOR_SETTINGS: {
-    SETTINGS: "/settings/vendor-settings",
-    TOKEN: "/settings/vendor-settings/token",
-  },
   EXISTING_LOAN_REGISTRATIONS: {
     LIST: "/existing-loans/registrations",
     START: "/existing-loans/registrations",
@@ -947,16 +924,13 @@ export const API_ENDPOINTS = {
   SYSTEM: {
     HEALTH: "/health",
   },
-  /**
-   * Menu Visibility (finish run round 6). `HIDDEN` answers any signed-in staff
-   * user; the rest need `menu_visibility:manage`, and `SETTINGS` also an
-   * active administrator override (`OVERRIDE`, for this sign-in only).
-   */
   /** The site's runtime feature switches (Vendora Settings Link); any signed-in staff user. */
   MODULES: "/modules",
+  /**
+   * The hidden menu list (finish run round 6), which any signed-in staff user
+   * reads. Vendora CRM sets it; the site has no page of its own for it.
+   */
   MENU_VISIBILITY: {
     HIDDEN: "/menu-visibility/hidden",
-    OVERRIDE: "/menu-visibility/override",
-    SETTINGS: "/menu-visibility",
   },
 } as const;

@@ -475,29 +475,6 @@ export const USAGE_SETTINGS_NAV: NavSubItem = {
   alsoRequires: ["branches:view_all"],
 };
 
-/**
- * Who can open Settings → Vendora Link: a holder of either section's
- * permission. The Billing Link's `vendor_usage:manage` counts only in a build
- * with NEXT_PUBLIC_ENABLE_VENDOR_USAGE; the Settings Link's
- * `vendor_settings:manage` has no build flag (the site's own switch decides,
- * and the page leaves out a section whose API answers 404).
- */
-export const VENDORA_LINK_PERMISSIONS: Permission[] = env.features.vendorUsage
-  ? ["vendor_usage:manage", "vendor_settings:manage"]
-  : ["vendor_settings:manage"];
-
-/**
- * Settings → Vendora Link: the Billing Link (CRM sales wave S4, the usage feed
- * for Vendora's billing) and the Settings Link (Vendora CRM's settings token),
- * both the Super Admin's. Changes also need the administrator password, which
- * the server checks.
- */
-export const VENDOR_USAGE_SETTINGS_NAV: NavSubItem = {
-  title: "Vendora Link",
-  href: "/settings/vendor-usage",
-  permission: VENDORA_LINK_PERMISSIONS,
-};
-
 export const SIDEBAR_NAV: NavItem[] = [
   {
     title: "Dashboard",
@@ -745,9 +722,6 @@ export const SIDEBAR_NAV: NavItem[] = [
         : []),
       ...(env.features.linda ? [LINDA_SETTINGS_NAV] : []),
       ...(env.features.amla ? [AMLA_SETTINGS_NAV] : []),
-      // Which menus this deployment shows (Menu Visibility); the page also asks
-      // for the administrator password, which the server checks.
-      { title: "Menu Visibility", href: "/settings/menu-visibility", permission: "menu_visibility:manage" },
       // Lives under Settings because it is admin-only, org-wide, one-time
       // config — and because it belongs to neither Members nor Loans: a single
       // run writes both.
@@ -761,10 +735,6 @@ export const SIDEBAR_NAV: NavItem[] = [
       // also needs branches:view_all, as the server does. No Menu Visibility
       // switch: it is one of Settings' own pages. Ships with the wizard's flag.
       ...(env.features.existingLoans ? [USAGE_SETTINGS_NAV] : []),
-      // What the site shares with Vendora, and the Settings Link Vendora CRM
-      // uses. No Menu Visibility switch: it is one of Settings' own pages. Its
-      // permissions carry the Billing Link's build flag (VENDORA_LINK_PERMISSIONS).
-      VENDOR_USAGE_SETTINGS_NAV,
     ],
   },
 ];

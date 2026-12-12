@@ -46,10 +46,6 @@ export type Module =
   | "collections"
   | "reports"
   | "settings"
-  // Settings → Menu Visibility (finish run round 6): which side-menu modules
-  // this deployment shows. `menu_visibility:manage` opens the page, which also
-  // asks for the administrator password the server checks.
-  | "menu_visibility"
   | "fees"
   // Settings → Penalties (overdue-day penalty brackets per loan product).
   | "penalties"
@@ -88,14 +84,6 @@ export type Module =
   // Settings → Usage: the deployment's billable usage (existing loan
   // registrations and releases). `usage:view` only; admin and super_admin.
   | "usage"
-  // Settings → Vendora Billing Link (CRM sales wave S4): the usage feed for
-  // Vendora's billing, its token and allow-list. `vendor_usage:manage` only,
-  // seeded for super_admin alone; changes also need the administrator password.
-  | "vendor_usage"
-  // Settings → Vendora Link's Settings Link: the token Vendora CRM reads and
-  // changes this site's settings with. `vendor_settings:manage` only, seeded for
-  // super_admin alone; changes also need the administrator password.
-  | "vendor_settings"
   // ── Accounting ──
   //
   // Split across five modules rather than collapsed into one, because the

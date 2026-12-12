@@ -8,7 +8,6 @@ import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import type { Permission } from "@/types";
 
 const FLAGS = [
   "NEXT_PUBLIC_ENABLE_AMLA",
@@ -79,11 +78,8 @@ const SETTINGS_OWN = [
   "/settings/branches",
   "/settings/user-roles",
   "/settings/approval-workflow",
-  "/settings/menu-visibility",
   // The billable usage: no Menu Visibility switch of its own.
   "/settings/usage",
-  // The Vendora Billing Link: no Menu Visibility switch of its own.
-  "/settings/vendor-usage",
 ];
 
 test("the module map holds exactly the contract's keys, in the side menu's order", () => {
@@ -252,7 +248,7 @@ test("Settings drops a hidden module's settings pages and stays itself", () => {
   for (const gone of ["/settings/savings", "/settings/savings-products", "/settings/accounting", "/settings/linda", "/settings/member-portal"]) {
     assert.equal(hrefs.includes(gone), false, gone);
   }
-  for (const kept of ["/settings/profile", "/settings/cda", "/settings/data-import", "/settings/menu-visibility"]) {
+  for (const kept of ["/settings/profile", "/settings/cda", "/settings/data-import"]) {
     assert.ok(hrefs.includes(kept), kept);
   }
   // Every module hidden: Settings still shows.
@@ -260,15 +256,12 @@ test("Settings drops a hidden module's settings pages and stays itself", () => {
   assert.deepEqual(all.map((i) => i.href), ["/settings"]);
 });
 
-test("Menu Visibility sits in Settings for menu_visibility:manage holders only", () => {
+// Vendora Settings Link §8: only Vendora CRM changes the hidden list, so the
+// site has no Menu Visibility page and no Vendora Link page of its own.
+test("Settings has no Menu Visibility or Vendora Link page: Vendora CRM controls both", () => {
   const settings = nav.SIDEBAR_NAV.find((i) => i.href === "/settings");
-  const link = settings?.children?.find((c) => c.href === "/settings/menu-visibility");
-  assert.ok(link);
-  assert.equal(link.title, "Menu Visibility");
-  assert.equal(link.permission, "menu_visibility:manage");
-  const holds = (...keys: Permission[]) => (p: Permission) => keys.includes(p);
-  assert.equal(nav.navChildAllowed(link, holds("settings:view")), false);
-  assert.equal(nav.navChildAllowed(link, holds("menu_visibility:manage")), true);
-  assert.equal(nav.navItemAllowed(settings!, holds("menu_visibility:manage")), true);
+  const hrefs = (settings?.children ?? []).map((c) => c.href);
+  assert.equal(hrefs.includes("/settings/menu-visibility"), false);
+  assert.equal(hrefs.includes("/settings/vendor-usage"), false);
   assert.ok(everyone());
 });

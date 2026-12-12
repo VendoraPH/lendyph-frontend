@@ -31,7 +31,9 @@ export type ServerFeatures = Partial<Record<RuntimeFeatureKey, boolean>>;
 /**
  * Each feature's build flag. Linda's open questions and AMLA monitoring have
  * no flag of their own (their ceiling is the server's), so they follow their
- * module's: the server's value decides within it.
+ * module's: the server's value decides within it. `/modules` no longer sends
+ * AMLA monitoring (contract §9: the deploy decides it), so it keeps its build
+ * flag.
  */
 export const FEATURE_BUILD_FLAGS: Readonly<Record<RuntimeFeatureKey, boolean>> = {
   fee_formulas: env.features.feeFormulas,

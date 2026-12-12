@@ -48,6 +48,9 @@ test("the site can never switch on a feature the build leaves out", () => {
 
 test("a key the answer leaves out keeps its build flag", () => {
   assert.equal(featureOn("binhs_amortization", { fee_formulas: false }, allBuilt), true);
+  // `/modules` no longer sends AMLA monitoring (contract §9): its build flag decides.
+  assert.equal(featureOn("amla_monitoring", { fee_formulas: false, multi_branch: true }, allBuilt), true);
+  assert.equal(featureOn("amla_monitoring", { fee_formulas: false }, noneBuilt), false);
 });
 
 test("the answer is read bare or in the data envelope, keeping only known true/false keys", () => {

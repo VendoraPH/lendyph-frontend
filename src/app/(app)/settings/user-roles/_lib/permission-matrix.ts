@@ -13,10 +13,6 @@ import type { Action, Module } from "@/types";
  *   has never offered it, and a role keeps whatever it holds on save.
  * - `auto_credit` (`auto_credit:process`) is named so the catalog can list the
  *   API's full set; the matrix doesn't offer it either.
- * - `vendor_usage` (`vendor_usage:manage`, Settings → Vendora Link's Billing
- *   Link) and `vendor_settings` (`vendor_settings:manage`, its Settings Link)
- *   are seeded for super_admin alone and stay the Super Admin's: the matrix
- *   doesn't offer them, and a role keeps whatever it holds on save.
  *
  * `credit_scoring` is offered again: the backend seeds
  * `credit_scoring:view|override|settings` (admin and super_admin hold them by
@@ -61,10 +57,7 @@ import type { Action, Module } from "@/types";
  * backend seeds `existing_loans:view|create|reconcile` and `usage:view` for
  * admin and super_admin (migration 2026_12_09_100500).
  */
-export type UIModule = Exclude<
-  Module,
-  "collections" | "loan_adjustments" | "auto_credit" | "vendor_usage" | "vendor_settings"
->;
+export type UIModule = Exclude<Module, "collections" | "loan_adjustments" | "auto_credit">;
 
 // Applicable actions per module — only the actions that make sense for each area
 export const MODULE_ACTIONS: Record<UIModule, Action[]> = {
@@ -104,9 +97,6 @@ export const MODULE_ACTIONS: Record<UIModule, Action[]> = {
   // Money moved between branches; the maker never approves their own.
   interbranch_transfers: ["view", "create", "approve", "receive"],
   settings: ["view", "update"],
-  // `manage` opens Settings → Menu Visibility; the server also asks for the
-  // administrator password before anything shows.
-  menu_visibility: ["manage"],
   // Settings → Usage: the deployment's billable usage, read only.
   usage: ["view"],
   audit_logs: ["view", "export"],
@@ -233,7 +223,6 @@ export const MODULE_ACTION_LABELS: Partial<Record<UIModule, Partial<Record<Actio
     settings: "CIC settings",
   },
   borrowers: { transfer: "Move members to another branch" },
-  menu_visibility: { manage: "Manage menu visibility" },
   existing_loans: {
     view: "View existing loan registrations",
     create: "Register existing loans",

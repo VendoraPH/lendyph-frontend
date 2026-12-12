@@ -144,17 +144,17 @@ const ACTION_LABELS: Record<string, string> = {
   portal_announcement_deleted: "Announcement draft deleted",
   // Finish run round 6: a payout's reference recorded after the transfer.
   savings_payout_reference_recorded: "Payout reference recorded",
-  // Menu Visibility (finish run round 6). The password is never in the row. The same administrator override
-  // also opens Vendora Billing Link, so its three rows name neither page.
+  // Menu Visibility (finish run round 6). The password is never in the row. Its page and the administrator
+  // override are retired (Vendora CRM changes the menus now); past rows keep these words.
   menu_visibility_override_granted: "Administrator override opened",
   menu_visibility_override_refused: "Administrator override password refused",
   menu_visibility_changed: "Menu visibility changed",
   menu_visibility_override_ended: "Administrator override ended",
   // Finish run round 7: "Remember me" removed, open remembered sign-ins cut.
   remembered_sign_ins_shortened: "Remembered sign-ins shortened",
-  // Settings → Vendora Link's Settings Link: Vendora CRM's requests and changes (actor type `vendor`),
-  // and the super admin's own changes to the link and its token.
-  vendor_settings_request: "Settings Link request from Vendora CRM",
+  // Vendora CRM's signed requests and changes (actor type `vendor`). The link and token rows are
+  // from the site's own Settings Link, retired with it (Vendora Settings Link §8); past rows keep them.
+  vendor_settings_request: "Settings request from Vendora CRM",
   vendor_settings_read: "Settings read by Vendora CRM",
   vendor_settings_changed: "Settings changed through Vendora CRM",
   vendor_settings_link_changed: "Settings Link changed",
@@ -333,8 +333,8 @@ export function auditActionLabel(action: string): string {
 
 /**
  * Who did it. A member's own portal action reads as the server names it
- * ("Member: Juan Dela Cruz (BRW-000012)"); a read of the Vendora Billing Link
- * feed, or a Settings Link request, is "Vendora"; a row with no user (a login attempt, a job) is the System.
+ * ("Member: Juan Dela Cruz (BRW-000012)"); a Vendora billing feed pull, or a
+ * change from Vendora CRM, is "Vendora"; a row with no user (a login attempt, a job) is the System.
  */
 export function auditUserName(log: Pick<AuditLog, "user" | "actor_type" | "actor_label">): string {
   if (log.actor_type === "member") return log.actor_label?.trim() || "Member";
@@ -344,14 +344,14 @@ export function auditUserName(log: Pick<AuditLog, "user" | "actor_type" | "actor
 
 /**
  * The user's role by its label (catalog, else the key in words); "Member Portal" for a member's own action.
- * Vendora's rows name the link they came through: the billing feed's actions start `vendor_usage_`, and
- * every other Vendora row is the Settings Link's, the site's own rows filed during a CRM change included
- * (Menu Visibility, Linda's model).
+ * Vendora's rows name what acted: the billing feed's pulls (actions starting `vendor_usage_`) read
+ * "Vendora Billing", and every other Vendora row is Vendora CRM's, the site's own rows filed during a
+ * CRM change included (Menu Visibility, Linda's model).
  */
 export function auditUserRole(log: Pick<AuditLog, "user" | "actor_type" | "action">): string {
   if (log.actor_type === "member") return "Member Portal";
   if (log.actor_type === "vendor") {
-    return String(log.action).startsWith("vendor_usage_") ? "Vendora Billing Link" : "Vendora Settings Link";
+    return String(log.action).startsWith("vendor_usage_") ? "Vendora Billing" : "Vendora CRM";
   }
   return roleLabelForKey(log.user?.roles?.[0], undefined);
 }
