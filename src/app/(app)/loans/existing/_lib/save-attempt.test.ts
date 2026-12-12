@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { attemptAfterFailure, keyForSave } from "./save-attempt";
+import { confirmedBody } from "./duplicate";
 
 const unknown = new Error("Network Error");
 const refused = (status: number) => ({ response: { status } });
@@ -40,4 +41,13 @@ test("an entry edited after a lost answer takes a new key, never the old one wit
 
 test("no key can be minted: no attempt, so no header", () => {
   assert.equal(keyForSave(null, { a: 1 }, () => null), null);
+});
+
+test("Save anyway sends a different body, so it takes a new key; a retry of it replays that key", () => {
+  const mint = minter();
+  const first = keyForSave(null, { a: 1 }, mint);
+  assert.equal(attemptAfterFailure(first, refused(422)), null);
+  const confirmed = keyForSave(null, confirmedBody({ a: 1 }), mint);
+  assert.equal(confirmed?.key, "key-2");
+  assert.equal(keyForSave(attemptAfterFailure(confirmed, unknown), confirmedBody({ a: 1 }), mint)?.key, "key-2");
 });

@@ -28,6 +28,8 @@ export interface ExistingLoanRequest {
   as_of_date: string;
   principal_balance: string;
   interest_balance: string;
+  /** Set only on "Save anyway": saves beside a likely duplicate. Never sent to the preview. */
+  confirm_duplicate?: true;
 }
 
 export interface ExistingLoanPreviewTotals {
@@ -61,6 +63,12 @@ export interface ExistingLoanPreviewWarning {
   message: string;
 }
 
+export interface ExistingLoanPreviewDuplicate {
+  code: string;
+  display_number: string | null;
+  message: string;
+}
+
 /** `POST /existing-loans/preview`'s `data`. */
 export interface ExistingLoanPreview {
   interest_method: string;
@@ -81,6 +89,8 @@ export interface ExistingLoanPreview {
   net_proceeds: string;
   schedule: ExistingLoanPreviewRow[];
   warnings: ExistingLoanPreviewWarning[];
+  /** The likely duplicate the save would ask to confirm, or null. The same sentence is in `warnings` with field `possible_duplicate`. */
+  possible_duplicate: ExistingLoanPreviewDuplicate | null;
 }
 
 /** `POST /existing-loans`'s `data` (201). */

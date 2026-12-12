@@ -19,6 +19,7 @@ import type { LoanProduct } from "@/types/loan";
 import { useLoanProducts } from "@/app/(app)/loans/reminders/_hooks/use-loan-products";
 import { useExistingLoanPreview } from "../_hooks/use-existing-loan-preview";
 import { useNextLoanNumber } from "../_hooks/use-next-loan-number";
+import { confirmedBody, duplicateRefusal, previewDuplicate, type DuplicateNotice as DuplicateAsk } from "../_lib/duplicate";
 import { savedMessage } from "../_lib/next-number";
 import { attemptAfterFailure, keyForSave, type SaveAttempt } from "../_lib/save-attempt";
 import { saveGate, shownFieldErrors } from "../_lib/preview-state";
@@ -35,6 +36,7 @@ import {
   stepForErrors,
   type ExistingLoanForm,
 } from "../_lib/existing-loan-form";
+import { DuplicateNotice } from "./duplicate-notice";
 import { BalancesStep } from "./balances-step";
 import { MemberStep } from "./member-step";
 import type { StepProps } from "./step-props";
@@ -67,6 +69,11 @@ export function ExistingLoanEntry() {
   const nextNumber = useNextLoanNumber();
   // The last save's key and body, kept only while its outcome is unknown.
   const attemptRef = useRef<SaveAttempt | null>(null);
+  // A save the server refused as a likely duplicate, waiting on "Save anyway".
+  const [refusedDuplicate, setRefusedDuplicate] = useState<{ ask: DuplicateAsk; intent: SaveIntent } | null>(null);
+  // Set by "Save anyway" and kept for retries of the same entry, so a retry
+  // after a lost answer repeats the confirmed body (and its key). Typing clears it.
+  const confirmedRef = useRef(false);
 
   const product = useMemo(
     () => products.find((p) => p.id === form.loan_product_id) ?? null,
@@ -91,6 +98,8 @@ export function ExistingLoanEntry() {
   const missing = missingFields(form);
 
   const setField: StepProps["setField"] = (field, value) => {
+    confirmedRef.current = false;
+    setRefusedDuplicate(null);
     setForm((f) => ({ ...f, [field]: value }));
     setErrors((e) => (e[field] ? { ...e, [field]: "" } : e));
   };
@@ -112,6 +121,8 @@ export function ExistingLoanEntry() {
 
   function saved(created: ExistingLoanCreated, intent: SaveIntent) {
     attemptRef.current = null;
+    confirmedRef.current = false;
+    setRefusedDuplicate(null);
     // The number the server assigned, which may differ from the preview.
     const message = savedMessage(created.display_number, "added");
     const href = `/loans/${created.id}`;
@@ -132,11 +143,17 @@ export function ExistingLoanEntry() {
     stepperRef.current?.showErrors({ borrower_id: FIELD_LABELS.borrower_id });
   }
 
-  function failed(err: unknown) {
+  function failed(err: unknown, intent: SaveIntent) {
     setSaving(null);
     attemptRef.current = attemptAfterFailure(attemptRef.current, err);
     // A refused or raced save may have moved the next number.
     nextNumber.refresh();
+    const duplicate = duplicateRefusal(err);
+    if (duplicate) {
+      confirmedRef.current = false;
+      setRefusedDuplicate({ ask: duplicate, intent });
+      return;
+    }
     const fieldErrors = validationErrors(err);
     if (fieldErrors) {
       const messages = firstMessages(fieldErrors);
@@ -149,29 +166,35 @@ export function ExistingLoanEntry() {
     toast.error(getErrorMessage(err, "We couldn't save the loan. Please try again."));
   }
 
-  function save(intent: SaveIntent) {
+  function save(intent: SaveIntent, confirmDuplicate = false) {
     if (saving || !gate.enabled) return;
+    if (confirmDuplicate) confirmedRef.current = true;
+    setRefusedDuplicate(null);
     const keys = Object.keys(missing);
     if (keys.length > 0) {
       stepperRef.current?.showErrors(missing);
       notifyValidation(Object.values(missing));
       return;
     }
-    const body = existingLoanRequest(form);
-    if (body === null) return;
+    const entry = existingLoanRequest(form);
+    if (entry === null) return;
+    const body = confirmedRef.current ? confirmedBody(entry) : entry;
     setSaving(intent);
     const attempt = keyForSave(attemptRef.current, body, () => mintIdempotencyKey());
     attemptRef.current = attempt;
     existingLoanService
       .create(body, attempt?.key ?? null)
       .then((created) => saved(created, intent))
-      .catch(failed);
+      .catch((err: unknown) => failed(err, intent));
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     save("open");
   }
+
+  const previewNotice = preview.status === "ready" ? previewDuplicate(preview.preview) : null;
+  const notice = refusedDuplicate?.ask ?? previewNotice;
 
   const productsNote = !canListProducts
     ? "Your role can't view loan products."
@@ -201,6 +224,13 @@ export function ExistingLoanEntry() {
               >
                 {saving === "another" ? "Saving..." : "Save and add another"}
               </Button>
+              {notice ? (
+                <DuplicateNotice
+                  notice={notice}
+                  busy={saving !== null}
+                  onSaveAnyway={refusedDuplicate ? () => save(refusedDuplicate.intent, true) : undefined}
+                />
+              ) : null}
               {gate.reason ? (
                 <p id="existing-save-reason" role="status" className="text-sm text-muted-foreground">
                   {gate.reason}

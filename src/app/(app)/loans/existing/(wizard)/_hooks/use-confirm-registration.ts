@@ -19,7 +19,7 @@ export function useConfirmRegistration(id: number, onFailed: (err: unknown) => v
   const lock = useSubmitPhase();
   const keyRef = useRef<string | null>(null);
 
-  function confirm(body: { in_opening_balances?: boolean }) {
+  function confirm(body: { in_opening_balances?: boolean; confirm_duplicate?: true }) {
     if (!lock.canStart()) return;
     const key = keyForAttempt(keyRef.current, () => mintIdempotencyKey());
     keyRef.current = key;

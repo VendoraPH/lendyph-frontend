@@ -50,6 +50,8 @@ const BACKEND_CODES = [
   // A Loan No. past its column is refused, never cut, and one an earlier
   // import cut to the same first 20 characters is refused (finish run round 4).
   "loan_no_too_long", "loan_no_shortened_earlier",
+  // A Loan No. that is one of Lendy's own numbers (EXST-, LN-, LA-) is refused (LLMP-1).
+  "loan_no_is_lendy_number",
 ];
 
 test("every code the backend can send has its words", () => {
@@ -80,6 +82,7 @@ test("an identifier past its column reads the same in every file: never cut, ref
   assert.equal(categoryWords("account_no_too_long"), "Account number too long");
   assert.equal(categoryWords("loan_no_too_long"), "Loan number too long");
   assert.equal(categoryWords("loan_no_shortened_earlier"), "Loan number shortened by an earlier import");
+  assert.equal(categoryWords("loan_no_is_lendy_number"), "Loan number already given by Lendy");
 });
 
 test("an unmatched loan product reads with its name", () => {

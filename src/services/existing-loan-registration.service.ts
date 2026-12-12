@@ -62,6 +62,6 @@ export const existingLoanRegistrationService = {
    * answers the first save again. 409 when the balances changed or the draft
    * was registered under another key; 422 when not reconciled.
    */
-  confirm: (id: number | string, body: { in_opening_balances?: boolean }, key: string | null) =>
+  confirm: (id: number | string, body: { in_opening_balances?: boolean; confirm_duplicate?: true }, key: string | null) =>
     api.rawPost<RegistrationConfirmed>(ENDPOINTS.CONFIRM(id), body, idempotencyHeaders(key)),
 };

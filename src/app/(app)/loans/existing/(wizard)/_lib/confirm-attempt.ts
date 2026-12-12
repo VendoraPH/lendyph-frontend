@@ -55,8 +55,13 @@ export function confirmBlocker({
 }
 
 /** The confirm body: the answer only where it's asked. */
-export function confirmBody(answerRequired: boolean, answer: boolean | null): { in_opening_balances?: boolean } {
-  return answerRequired && answer !== null ? { in_opening_balances: answer } : {};
+export function confirmBody(
+  answerRequired: boolean,
+  answer: boolean | null,
+  confirmDuplicate = false,
+): { in_opening_balances?: boolean; confirm_duplicate?: true } {
+  const body: { in_opening_balances?: boolean; confirm_duplicate?: true } = answerRequired && answer !== null ? { in_opening_balances: answer } : {};
+  return confirmDuplicate ? { ...body, confirm_duplicate: true } : body;
 }
 
 /** The server's fee reads ₱0.00 (a 2-decimal string), compared as text: the browser does no money arithmetic. */
