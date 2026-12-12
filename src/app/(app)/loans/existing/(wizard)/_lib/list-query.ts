@@ -4,6 +4,7 @@
  */
 import { normaliseSearchQuery } from "@/hooks/use-search-page";
 import type { RegistrationListParams } from "@/services/existing-loan-registration.service";
+import { DRAFT_NUMBER_TEXT } from "../../_lib/next-number";
 import type { RegistrationRow } from "@/types/existing-loan-registration";
 
 export type RegistrationTab = "all" | "drafts" | "registered" | "voided";
@@ -62,6 +63,12 @@ export function rowActions(row: Pick<RegistrationRow, "status" | "loan">, canCre
     continueDraft: draft && canCreate,
     discard: draft && canCreate,
   };
+}
+
+/** The Loan No. column: a draft has none yet, so it says when it comes; any other row reads the server's number. */
+export function rowLoanNumber(row: Pick<RegistrationRow, "status" | "loan_number">): string {
+  if (row.status === "draft") return DRAFT_NUMBER_TEXT;
+  return row.loan_number ?? "—";
 }
 
 /** The Status column: a registered loan's status now (the server's words), else the registration's. */

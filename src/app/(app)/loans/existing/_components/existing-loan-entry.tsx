@@ -9,6 +9,7 @@ import { usePermission } from "@/hooks";
 import type { MemberOption } from "@/hooks/use-member-search";
 import { getErrorMessage, validationErrors } from "@/lib/api-error";
 import { todayISO } from "@/lib/format";
+import { mintIdempotencyKey } from "@/lib/idempotency-key";
 import { stepErrorsOf } from "@/lib/form-stepper";
 import { notifySuccess, notifyValidation } from "@/lib/notify";
 import { FIT_CLASSES } from "@/lib/page-fill";
@@ -19,6 +20,7 @@ import { useLoanProducts } from "@/app/(app)/loans/reminders/_hooks/use-loan-pro
 import { useExistingLoanPreview } from "../_hooks/use-existing-loan-preview";
 import { useNextLoanNumber } from "../_hooks/use-next-loan-number";
 import { savedMessage } from "../_lib/next-number";
+import { attemptAfterFailure, keyForSave, type SaveAttempt } from "../_lib/save-attempt";
 import { saveGate, shownFieldErrors } from "../_lib/preview-state";
 import {
   EXISTING_LOAN_STEPS,
@@ -63,6 +65,8 @@ export function ExistingLoanEntry() {
   const [saving, setSaving] = useState<SaveIntent | null>(null);
   const stepperRef = useRef<FormStepperHandle>(null);
   const nextNumber = useNextLoanNumber();
+  // The last save's key and body, kept only while its outcome is unknown.
+  const attemptRef = useRef<SaveAttempt | null>(null);
 
   const product = useMemo(
     () => products.find((p) => p.id === form.loan_product_id) ?? null,
@@ -107,6 +111,7 @@ export function ExistingLoanEntry() {
   }
 
   function saved(created: ExistingLoanCreated, intent: SaveIntent) {
+    attemptRef.current = null;
     // The number the server assigned, which may differ from the preview.
     const message = savedMessage(created.display_number, "added");
     const href = `/loans/${created.id}`;
@@ -129,6 +134,7 @@ export function ExistingLoanEntry() {
 
   function failed(err: unknown) {
     setSaving(null);
+    attemptRef.current = attemptAfterFailure(attemptRef.current, err);
     // A refused or raced save may have moved the next number.
     nextNumber.refresh();
     const fieldErrors = validationErrors(err);
@@ -154,8 +160,10 @@ export function ExistingLoanEntry() {
     const body = existingLoanRequest(form);
     if (body === null) return;
     setSaving(intent);
+    const attempt = keyForSave(attemptRef.current, body, () => mintIdempotencyKey());
+    attemptRef.current = attempt;
     existingLoanService
-      .create(body)
+      .create(body, attempt?.key ?? null)
       .then((created) => saved(created, intent))
       .catch(failed);
   }

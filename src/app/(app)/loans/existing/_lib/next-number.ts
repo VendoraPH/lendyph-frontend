@@ -11,6 +11,11 @@ export const NUMBER_HINT = "Assigned when the loan is saved.";
 
 /** The Previous Loan No. field's label and hint (the client's own number, optional). */
 export const PREVIOUS_NUMBER_LABEL = "Previous loan no. (from your records)";
+/** The short form, where the field is named without its hint: Review, messages. */
+export const PREVIOUS_NUMBER_SHORT = "Previous loan no.";
+
+/** What a draft shows under Loan No. in the registrations list: the number comes when it is saved. */
+export const DRAFT_NUMBER_TEXT = "Assigned on save";
 export const PREVIOUS_NUMBER_HINT = "Optional. The loan's number in your own records.";
 
 export type NextNumberView =
