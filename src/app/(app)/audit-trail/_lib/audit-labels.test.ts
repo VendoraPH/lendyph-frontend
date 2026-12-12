@@ -570,20 +570,31 @@ test("a member row without a label still reads as a member, never the System", (
 });
 
 test("a Vendora usage feed read reads as Vendora, under the Vendora Billing Link, never the System", () => {
-  const row = log({ user: null as unknown as AuditLog["user"], actor_type: "vendor", actor_label: "Vendora" });
+  // The feed's reads are filed as `vendor_usage_read` (VendorUsageAudit::READ).
+  const row = log({
+    user: null as unknown as AuditLog["user"],
+    actor_type: "vendor",
+    actor_label: "Vendora",
+    action: "vendor_usage_read" as AuditLog["action"],
+  });
   assert.equal(auditUserName(row), "Vendora");
   assert.equal(auditUserRole(row), "Vendora Billing Link");
   assert.equal(auditUserName(log({ user: null as unknown as AuditLog["user"], actor_type: "vendor", actor_label: null })), "Vendora");
 });
 
-test("a Settings Link row reads under the Vendora Settings Link; billing rows keep the Billing Link", () => {
+test("a Vendora row reads under the Vendora Billing Link only for the billing feed's actions; every other one is the Settings Link's", () => {
   const vendor = (action: string) =>
     log({ user: null as unknown as AuditLog["user"], actor_type: "vendor", actor_label: "Vendora", action: action as AuditLog["action"] });
   for (const action of ["vendor_settings_changed", "vendor_settings_request", "vendor_settings_read"]) {
     assert.equal(auditUserRole(vendor(action)), "Vendora Settings Link", action);
     assert.equal(auditUserName(vendor(action)), "Vendora", action);
   }
-  for (const action of ["vendor_usage_read", "viewed", "vendor_settingsish"]) {
+  // The site's own rows filed during a CRM change (Menu Visibility, Linda's model) are the Settings Link's too.
+  for (const action of ["menu_visibility_changed", "linda_settings_updated", "updated"]) {
+    assert.equal(auditUserRole(vendor(action)), "Vendora Settings Link", action);
+  }
+  // Only the billing feed's own actions read under the Billing Link.
+  for (const action of ["vendor_usage_read", "vendor_usage_exported", "vendor_usage_settings_changed"]) {
     assert.equal(auditUserRole(vendor(action)), "Vendora Billing Link", action);
   }
   // Staff rows about the Settings Link (issued by the super admin) keep the staff member's role.

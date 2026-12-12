@@ -101,9 +101,14 @@ export function VendorUsageScreen() {
           onValueChange={(next: string) => setPicked(tabs.find((t) => t === next) ?? null)}
           className={FIT_CLASSES.section}
         >
-          <TabsList className="shrink-0">
+          {/* At phone width the row scrolls in its own box, never the page; a picked tab scrolls into view. */}
+          <TabsList className="max-w-full shrink-0 justify-start overflow-x-auto">
             {tabs.map((t) => (
-              <TabsTrigger key={t} value={t}>
+              <TabsTrigger
+                key={t}
+                value={t}
+                onFocus={(e) => e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}
+              >
                 {TAB_LABELS[t]}
               </TabsTrigger>
             ))}

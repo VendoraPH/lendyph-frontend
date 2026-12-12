@@ -344,13 +344,14 @@ export function auditUserName(log: Pick<AuditLog, "user" | "actor_type" | "actor
 
 /**
  * The user's role by its label (catalog, else the key in words); "Member Portal" for a member's own action.
- * Vendora's rows name the link they came through: the Settings Link's actions start `vendor_settings_`,
- * and every other Vendora row is the Billing Link's usage feed.
+ * Vendora's rows name the link they came through: the billing feed's actions start `vendor_usage_`, and
+ * every other Vendora row is the Settings Link's, the site's own rows filed during a CRM change included
+ * (Menu Visibility, Linda's model).
  */
 export function auditUserRole(log: Pick<AuditLog, "user" | "actor_type" | "action">): string {
   if (log.actor_type === "member") return "Member Portal";
   if (log.actor_type === "vendor") {
-    return String(log.action).startsWith("vendor_settings_") ? "Vendora Settings Link" : "Vendora Billing Link";
+    return String(log.action).startsWith("vendor_usage_") ? "Vendora Billing Link" : "Vendora Settings Link";
   }
   return roleLabelForKey(log.user?.roles?.[0], undefined);
 }

@@ -158,3 +158,10 @@ test("the Settings Link panel: switch, token with Last used, allowed addresses c
   // Never the token itself: only its hint.
   assert.doesNotMatch(panel, /token\.token/);
 });
+
+test("at phone width the tab row scrolls in its own box, never the page, and a picked tab scrolls into view", () => {
+  const screen = read(`${DIR}/_components/vendor-usage-screen.tsx`);
+  // The house tab row for long lists of tabs (AMLA settings, statements): capped at the page's width.
+  assert.match(screen, /<TabsList className="max-w-full shrink-0 justify-start overflow-x-auto">/);
+  assert.match(screen, /onFocus=\{\(e\) => e\.currentTarget\.scrollIntoView\(\{ block: "nearest", inline: "nearest" \}\)\}/);
+});
