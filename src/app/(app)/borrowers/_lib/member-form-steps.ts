@@ -14,7 +14,7 @@ import { todayISO } from "@/lib/format";
 import { errorMessages, stepErrorsOf, type FormStepDef, type StepErrors } from "@/lib/form-stepper";
 import { formatValidationMessage } from "@/lib/validation-message";
 import { VALID_ID_MAX_BYTES } from "@/lib/co-maker-valid-id";
-import { isBlankValidId, isCompleteValidId, validateValidIds, type ValidIdDraft } from "@/lib/valid-id";
+import { isBlankValidId, validateValidIds, type ValidIdDraft } from "@/lib/valid-id";
 
 export interface MemberFormData {
   first_name: string;
@@ -134,14 +134,6 @@ export function memberStepMessage(errors: StepErrors): string {
 }
 
 /**
- * Add Member needs at least one valid ID: its type, its number and a picture
- * (ClickUp 14zfbg0fyd8, Arvin 2026-12-09, "Required for new members"). The
- * server refuses a create without one in these same words, on `valid_ids`.
- * Edit Member never needs one.
- */
-export const NEW_MEMBER_VALID_ID_REQUIRED = "Add at least one valid ID: its type, its number and a picture of it.";
-
-/**
  * Add Member sends its ID pictures with the create, and nginx, PHP and the
  * proxy each stop a request at 25 MB, so the pictures together stay under the
  * server's 20 MB cap (after compressImage). The server refuses more in the
@@ -156,41 +148,34 @@ export const VALID_ID_STORAGE_FAILED = "We couldn't save the ID pictures, so not
 
 /**
  * The shared valid ID check, keyed `valid_ids.<row>.<field>` so the row's field
- * gets focus. A started row must be complete. With `requireOne` (Add Member),
- * a form with no complete ID also fails, on `valid_ids`.
+ * gets focus. A started row must be complete; a form with no ID passes
+ * (a valid ID is optional, LLMP-5).
  */
-export function validIdStepErrors(
-  validIds: readonly ValidIdDraft[],
-  { requireOne = false }: { requireOne?: boolean } = {}
-): Record<string, string> {
+export function validIdStepErrors(validIds: readonly ValidIdDraft[]): Record<string, string> {
   const out: Record<string, string> = {};
   for (const error of validateValidIds([...validIds], { requireAtLeastOne: false }).errors) {
     out[`valid_ids.${error.index}.${error.field}`] = error.message;
   }
   Object.assign(out, validIdFileSizeErrors(validIds, validIdRowsToSend(validIds)));
-  if (requireOne && Object.keys(out).length === 0 && !validIds.some(isCompleteValidId)) {
-    out.valid_ids = NEW_MEMBER_VALID_ID_REQUIRED;
-  }
   return out;
 }
 
 /**
  * One step's errors, or `true` when it passes (`validateStep` for
- * `FormStepper`). On create, the Valid IDs step needs at least one ID.
+ * `FormStepper`). The Valid IDs step checks only the rows that were started.
  */
 export function validateMemberStep(
   step: FormStepDef | undefined,
   form: MemberFormData,
   validIds: readonly ValidIdDraft[],
-  today: string = todayISO(),
-  mode: MemberFormMode = "edit"
+  today: string = todayISO()
 ): StepErrors | true {
   if (!step) return true;
   const errors = stepErrorsOf(
     {
       ...requiredMemberFieldErrors(form),
       ...memberFieldErrors(form, today),
-      ...validIdStepErrors(validIds, { requireOne: mode === "create" }),
+      ...validIdStepErrors(validIds),
     },
     step
   );

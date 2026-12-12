@@ -28,14 +28,19 @@ test("a row carrying an image is not blank", () => {
   assert.equal(isBlankValidId(draft({ front_file: aFile })), false);
 });
 
-test("no IDs at all is rejected", () => {
+test("no IDs at all is fine: a valid ID is optional (LLMP-5)", () => {
   const result = validateValidIds([]);
-  assert.equal(result.ok, false);
-  assert.match(result.errors[0].message, /at least one valid ID/i);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.errors, []);
 });
 
-test("rows that are entirely blank are ignored, but cannot stand alone", () => {
+test("rows that are entirely blank are ignored, and no ID is still fine", () => {
   const result = validateValidIds([draft(), draft()]);
+  assert.equal(result.ok, true);
+});
+
+test("requireAtLeastOne still asks for one usable ID when a caller turns it on", () => {
+  const result = validateValidIds([], { requireAtLeastOne: true });
   assert.equal(result.ok, false);
   assert.match(result.errors[0].message, /at least one valid ID/i);
 });
@@ -108,17 +113,10 @@ test("an already uploaded row is left alone", () => {
   assert.equal(result.ok, true);
 });
 
-// Admin member creation may leave IDs for later, but a half-filled ID is
-// still a mistake worth stopping.
-test("with requireAtLeastOne off, no IDs at all is fine", () => {
-  const result = validateValidIds([], { requireAtLeastOne: false });
-  assert.equal(result.ok, true);
-});
-
-test("with requireAtLeastOne off, an incomplete ID is still rejected", () => {
-  const result = validateValidIds([draft({ front_file: aFile })], {
-    requireAtLeastOne: false,
-  });
+// Members may be registered with no ID, but a half-filled ID is still a
+// mistake worth stopping.
+test("an incomplete ID is still rejected when IDs are optional", () => {
+  const result = validateValidIds([draft({ front_file: aFile })]);
   assert.equal(result.ok, false);
   assert.ok(result.errors.some((e) => e.field === "type"));
 });

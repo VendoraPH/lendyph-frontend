@@ -9,7 +9,6 @@ import {
   memberFormSteps,
   memberStepMessage,
   NEW_MEMBER_ID_FILES_MAX_BYTES,
-  NEW_MEMBER_VALID_ID_REQUIRED,
   newMemberFormData,
   newMemberPayload,
   requiredMemberFieldErrors,
@@ -320,34 +319,37 @@ function picture(name: string): File {
 
 const passport = { ...blankId, type: "passport", id_number: " P123 ", front_file: picture("front.jpg") };
 
-test("Add Member's Valid IDs step needs at least one complete ID, checked on Next", () => {
+test("Add Member's Valid IDs step is optional: no ID, or a blank row, passes (LLMP-5)", () => {
   const steps = memberFormSteps({ mode: "create", married: false });
   const ids = steps.find((s) => s.id === "valid_ids");
-  const required = { valid_ids: NEW_MEMBER_VALID_ID_REQUIRED };
-  assert.deepEqual(validateMemberStep(ids, filledForm(), [], TODAY, "create"), required);
-  assert.deepEqual(validateMemberStep(ids, filledForm(), [blankId], TODAY, "create"), required);
-  assert.equal(validateMemberStep(ids, filledForm(), [passport], TODAY, "create"), true);
-  assert.equal(validateMemberStep(ids, filledForm(), [blankId, passport], TODAY, "create"), true);
+  assert.equal(validateMemberStep(ids, filledForm(), [], TODAY), true);
+  assert.equal(validateMemberStep(ids, filledForm(), [blankId], TODAY), true);
+  assert.equal(validateMemberStep(ids, filledForm(), [passport], TODAY), true);
+  assert.equal(validateMemberStep(ids, filledForm(), [blankId, passport], TODAY), true);
   // A started row reports its own missing parts, not the "at least one" line.
-  assert.deepEqual(validateMemberStep(ids, filledForm(), [{ ...blankId, type: "passport" }], TODAY, "create"), {
+  assert.deepEqual(validateMemberStep(ids, filledForm(), [{ ...blankId, type: "passport" }], TODAY), {
     "valid_ids.0.id_number": "Enter the ID number for ID 1.",
     "valid_ids.0.front_file": "Upload the front of ID 1.",
   });
   // An "others" ID needs its name too.
   assert.deepEqual(
-    validateMemberStep(ids, filledForm(), [{ ...passport, type: "others" }], TODAY, "create"),
+    validateMemberStep(ids, filledForm(), [{ ...passport, type: "others" }], TODAY),
     { "valid_ids.0.custom_type_name": "Name the ID type for ID 1." },
   );
   // The other steps don't carry the ID rule.
-  assert.equal(validateMemberStep(steps.find((s) => s.id === "personal"), filledForm(), [], TODAY, "create"), true);
+  assert.equal(validateMemberStep(steps.find((s) => s.id === "personal"), filledForm(), [], TODAY), true);
 });
 
 test("Edit Member never needs an ID", () => {
   const ids = memberFormSteps({ mode: "edit", married: false }).find((s) => s.id === "valid_ids");
-  assert.equal(validateMemberStep(ids, filledForm(), [], TODAY, "edit"), true);
   assert.equal(validateMemberStep(ids, filledForm(), [], TODAY), true);
   assert.deepEqual(validIdStepErrors([]), {});
-  assert.deepEqual(validIdStepErrors([], { requireOne: true }), { valid_ids: NEW_MEMBER_VALID_ID_REQUIRED });
+  assert.deepEqual(validIdStepErrors([blankId]), {});
+});
+
+test("Add Member with no ID sends no valid_ids fields (LLMP-5)", () => {
+  const body = newMemberFormData(filledForm({ civil_status: "single" }), false, [blankId], validIdRowsToSend([blankId]));
+  assert.deepEqual([...body.keys()].filter((k) => k.startsWith("valid_ids")), []);
 });
 
 test("Add Member sends its fields and IDs as one multipart body, blank rows left out", () => {

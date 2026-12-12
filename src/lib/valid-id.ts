@@ -63,11 +63,9 @@ export function isCompleteValidId(entry: ValidIdDraft): boolean {
 
 export interface ValidIdOptions {
   /**
-   * Whether the form must end up with at least one usable ID. True for the
-   * public membership application (KYC). False for the staff member forms,
-   * which apply their own rule (member-form-steps' validIdStepErrors: Add
-   * Member needs one, Edit Member doesn't) — but any ID started there still
-   * has to be complete.
+   * Whether the form must end up with at least one usable ID. Off by default:
+   * a valid ID is optional on every member form, the public application
+   * included (LLMP-5) — but any ID started still has to be complete.
    */
   requireAtLeastOne?: boolean;
 }
@@ -78,7 +76,7 @@ export interface ValidIdOptions {
  */
 export function validateValidIds(
   entries: ValidIdDraft[],
-  { requireAtLeastOne = true }: ValidIdOptions = {}
+  { requireAtLeastOne = false }: ValidIdOptions = {}
 ): ValidIdValidation {
   const errors: ValidIdError[] = [];
 
@@ -119,8 +117,7 @@ export function validateValidIds(
     }
   });
 
-  // KYC floor: the application needs one usable ID, mirroring the backend gate
-  // that blocks approving a registration with none.
+  // Only for a caller that opts in: the forms leave IDs optional.
   if (requireAtLeastOne && !errors.length && !entries.some(isCompleteValidId)) {
     errors.push({
       index: 0,
