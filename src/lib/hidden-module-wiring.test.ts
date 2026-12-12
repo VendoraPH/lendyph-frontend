@@ -99,12 +99,6 @@ test("the member page leaves out the Share Capital tab, and the Executive Dashbo
   assert.match(exec, /parts\.dashboardLink && \(/);
 });
 
-test("the override dialog doesn't promise 15 minutes", () => {
-  const dialog = read("src/app/(app)/settings/menu-visibility/_components/override-password-dialog.tsx");
-  assert.doesNotMatch(dialog, /15 minutes/);
-  assert.match(dialog, /for a limited time/);
-});
-
 test("the Executive Dashboard drops the Share Capital card and figure, and Data Import's intro its share capital", () => {
   const exec = read("src/app/(app)/dashboard/executive/page.tsx");
   assert.match(exec, /card\.key !== "share_capital" \|\| parts\.shareCapitalFigures/);

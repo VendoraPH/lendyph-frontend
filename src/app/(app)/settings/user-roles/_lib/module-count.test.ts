@@ -63,7 +63,6 @@ const REMINDERS = [
   "amla:view",
   "interbranch_transfers:view",
   "loan_origination:view",
-  "menu_visibility:manage",
   "cic:view",
   "existing_loans:view",
   "usage:view",

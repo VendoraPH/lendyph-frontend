@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { env } from "@/config/env";
+import { useFeature } from "@/hooks/use-feature";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { useSubmitGuard } from "@/hooks/use-submit-guard";
 import { formatDate } from "@/lib/format";
@@ -23,8 +23,8 @@ import type { ReceiptShareLinkCreated } from "@/types/receipt-share";
 
 /**
  * "Share link" beside Download Image on a payment receipt (finish run round 2,
- * decision 6). Shown only while NEXT_PUBLIC_ENABLE_RECEIPT_SHARE_LINKS is on
- * AND the server answers the receipt's link status, so a server with the
+ * decision 6). Shown only while NEXT_PUBLIC_ENABLE_RECEIPT_SHARE_LINKS and the
+ * site's switch are on (`useFeature`) AND the server answers the receipt's link status, so a server with the
  * switch off (404), or a refusal, shows no button at all.
  *
  * Making a link shows it once, with Copy: only the token's hash is kept, so
@@ -33,7 +33,8 @@ import type { ReceiptShareLinkCreated } from "@/types/receipt-share";
  */
 export function ShareReceiptLink({ repaymentId }: { repaymentId: number }) {
   const fetchStatus = useCallback(() => receiptShareLinkService.status(repaymentId), [repaymentId]);
-  const status = useApiResource(fetchStatus, env.features.receiptShareLinks);
+  const shareLinks = useFeature("receipt_share_links");
+  const status = useApiResource(fetchStatus, shareLinks);
   const [open, setOpen] = useState(false);
   const [created, setCreated] = useState<ReceiptShareLinkCreated | null>(null);
   const [confirmRevoke, setConfirmRevoke] = useState(false);

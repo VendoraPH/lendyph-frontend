@@ -7,8 +7,9 @@ import { useMenuVisibility } from "@/hooks/use-menu-visibility";
 import { routeVisibility } from "@/lib/menu-visibility";
 
 /**
- * The page under the app shell. A page of a module Menu Visibility hides
- * renders the app's not-found screen, direct URLs included; until the first
+ * The page under the app shell. A page of a module Menu Visibility hides, or
+ * of a runtime feature the site switched off (`FEATURE_PATHS`), renders the
+ * app's not-found screen, direct URLs included; until Menu Visibility's first
  * answer arrives, the page waits, so a hidden page never flashes or fires its
  * requests.
  */

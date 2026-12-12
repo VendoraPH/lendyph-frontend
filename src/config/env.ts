@@ -224,12 +224,6 @@ export const env = {
     // not found. The quick entry (`/loans/existing/new`) doesn't depend on it.
     // Literal reference, as above.
     existingLoans: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_EXISTING_LOANS),
-    // Settings → Vendora Billing Link (CRM sales wave S4): the site's usage feed
-    // for Vendora's billing, its token, allow-list, pull log and signed monthly
-    // CSV. Off by default until the backend's VENDOR_USAGE_ENABLED is on for the
-    // deployment; off, the menu item is gone and the route answers not found.
-    // Literal reference, as above.
-    vendorUsage: parseBoolEnvValue(process.env.NEXT_PUBLIC_ENABLE_VENDOR_USAGE),
   },
   debug: {
     enabled: getBoolEnvVar("NEXT_PUBLIC_DEBUG", false),
