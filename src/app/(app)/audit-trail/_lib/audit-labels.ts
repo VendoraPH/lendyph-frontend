@@ -144,11 +144,12 @@ const ACTION_LABELS: Record<string, string> = {
   portal_announcement_deleted: "Announcement draft deleted",
   // Finish run round 6: a payout's reference recorded after the transfer.
   savings_payout_reference_recorded: "Payout reference recorded",
-  // Menu Visibility (finish run round 6). The password is never in the row.
-  menu_visibility_override_granted: "Menu Visibility opened with the administrator password",
-  menu_visibility_override_refused: "Menu Visibility password refused",
+  // Menu Visibility (finish run round 6). The password is never in the row. The same administrator override
+  // also opens Vendora Billing Link, so its three rows name neither page.
+  menu_visibility_override_granted: "Administrator override opened",
+  menu_visibility_override_refused: "Administrator override password refused",
   menu_visibility_changed: "Menu visibility changed",
-  menu_visibility_override_ended: "Menu Visibility access ended",
+  menu_visibility_override_ended: "Administrator override ended",
   // Finish run round 7: "Remember me" removed, open remembered sign-ins cut.
   remembered_sign_ins_shortened: "Remembered sign-ins shortened",
 };
