@@ -152,6 +152,14 @@ const ACTION_LABELS: Record<string, string> = {
   menu_visibility_override_ended: "Administrator override ended",
   // Finish run round 7: "Remember me" removed, open remembered sign-ins cut.
   remembered_sign_ins_shortened: "Remembered sign-ins shortened",
+  // Settings → Vendora Link's Settings Link: Vendora CRM's requests and changes (actor type `vendor`),
+  // and the super admin's own changes to the link and its token.
+  vendor_settings_request: "Settings Link request from Vendora CRM",
+  vendor_settings_read: "Settings read by Vendora CRM",
+  vendor_settings_changed: "Settings changed through Vendora CRM",
+  vendor_settings_link_changed: "Settings Link changed",
+  vendor_settings_token_issued: "Settings token issued",
+  vendor_settings_token_revoked: "Settings token revoked",
 };
 
 /**
@@ -326,7 +334,7 @@ export function auditActionLabel(action: string): string {
 /**
  * Who did it. A member's own portal action reads as the server names it
  * ("Member: Juan Dela Cruz (BRW-000012)"); a read of the Vendora Billing Link
- * feed is "Vendora"; a row with no user (a login attempt, a job) is the System.
+ * feed, or a Settings Link request, is "Vendora"; a row with no user (a login attempt, a job) is the System.
  */
 export function auditUserName(log: Pick<AuditLog, "user" | "actor_type" | "actor_label">): string {
   if (log.actor_type === "member") return log.actor_label?.trim() || "Member";
@@ -334,10 +342,16 @@ export function auditUserName(log: Pick<AuditLog, "user" | "actor_type" | "actor
   return log.user?.full_name?.trim() || "System";
 }
 
-/** The user's role by its label (catalog, else the key in words); "Member Portal" for a member's own action. */
-export function auditUserRole(log: Pick<AuditLog, "user" | "actor_type">): string {
+/**
+ * The user's role by its label (catalog, else the key in words); "Member Portal" for a member's own action.
+ * Vendora's rows name the link they came through: the Settings Link's actions start `vendor_settings_`,
+ * and every other Vendora row is the Billing Link's usage feed.
+ */
+export function auditUserRole(log: Pick<AuditLog, "user" | "actor_type" | "action">): string {
   if (log.actor_type === "member") return "Member Portal";
-  if (log.actor_type === "vendor") return "Vendora Billing Link";
+  if (log.actor_type === "vendor") {
+    return String(log.action).startsWith("vendor_settings_") ? "Vendora Settings Link" : "Vendora Billing Link";
+  }
   return roleLabelForKey(log.user?.roles?.[0], undefined);
 }
 

@@ -576,6 +576,32 @@ test("a Vendora usage feed read reads as Vendora, under the Vendora Billing Link
   assert.equal(auditUserName(log({ user: null as unknown as AuditLog["user"], actor_type: "vendor", actor_label: null })), "Vendora");
 });
 
+test("a Settings Link row reads under the Vendora Settings Link; billing rows keep the Billing Link", () => {
+  const vendor = (action: string) =>
+    log({ user: null as unknown as AuditLog["user"], actor_type: "vendor", actor_label: "Vendora", action: action as AuditLog["action"] });
+  for (const action of ["vendor_settings_changed", "vendor_settings_request", "vendor_settings_read"]) {
+    assert.equal(auditUserRole(vendor(action)), "Vendora Settings Link", action);
+    assert.equal(auditUserName(vendor(action)), "Vendora", action);
+  }
+  for (const action of ["vendor_usage_read", "viewed", "vendor_settingsish"]) {
+    assert.equal(auditUserRole(vendor(action)), "Vendora Billing Link", action);
+  }
+  // Staff rows about the Settings Link (issued by the super admin) keep the staff member's role.
+  assert.equal(
+    auditUserRole(log({ user: { id: 7, full_name: "Ana", roles: ["super_admin"] }, actor_type: "staff", action: "vendor_settings_token_issued" as AuditLog["action"] })),
+    "Super Admin",
+  );
+});
+
+test("the Settings Link's actions read in words", () => {
+  assert.equal(auditActionLabel("vendor_settings_changed"), "Settings changed through Vendora CRM");
+  assert.equal(auditActionLabel("vendor_settings_read"), "Settings read by Vendora CRM");
+  assert.equal(auditActionLabel("vendor_settings_token_issued"), "Settings token issued");
+  assert.equal(auditActionLabel("vendor_settings_token_revoked"), "Settings token revoked");
+  assert.equal(auditActionLabel("vendor_settings_request"), "Settings Link request from Vendora CRM");
+  assert.equal(auditActionLabel("vendor_settings_link_changed"), "Settings Link changed");
+});
+
 test("staff and system rows read as before", () => {
   assert.equal(auditUserName(log({ actor_type: "staff" })), "Ana Reyes");
   assert.equal(auditUserName(log({ user: null as unknown as AuditLog["user"], actor_type: "system" })), "System");
