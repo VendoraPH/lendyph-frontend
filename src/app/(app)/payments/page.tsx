@@ -13,6 +13,8 @@ import { loanService, repaymentService } from "@/services";
 import type { RepaymentPreview } from "@/services/repayment.service";
 import { useAuth } from "@/hooks/use-auth";
 import { usePermission } from "@/hooks/use-permission";
+import { useCashReferencePreview } from "@/hooks/use-cash-reference-preview";
+import { CASH_REFERENCE_PLACEHOLDER, paymentCashAutoReference } from "@/lib/cash-reference";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -256,6 +258,8 @@ function PaymentsContent() {
   const [remarks, setRemarks] = useState("");
   const [collectedBy, setCollectedBy] = useState(defaultCollector);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Bumped after each payment posts, so the cash reference preview moves on.
+  const [paymentsPosted, setPaymentsPosted] = useState(0);
   // The payment the "Extend loan?" prompt asks about, with its loan: posted
   // only by "Record partial payment" or "Yes, extend". Null while it's closed.
   const [pendingPayment, setPendingPayment] = useState<{ loan: ActiveLoan; body: PaymentBody } | null>(null);
@@ -386,6 +390,7 @@ function PaymentsContent() {
 
       const receiptId = repayment?.id;
       if (receiptId) setLastReceiptId(receiptId);
+      setPaymentsPosted((n) => n + 1);
 
       const scbCredited = repayment?.scb_paid ?? 0;
       toast.success("Payment posted", {
@@ -469,6 +474,17 @@ function PaymentsContent() {
   }
 
   const needsReference = paymentMethod !== "cash";
+  // Cash payments are numbered by the server (PYMT-…, CRM task LLMP-4): while
+  // Cash is chosen the Reference field shows the next number for the payment
+  // date, read-only, and moves on after each payment. A preview that fails
+  // leaves "Assigned when saved"; the server numbers the payment either way.
+  const cashPreview = useCashReferencePreview(
+    repaymentService.nextCashReference,
+    dialogOpen && canRecordPayment && paymentMethod === "cash",
+    paymentsPosted,
+    paymentDate,
+  );
+  const autoReference = paymentCashAutoReference(paymentMethod, cashPreview);
 
   // The cards are the server's figures over every loan to collect (GET /loans
   // `meta.total` and `meta.totals`); a figure it did not send shows a dash.
@@ -894,11 +910,19 @@ function PaymentsContent() {
                 </Label>
                 <Input
                   id="reference-number"
-                  placeholder={needsReference ? "Required for non-cash payments" : "Optional"}
+                  placeholder={autoReference !== null ? CASH_REFERENCE_PLACEHOLDER : "Required for non-cash payments"}
                   maxLength={100}
-                  value={referenceNumber}
+                  value={autoReference?.value ?? referenceNumber}
+                  readOnly={autoReference !== null}
                   onChange={(e) => setReferenceNumber(e.target.value)}
+                  aria-describedby={autoReference !== null ? "reference-number-hint" : undefined}
+                  className={autoReference !== null ? "bg-muted font-mono text-muted-foreground" : undefined}
                 />
+                {autoReference !== null && (
+                  <p id="reference-number-hint" className="text-xs text-muted-foreground">
+                    {autoReference.hint}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">
