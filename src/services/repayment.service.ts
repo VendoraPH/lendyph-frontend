@@ -1,7 +1,9 @@
 import { api } from "@/lib/api-client";
 import { API_ENDPOINTS } from "@/config/api-endpoints";
+import { cashReferenceParams } from "@/lib/cash-reference";
 import { fetchAllPages, type DrainResult } from "@/lib/paginate";
 import type {
+  CashReferencePreview,
   Repayment,
   CreateRepaymentData,
   VoidRepaymentData,
@@ -152,6 +154,14 @@ export const repaymentService = {
     loanId: number,
     data: { amount_paid: number; payment_date: string }
   ) => api.post<RepaymentPreview>(API_ENDPOINTS.REPAYMENTS.PREVIEW(loanId), data),
+
+  /**
+   * The PYMT number the next cash payment dated `date` (today when left out)
+   * would get (CRM task LLMP-4). A preview: the payment gets its number when
+   * it saves. Needs payments:create.
+   */
+  nextCashReference: (date?: string) =>
+    api.get<CashReferencePreview>(API_ENDPOINTS.REPAYMENTS.NEXT_CASH_REFERENCE, { params: cashReferenceParams(date) }),
 
   detail: (id: number) =>
     api.get<Repayment>(API_ENDPOINTS.REPAYMENTS.DETAIL(id)),

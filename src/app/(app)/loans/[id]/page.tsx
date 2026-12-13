@@ -251,6 +251,8 @@ import type { ExtensionInterestOption, LoanAdjustment, LoanAdjustmentType, Repay
 import { isApprovalChainHidden, loanShouldHaveAChain, type LoanApprovalStep } from "@/types";
 import { useLoanApproval } from "@/hooks/use-loan-approval";
 import { usePermission } from "@/hooks/use-permission";
+import { useCashReferencePreview } from "@/hooks/use-cash-reference-preview";
+import { CASH_REFERENCE_PLACEHOLDER, paymentCashAutoReference } from "@/lib/cash-reference";
 import {
   LOAN_ADJUSTMENT_APPLY_GATE,
   LOAN_ADJUSTMENT_CREATE_GATE,
@@ -1572,6 +1574,29 @@ function LoanDetail({ loanId }: { loanId: number }) {
   // refuses it too).
   const paymentAmountCheck = checkPaymentAmount(paymentAmount);
   const paymentReferenceProblem = paymentReferenceError(paymentMethod, paymentReference);
+  // Cash payments are numbered by the server (PYMT-…, CRM task LLMP-4): while
+  // Cash is chosen the Reference field shows its next number, read-only, and
+  // moves on after each payment or extension collected. The preview needs
+  // payments:create; without it, or when it fails, the field reads "Assigned
+  // when saved" and the server still numbers the payment.
+  const [cashPaymentsSaved, setCashPaymentsSaved] = useState(0);
+  const canCreatePayments = can("payments:create");
+  const paymentCashPreview = useCashReferencePreview(
+    repaymentService.nextCashReference,
+    recordPaymentOpen && canCreatePayments && paymentMethod === "cash",
+    cashPaymentsSaved,
+    formatDateISO(paymentDate),
+  );
+  const paymentAutoReference = paymentCashAutoReference(paymentMethod, paymentCashPreview);
+  const paymentReferenceHint = paymentAutoReference?.hint ?? paymentReferenceProblem;
+  // An extension's "pay" collection is dated today.
+  const extendCashPreview = useCashReferencePreview(
+    repaymentService.nextCashReference,
+    extendOpen && canCreatePayments && extendInterestOption === "pay" && extendMethod === "cash",
+    cashPaymentsSaved,
+    todayISO(),
+  );
+  const extendAutoReference = paymentCashAutoReference(extendMethod, extendCashPreview);
   // An imported loan's file already counts payments up to this day: the
   // picker blocks it and every day before, and says why.
   const countedUntil = paymentsCountedUntil(loan);
@@ -2186,6 +2211,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
     try {
       const repayment = await repaymentService.create(loan.id, data);
       setShareCapitalVersion((v) => v + 1);
+      setCashPaymentsSaved((n) => n + 1);
       toast.success(
         paymentMode === "advance" ? "Advance payment recorded" : "Payment recorded",
         { action: { label: "View Receipt", onClick: () => router.push(`/payments/${repayment.id}`) } }
@@ -2309,6 +2335,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
       );
       setExtendOpen(false);
       setExtendRemarks("");
+      setCashPaymentsSaved((n) => n + 1);
     } catch (err) {
       // Nothing was charged: a failed extension rolls the interest payment
       // back with it, so retrying is safe. The dialog stays open, so ask for
@@ -5326,17 +5353,18 @@ function LoanDetail({ loanId }: { loanId: number }) {
               </Label>
               <Input
                 id="payment-reference"
-                placeholder={paymentMethod === "cash" ? "Optional" : "Required for this method"}
+                placeholder={paymentAutoReference !== null ? CASH_REFERENCE_PLACEHOLDER : "Required for this method"}
                 maxLength={100}
-                value={paymentReference}
+                value={paymentAutoReference?.value ?? paymentReference}
+                readOnly={paymentAutoReference !== null}
                 onChange={(e) => setPaymentReference(e.target.value)}
-                required={paymentMethod !== "cash"}
-                aria-describedby={paymentReferenceProblem !== null ? "payment-reference-hint" : undefined}
-                className="w-full"
+                required={paymentAutoReference === null && paymentMethod !== "cash"}
+                aria-describedby={paymentReferenceHint !== null ? "payment-reference-hint" : undefined}
+                className={paymentAutoReference !== null ? "w-full bg-muted font-mono text-muted-foreground" : "w-full"}
               />
-              {paymentReferenceProblem !== null && (
+              {paymentReferenceHint !== null && (
                 <p id="payment-reference-hint" className="text-xs text-muted-foreground">
-                  {paymentReferenceProblem}
+                  {paymentReferenceHint}
                 </p>
               )}
             </div>
@@ -5884,6 +5912,7 @@ function LoanDetail({ loanId }: { loanId: number }) {
               }}
               referenceRequired={extendMethod !== "cash"}
               problem={extendReferenceProblem}
+              autoReference={extendAutoReference}
               disabled={actionLoading}
             />
           )}

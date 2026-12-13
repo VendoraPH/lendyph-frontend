@@ -2,9 +2,12 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
   CASH_REFERENCE_PATTERN,
+  PAYMENT_CASH_SERIES,
   TIME_DEPOSIT_CASH_SERIES,
   cashAutoReference,
+  cashReferencePattern,
   cashReferenceParams,
+  paymentCashAutoReference,
   savedReferencesText,
   seriesAutoReference,
 } from "./cash-reference";
@@ -64,6 +67,45 @@ describe("a cash time deposit placement's automatic reference number", () => {
       assert.equal(seriesAutoReference(TIME_DEPOSIT_CASH_SERIES, true, method, "TD-1-2026-0001"), null);
     }
     assert.equal(seriesAutoReference(TIME_DEPOSIT_CASH_SERIES, false, "cash", "TD-1-2026-0001"), null);
+  });
+});
+
+describe("a cash loan payment's automatic reference number (LLMP-4)", () => {
+  test("cash shows the server's next PYMT number, read-only", () => {
+    const field = paymentCashAutoReference("cash", "PYMT-2026-0007");
+    assert.equal(field?.value, "PYMT-2026-0007");
+    assert.match(field?.hint ?? "", /next PYMT reference number\. It is confirmed when the payment saves/);
+  });
+
+  test("with no preview (no payments:create, or a failed request) the field locks empty", () => {
+    const field = paymentCashAutoReference("cash", null);
+    assert.equal(field?.value, "");
+    assert.match(field?.hint ?? "", /Cash payments get the next PYMT reference number when saved/);
+  });
+
+  test("a number from another series is not shown", () => {
+    assert.equal(paymentCashAutoReference("cash", "CSH-0001-2026-0001")?.value, "");
+    assert.equal(paymentCashAutoReference("cash", "PYMT-0001-2026-0001")?.value, "");
+  });
+
+  test("every other method keeps the typed field", () => {
+    for (const method of ["gcash", "maya", "bank_transfer", "online"]) {
+      assert.equal(paymentCashAutoReference(method, "PYMT-2026-0001"), null);
+    }
+  });
+
+  test("the format: PYMT, the year and a 4-digit (or longer) sequence, no id part", () => {
+    const pattern = cashReferencePattern(PAYMENT_CASH_SERIES);
+    assert.equal(pattern.source, String.raw`^PYMT-\d{4}-\d{4,}$`);
+    assert.match("PYMT-2026-0001", pattern);
+    assert.match("PYMT-2027-12345", pattern);
+    assert.doesNotMatch("PYMT-26-0001", pattern);
+    assert.doesNotMatch("PYMT-2026-001", pattern);
+    assert.doesNotMatch("PYMT-0012-2026-0001", pattern);
+  });
+
+  test("the series with an id part keep their own format", () => {
+    assert.equal(cashReferencePattern(TIME_DEPOSIT_CASH_SERIES).source, String.raw`^TD-\d+-\d{4}-\d{4,}$`);
   });
 });
 
