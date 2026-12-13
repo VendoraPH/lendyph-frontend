@@ -246,12 +246,12 @@ export const registrationService = {
 
   /**
    * Approve a pending registration. The endpoint enforces the
-   * `borrowers:approve` permission, that the applicant is still `pending`, that
-   * at least one valid ID is on file, and that the member has a branch: the
-   * registration's own, or `branch_id`, one of the caller's branches (Phase 6,
-   * D7; approval never moves a registration to another branch) — then stamps
-   * approved_by/approved_at. Rejects with 422 (`errors.status` /
-   * `errors.valid_id` / `errors.branch_id`) when a gate fails, so callers must
+   * `borrowers:approve` permission, that the applicant is still `pending`, and
+   * that the member has a branch: the registration's own, or `branch_id`, one
+   * of the caller's branches (Phase 6, D7; approval never moves a registration
+   * to another branch) — then stamps approved_by/approved_at. A valid ID is
+   * optional (LLMP-5): approval no longer asks for one. Rejects with 422
+   * (`errors.status` / `errors.branch_id`) when a gate fails, so callers must
    * surface the server message rather than generic copy.
    *
    * A registration whose email is on another member is held (422 on
