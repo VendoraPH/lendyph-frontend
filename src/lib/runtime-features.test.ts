@@ -12,6 +12,7 @@ import {
   featureForPath,
   featureOn,
   readModulesAnswer,
+  validIdOptional,
   type RuntimeFeatureKey,
 } from "./runtime-features";
 
@@ -63,6 +64,15 @@ test("the answer is read bare or in the data envelope, keeping only known true/f
     readModulesAnswer({ features: { fee_formulas: "false", unknown_key: false, td_cash_reference: 0, amla_monitoring: true } }),
     { amla_monitoring: true },
   );
+});
+
+test("Add Member needs a valid ID unless the site answers member_valid_id_optional true (LLMP-5, MCC only)", () => {
+  assert.deepEqual(readModulesAnswer({ features: { member_valid_id_optional: true } }), { member_valid_id_optional: true });
+  assert.deepEqual(readModulesAnswer({ features: { member_valid_id_optional: "true" } }), {});
+  assert.equal(validIdOptional(null), false);
+  assert.equal(validIdOptional({}), false);
+  assert.equal(validIdOptional({ member_valid_id_optional: false }), false);
+  assert.equal(validIdOptional(readModulesAnswer({ features: { member_valid_id_optional: true } })), true);
 });
 
 test("an answer with no features object is refused, so the last good one is kept", () => {

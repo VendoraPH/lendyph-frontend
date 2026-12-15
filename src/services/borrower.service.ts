@@ -61,7 +61,8 @@ export const borrowerService = {
   /**
    * Staff Add Member: the member's fields and their valid IDs in one multipart
    * POST /borrowers (`valid_ids[n][type|custom_type_name|id_number|front_file|back_file]`),
-   * stored together. An ID is optional: with none, no `valid_ids` field is sent.
+   * stored together. Without an ID the server answers 422 on `valid_ids`,
+   * unless the site has IDs optional (LLMP-5); then no `valid_ids` field is sent.
    */
   createWithValidIds: (formData: FormData) =>
     api.upload<Borrower>(API_ENDPOINTS.BORROWERS.CREATE, formData),

@@ -48,6 +48,8 @@ interface Props {
   validIds: ValidIdEntry[];
   /** Per-row completeness errors raised when the applicant tried to continue. */
   validIdErrors?: ValidIdError[];
+  /** True only where the site lets an applicant register with no valid ID (LLMP-5). */
+  validIdOptional?: boolean;
   onPhotoChange: (file: File | null, preview: string | null) => void;
   onValidIdsChange: Dispatch<SetStateAction<ValidIdEntry[]>>;
   onNext: () => void;
@@ -58,6 +60,7 @@ export function StepPhotoIds({
   photoPreview,
   validIds,
   validIdErrors = [],
+  validIdOptional = false,
   onPhotoChange,
   onValidIdsChange,
   onNext,
@@ -351,7 +354,12 @@ export function StepPhotoIds({
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold">
-            Valid IDs <span className="text-xs font-normal text-muted-foreground">(optional)</span>
+            Valid IDs{" "}
+            {validIdOptional ? (
+              <span className="text-xs font-normal text-muted-foreground">(optional)</span>
+            ) : (
+              <span className="text-destructive">*</span>
+            )}
           </h3>
           <Button type="button" variant="outline" size="sm" onClick={addValidId}>
             <Plus className="h-3.5 w-3.5 mr-1" />
@@ -361,7 +369,9 @@ export function StepPhotoIds({
 
         {validIds.length === 0 ? (
           <p className="text-xs text-muted-foreground py-3 text-center border border-dashed rounded-md">
-            No IDs added yet. A valid ID is optional; add one now or give it to the branch later.
+            {validIdOptional
+              ? "No IDs added yet. A valid ID is optional; add one now or give it to the branch later."
+              : "No IDs added yet. At least one valid ID (with a front photo) is required."}
           </p>
         ) : (
           <div className="space-y-3">
