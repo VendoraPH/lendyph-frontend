@@ -24,6 +24,7 @@ import { StepEmployment, type StepEmploymentData } from "./_components/step-empl
 import { StepReview } from "./_components/step-review";
 import { registrationService } from "@/services/registration.service";
 import { usePublicBranches } from "@/hooks/use-public-branches";
+import { useValidIdOptionalForRegistration } from "@/hooks/use-registration-settings";
 import { useSubmitPhase } from "@/hooks/use-submit-phase";
 import { compressImage } from "@/lib/image-compress";
 import { getErrorMessage } from "@/lib/api-error";
@@ -166,6 +167,9 @@ function validateEmployment(
 export default function RegisterPage() {
   const router = useRouter();
   const { branches } = usePublicBranches();
+  // At least one valid ID unless the site has IDs optional (LLMP-5, MCC only).
+  const validIdOptional = useValidIdOptionalForRegistration();
+  const idRule = { requireAtLeastOne: !validIdOptional };
   const [step, setStep] = useState(1);
 
   const [personal, setPersonal] = useState<StepOneData>(emptyPersonal());
@@ -246,10 +250,11 @@ export default function RegisterPage() {
   };
 
   function handleNextPhotoIds() {
-    // A valid ID is optional (LLMP-5), but every ID the applicant started must
-    // be complete. An ID left half-filled used to be dropped silently at
-    // submit, so the application "succeeded" without it.
-    const { ok, errors } = validateValidIds(validIds);
+    // KYC: at least one valid ID unless the site has IDs optional (mirrors the
+    // backend gate on approving a registration), and every ID the applicant
+    // started must be complete. An ID left half-filled used to be dropped
+    // silently at submit, so the application "succeeded" without it.
+    const { ok, errors } = validateValidIds(validIds, idRule);
     setValidIdErrors(errors);
     if (!ok) {
       toast.error(errors[0].message);
@@ -276,7 +281,7 @@ export default function RegisterPage() {
     // dropped on the way. Step 3 already checks this, so reaching here means a
     // route that skipped it — send the applicant back rather than succeed with
     // an ID missing.
-    const idCheck = validateValidIds(validIds);
+    const idCheck = validateValidIds(validIds, idRule);
     if (!idCheck.ok) {
       setValidIdErrors(idCheck.errors);
       toast.error(idCheck.errors[0].message);
@@ -506,6 +511,7 @@ export default function RegisterPage() {
               photoPreview={photoPreview}
               validIds={validIds}
               validIdErrors={validIdErrors}
+              validIdOptional={validIdOptional}
               onPhotoChange={handlePhotoChange}
               onValidIdsChange={handleValidIdsChange}
               onNext={handleNextPhotoIds}
