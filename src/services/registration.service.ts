@@ -189,7 +189,16 @@ export type RegistrationListResponse = PaginatedResponse<Registration>;
 // admin Bearer token from localStorage.
 const SUBMISSION_TOKEN_HEADER = "X-Submission-Token";
 
+export interface RegistrationSettings {
+  /** True only where the site lets a member register with no valid ID (LLMP-5, MCC only). */
+  valid_id_optional: boolean;
+}
+
 export const registrationService = {
+  /** The public form's rules (GET /registration/settings, no sign-in). */
+  settings: () =>
+    api.get<RegistrationSettings>(API_ENDPOINTS.REGISTRATIONS.SETTINGS, { anonymous: true }),
+
   /**
    * Create the applicant's borrower row.
    *
@@ -247,7 +256,8 @@ export const registrationService = {
   /**
    * Approve a pending registration. The endpoint enforces the
    * `borrowers:approve` permission, that the applicant is still `pending`, that
-   * at least one valid ID is on file, and that the member has a branch: the
+   * at least one valid ID is on file (unless the site has IDs optional,
+   * LLMP-5), and that the member has a branch: the
    * registration's own, or `branch_id`, one of the caller's branches (Phase 6,
    * D7; approval never moves a registration to another branch) — then stamps
    * approved_by/approved_at. Rejects with 422 (`errors.status` /

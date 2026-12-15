@@ -40,6 +40,7 @@ import { MAX_PER_PAGE } from "@/lib/paginate";
 import { IdCropDialog } from "@/components/borrower/id-crop-dialog";
 import { Crop as CropIcon } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useValidIdOptional } from "@/hooks/use-feature";
 import { PhotoCropDialog } from "@/components/borrower/photo-crop-dialog";
 import { ValidIdFilePicker } from "@/components/borrower/valid-id-file-picker";
 import { removeValidIdRowLabel, validIdRowName } from "@/lib/valid-id-names";
@@ -138,6 +139,8 @@ function NewBorrowerContent() {
   const router = useRouter();
   const { can } = usePermission();
   const { user } = useAuth();
+  // A valid ID is required unless the site has IDs optional (LLMP-5, MCC only).
+  const requireValidId = !useValidIdOptional();
   const [form, setForm] = useState<BorrowerFormData>(emptyForm());
   // One save at a time, and none after the member was created (as New Loan,
   // #735): the lock refuses a second click before the next render, and the
@@ -406,9 +409,9 @@ function NewBorrowerContent() {
       return;
     }
 
-    // A valid ID is optional (LLMP-5), but every ID that was started must be
-    // complete: its type, number and picture.
-    const idProblems = validIdStepErrors(validIds);
+    // At least one valid ID unless the site has IDs optional, and every ID
+    // that was started must be complete: its type, number and picture.
+    const idProblems = validIdStepErrors(validIds, { requireOne: requireValidId });
     if (Object.keys(idProblems).length > 0) {
       toast.error(sentencesMessage(Object.values(idProblems)));
       stepperRef.current?.showErrors(idProblems);
@@ -712,7 +715,7 @@ function NewBorrowerContent() {
           ref={stepperRef}
           steps={steps}
           mode="create"
-          validateStep={(id) => validateMemberStep(steps.find((s) => s.id === id), form, validIds, todayISO())}
+          validateStep={(id) => validateMemberStep(steps.find((s) => s.id === id), form, validIds, todayISO(), requireValidId)}
           onInvalid={notifyStepErrors}
           submitLabel="Create Member"
           submittingLabel={checkingDuplicate ? "Checking..." : "Creating..."}
@@ -1148,7 +1151,9 @@ function NewBorrowerContent() {
 
                 {validIds.length === 0 ? (
                   <p className="text-sm text-muted-foreground py-4 text-center">
-                    No valid IDs added yet. A valid ID is optional: click &quot;Add ID&quot; to add one with its type, number and a picture, or add it later from the member&apos;s page.
+                    {requireValidId
+                      ? 'No valid IDs added yet. A new member needs at least one: click "Add ID", then choose its type, enter its number and add a picture.'
+                      : `No valid IDs added yet. A valid ID is optional: click "Add ID" to add one with its type, number and a picture, or add it later from the member's page.`}
                   </p>
                 ) : (
                   <div className="grid gap-4 xl:grid-cols-2">

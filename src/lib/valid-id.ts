@@ -63,9 +63,9 @@ export function isCompleteValidId(entry: ValidIdDraft): boolean {
 
 export interface ValidIdOptions {
   /**
-   * Whether the form must end up with at least one usable ID. Off by default:
-   * a valid ID is optional on every member form, the public application
-   * included (LLMP-5) — but any ID started still has to be complete.
+   * Whether the form must end up with at least one usable ID. The public
+   * application turns it on unless the site has IDs optional (LLMP-5, MCC
+   * only; GET /registration/settings). Any ID started has to be complete.
    */
   requireAtLeastOne?: boolean;
 }
@@ -117,7 +117,8 @@ export function validateValidIds(
     }
   });
 
-  // Only for a caller that opts in: the forms leave IDs optional.
+  // KYC floor, for a caller that opts in: mirrors the backend gate that
+  // refuses approving a registration with no ID where IDs are required.
   if (requireAtLeastOne && !errors.length && !entries.some(isCompleteValidId)) {
     errors.push({
       index: 0,
