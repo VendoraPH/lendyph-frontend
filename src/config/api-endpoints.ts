@@ -50,6 +50,8 @@ export const API_ENDPOINTS = {
     LIST: "/borrowers",
     DETAIL: (id: number) => `/borrowers/${id}`,
     SUBMIT: "/borrowers",
+    // No sign-in: whether this site has the valid ID optional (LLMP-5).
+    SETTINGS: "/registration/settings",
     UPDATE: (id: number) => `/borrowers/${id}`,
     // Registration review has purpose-built endpoints — do NOT point these at
     // the generic borrower routes. `/reactivate` only flips status to active:

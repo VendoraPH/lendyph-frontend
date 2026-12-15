@@ -25,8 +25,19 @@ export const RUNTIME_FEATURE_KEYS = [
 
 export type RuntimeFeatureKey = (typeof RUNTIME_FEATURE_KEYS)[number];
 
-/** The site's answer: each switch it sent. */
-export type ServerFeatures = Partial<Record<RuntimeFeatureKey, boolean>>;
+/**
+ * The site's answer: each switch it sent. `member_valid_id_optional` (LLMP-5,
+ * MCC only) has no build flag and ships off, so it is read on its own
+ * (validIdOptional()), never through featureOn().
+ */
+export type ServerFeatures = Partial<Record<RuntimeFeatureKey, boolean>> & {
+  member_valid_id_optional?: boolean;
+};
+
+/** Whether Add Member may save with no valid ID: only once the site said so. */
+export function validIdOptional(server: ServerFeatures | null): boolean {
+  return server?.member_valid_id_optional === true;
+}
 
 /**
  * Each feature's build flag. Linda's open questions and AMLA monitoring have
@@ -63,7 +74,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 
 /**
  * The switches in `GET /modules`, bare (`{features}`) or in Lendy's `{data}`
- * envelope. Only the nine known keys with a true or false value are kept;
+ * envelope. Only the nine known keys (and `member_valid_id_optional`) with a true or false value are kept;
  * anything else is left out, so its build flag stands. Throws when the answer
  * has no `features` object, so the last good answer is kept.
  */
@@ -77,6 +88,10 @@ export function readModulesAnswer(body: unknown): ServerFeatures {
   for (const key of RUNTIME_FEATURE_KEYS) {
     const value = features[key];
     if (typeof value === "boolean") read[key] = value;
+  }
+  // Not a build-flagged feature: kept only when the site sent true or false.
+  if (typeof features.member_valid_id_optional === "boolean") {
+    read.member_valid_id_optional = features.member_valid_id_optional;
   }
   return read;
 }

@@ -9,6 +9,7 @@ import {
   memberFormSteps,
   memberStepMessage,
   NEW_MEMBER_ID_FILES_MAX_BYTES,
+  NEW_MEMBER_VALID_ID_REQUIRED,
   newMemberFormData,
   newMemberPayload,
   requiredMemberFieldErrors,
@@ -319,7 +320,28 @@ function picture(name: string): File {
 
 const passport = { ...blankId, type: "passport", id_number: " P123 ", front_file: picture("front.jpg") };
 
-test("Add Member's Valid IDs step is optional: no ID, or a blank row, passes (LLMP-5)", () => {
+test("Add Member's Valid IDs step needs one ID unless the site has IDs optional (LLMP-5, MCC only)", () => {
+  const ids = memberFormSteps({ mode: "create", married: false }).find((s) => s.id === "valid_ids");
+  const required = { valid_ids: NEW_MEMBER_VALID_ID_REQUIRED };
+  // Required (the default on every site): none, or only a blank row, is refused.
+  assert.deepEqual(validateMemberStep(ids, filledForm(), [], TODAY, true), required);
+  assert.deepEqual(validateMemberStep(ids, filledForm(), [blankId], TODAY, true), required);
+  assert.equal(validateMemberStep(ids, filledForm(), [passport], TODAY, true), true);
+  assert.equal(validateMemberStep(ids, filledForm(), [blankId, passport], TODAY, true), true);
+  // A started row reports its own missing parts, not the "at least one" line.
+  assert.deepEqual(validateMemberStep(ids, filledForm(), [{ ...blankId, type: "passport" }], TODAY, true), {
+    "valid_ids.0.id_number": "Enter the ID number for ID 1.",
+    "valid_ids.0.front_file": "Upload the front of ID 1.",
+  });
+  // Optional: none passes.
+  assert.equal(validateMemberStep(ids, filledForm(), [], TODAY, false), true);
+  // Submit runs the same rule.
+  assert.deepEqual(validIdStepErrors([], { requireOne: true }), required);
+  assert.deepEqual(validIdStepErrors([passport], { requireOne: true }), {});
+  assert.deepEqual(validIdStepErrors([], { requireOne: false }), {});
+});
+
+test("Add Member's Valid IDs step where the site has IDs optional: no ID, or a blank row, passes (LLMP-5)", () => {
   const steps = memberFormSteps({ mode: "create", married: false });
   const ids = steps.find((s) => s.id === "valid_ids");
   assert.equal(validateMemberStep(ids, filledForm(), [], TODAY), true);

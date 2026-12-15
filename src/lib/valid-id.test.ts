@@ -28,7 +28,7 @@ test("a row carrying an image is not blank", () => {
   assert.equal(isBlankValidId(draft({ front_file: aFile })), false);
 });
 
-test("no IDs at all is fine: a valid ID is optional (LLMP-5)", () => {
+test("no IDs at all is fine where the site has IDs optional (LLMP-5)", () => {
   const result = validateValidIds([]);
   assert.equal(result.ok, true);
   assert.deepEqual(result.errors, []);
@@ -39,7 +39,7 @@ test("rows that are entirely blank are ignored, and no ID is still fine", () => 
   assert.equal(result.ok, true);
 });
 
-test("requireAtLeastOne still asks for one usable ID when a caller turns it on", () => {
+test("requireAtLeastOne (the public form, IDs required) asks for one usable ID", () => {
   const result = validateValidIds([], { requireAtLeastOne: true });
   assert.equal(result.ok, false);
   assert.match(result.errors[0].message, /at least one valid ID/i);
