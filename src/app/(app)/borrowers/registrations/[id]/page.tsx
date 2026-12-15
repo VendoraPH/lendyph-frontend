@@ -142,9 +142,10 @@ function RegistrationReviewContent() {
       toast.success("Registration approved. Member profile activated.");
       router.push(`/borrowers/${registrationId}`);
     } catch (err) {
-      // Approval is gated server-side (still pending + at least one valid ID on
-      // file). Those 422s explain exactly what is missing, so surface the
-      // server's wording — a generic "please try again" sends the operator
+      // Approval is gated server-side (still pending, a branch, an email no
+      // other member holds, and a valid ID on file unless the site has IDs
+      // optional, LLMP-5). Those 422s explain exactly what is missing, so
+      // surface the server's wording — a generic "please try again" sends the operator
       // round in circles looking for a fault that isn't there. A refusal for
       // want of the possible duplicate's confirmation opens that question.
       const refusal = possibleDuplicateRefusal(err);
@@ -239,9 +240,9 @@ function RegistrationReviewContent() {
         duplicate.askAfterRefusal(refusal, () => void approve(true));
       } else {
         // Only the approval gate refused — the applicant is no longer pending,
-        // still has no valid ID on file, or kept an email another member
-        // holds. Stay in edit mode so the operator can fix the cause rather
-        // than losing the screen.
+        // has no branch, has no valid ID on a site that requires one, or kept
+        // an email another member holds. Stay in edit mode so the operator can
+        // fix the cause rather than losing the screen.
         showBranchRefusal(err);
         setEmailRefusal(approvalEmailRefusal(err));
         notifyError(
