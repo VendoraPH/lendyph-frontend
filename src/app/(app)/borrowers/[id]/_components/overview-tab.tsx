@@ -3,7 +3,7 @@
 import { useMenuVisibility } from "@/hooks/use-menu-visibility";
 import { memberPageParts } from "@/lib/hidden-module-parts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { User, MapPin, Briefcase, CreditCard } from "lucide-react";
+import { User, Users, MapPin, Briefcase, CreditCard } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/format";
 import type { Borrower, BorrowerLoanSummary, Loan, CoMaker } from "@/types";
 import { loanNeedsCoMaker } from "../_lib/co-maker-recommendation";
@@ -64,6 +64,10 @@ export function OverviewTab({ borrower, loans, coMakers, summary, onMembershipSa
   const totalCoMakers = coMakers.length;
   const loansNeedingCoMaker = loans.filter(loanNeedsCoMaker).length;
 
+  const spouseName = [borrower.spouse_first_name, borrower.spouse_middle_name, borrower.spouse_last_name]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {/* Personal Details */}
@@ -85,6 +89,23 @@ export function OverviewTab({ borrower, loans, coMakers, summary, onMembershipSa
           <InfoItem label="Member Code" value={borrower.borrower_code} />
         </CardContent>
       </Card>
+
+      {/* Spouse: shown for a married member, as on the member form. */}
+      {borrower.civil_status === "married" && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-sm font-medium">
+              <Users className="h-4 w-4 text-muted-foreground" />
+              Spouse Information
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-2 gap-4">
+            <InfoItem label="Full Name" value={spouseName} />
+            <InfoItem label="Contact Number" value={borrower.spouse_contact_number} />
+            <InfoItem label="Occupation" value={borrower.spouse_occupation} />
+          </CardContent>
+        </Card>
+      )}
 
       {/* Membership: members only; a pending or rejected registration has none. */}
       {hasMembership(borrower) && <MembershipCard borrower={borrower} onSaved={onMembershipSaved} />}
