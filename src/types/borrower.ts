@@ -132,6 +132,12 @@ export interface Borrower {
   /** Employment start date, `YYYY-MM-DD`. */
   date_hired?: string | null;
   monthly_income?: number | string | null;
+  // The spouse's details, asked for only when the member is married.
+  spouse_first_name?: string | null;
+  spouse_middle_name?: string | null;
+  spouse_last_name?: string | null;
+  spouse_contact_number?: string | null;
+  spouse_occupation?: string | null;
   photo_url?: string | null;
   // The shared `/borrowers` list also returns applicants who are not members:
   // "pending" (awaiting review) and "rejected" (soft-rejected — reject used to
