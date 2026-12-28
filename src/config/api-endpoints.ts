@@ -760,10 +760,11 @@ export const API_ENDPOINTS = {
       `/borrowers/${borrowerId}/notification-preferences`,
   },
   /**
-   * Linda, the AI lending assistant. `CHAT` needs `linda:use`; the server
-   * derives tenant, branch and permissions from the token, so the request
-   * carries only the question and this session's earlier turns. `SETTINGS`
-   * (`GET` and `PUT`) needs `linda:settings` and `branches:view_all`.
+   * Linda, the AI lending assistant. `CHAT` needs `linda:use` and
+   * `branches:view_all`; the server derives tenant, branch and permissions
+   * from the token, so the request carries only the question and this
+   * session's earlier turns. `SETTINGS` (`GET` and `PUT`) needs
+   * `linda:settings` and `branches:view_all`.
    */
   LINDA: {
     CHAT: "/linda/chat",
