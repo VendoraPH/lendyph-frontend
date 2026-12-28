@@ -15,7 +15,9 @@ import { LindaNewChatButton } from "@/components/linda/linda-new-chat-button";
 export default function LindaPage() {
   return (
     <RouteGuard permission="linda:use" pageName="Linda">
-      <LindaScreen />
+      <RouteGuard permission="branches:view_all" pageName="Linda">
+        <LindaScreen />
+      </RouteGuard>
     </RouteGuard>
   );
 }

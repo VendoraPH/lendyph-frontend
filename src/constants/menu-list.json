@@ -1,7 +1,7 @@
 [
   {"title":"Dashboard","parents":[],"route":"/dashboard","needsAnyOf":["dashboard:view"],"needsAllOf":[]},
   {"title":"Executive Dashboard","parents":[],"route":"/dashboard/executive","needsAnyOf":["dashboard:analytics"],"needsAllOf":[]},
-  {"title":"Linda","parents":[],"route":"/linda","needsAnyOf":["linda:use"],"needsAllOf":[]},
+  {"title":"Linda","parents":[],"route":"/linda","needsAnyOf":["linda:use"],"needsAllOf":["branches:view_all"]},
   {"title":"Members","parents":[],"route":"/borrowers","needsAnyOf":["borrowers:view"],"needsAllOf":[]},
   {"title":"All Members","parents":["Members"],"route":"/borrowers","needsAnyOf":["borrowers:view"],"needsAllOf":[]},
   {"title":"New Member","parents":["Members"],"route":"/borrowers/new","needsAnyOf":["borrowers:create"],"needsAllOf":["borrowers:view"]},

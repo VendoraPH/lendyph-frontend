@@ -74,8 +74,9 @@ export function lindaFabLabel(hasConversation: boolean): string {
 
 /**
  * Whether Linda shows for this user: the build flag
- * (NEXT_PUBLIC_ENABLE_LINDA) and `linda:use`, as the server checks. Revoking
- * the permission in the role editor hides every entry at once.
+ * (NEXT_PUBLIC_ENABLE_LINDA), `linda:use` and `branches:view_all`, as the
+ * server checks. Revoking either permission in the role editor hides every
+ * entry at once.
  */
 export function lindaAvailable(
   enabled: boolean,
@@ -83,7 +84,7 @@ export function lindaAvailable(
   /** Menu Visibility hides Linda on this deployment (finish run round 6). */
   hidden = false,
 ): boolean {
-  return enabled && !hidden && can("linda:use");
+  return enabled && !hidden && can("linda:use") && can("branches:view_all");
 }
 
 /** Linda's own page. The floating button hides there: it is Linda already. */
@@ -95,9 +96,8 @@ export function isLindaPage(pathname: string | null | undefined): boolean {
 
 /**
  * Whether the floating "Ask Linda" button shows: Linda is available to this
- * user (`lindaAvailable`: the flag and `linda:use`), the page isn't /linda,
- * and neither the panel nor the expanded chat is open (each has its own close
- * button).
+ * user (`lindaAvailable`), the page isn't /linda, and neither the panel nor the
+ * expanded chat is open (each has its own close button).
  */
 export function lindaFabVisible(state: {
   available: boolean;
