@@ -431,7 +431,7 @@ export const CIC_NAV: NavItem = {
  * Linda's own page: the same conversation as the floating button's panel, on
  * a full page. Gated on NEXT_PUBLIC_ENABLE_LINDA at build time; the route also
  * answers not found when the flag is off (linda/layout.tsx), and the page
- * guards on `linda:use`, as the server does.
+ * guards on `linda:use` and `branches:view_all`, as the server does.
  */
 export const LINDA_NAV: NavItem = {
   title: "Linda",
@@ -439,6 +439,7 @@ export const LINDA_NAV: NavItem = {
   icon: Sparkles,
   module: "linda",
   permission: "linda:use",
+  alsoRequires: ["branches:view_all"],
 };
 
 /**

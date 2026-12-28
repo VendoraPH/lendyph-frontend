@@ -7,8 +7,9 @@ import { useMenuVisibility } from "@/hooks/use-menu-visibility";
 import { lindaAvailable } from "@/lib/linda";
 
 /**
- * True when Linda shows for the signed-in user: the build flag, `linda:use`,
- * and Menu Visibility not hiding her (her floating button, panel and chat go).
+ * True when Linda shows for the signed-in user: the build flag, `linda:use`
+ * with `branches:view_all`, and Menu Visibility not hiding her (her floating
+ * button, panel and chat go).
  */
 export function useLindaAvailable(): boolean {
   const { can } = usePermission();

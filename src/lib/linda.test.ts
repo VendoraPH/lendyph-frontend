@@ -263,12 +263,13 @@ test("Linda switched off on the server reads as not available on this account", 
   assert.equal(lindaErrorMessage(501, "linda_off"), "Linda isn't available on this account yet.");
 });
 
-test("Linda shows only with the build flag on and linda:use held", () => {
+test("Linda shows only with the build flag on and linda:use and branches:view_all held", () => {
   const holds = (...held: string[]) => (p: string) => held.includes(p);
-  assert.equal(lindaAvailable(false, holds("linda:use", "linda:settings")), false);
+  assert.equal(lindaAvailable(false, holds("linda:use", "branches:view_all")), false);
   assert.equal(lindaAvailable(true, holds()), false);
-  assert.equal(lindaAvailable(true, holds("linda:settings")), false);
-  assert.equal(lindaAvailable(true, holds("linda:use")), true);
+  assert.equal(lindaAvailable(true, holds("linda:settings", "branches:view_all")), false);
+  assert.equal(lindaAvailable(true, holds("linda:use")), false);
+  assert.equal(lindaAvailable(true, holds("linda:use", "branches:view_all")), true);
 });
 
 test("the cooperative's monthly limit and the user's daily limit say which one was hit", () => {

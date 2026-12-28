@@ -14,7 +14,7 @@ import { LINDA_FAB_ID } from "./use-linda-panel-focus";
  * opens the panel, and hides while the panel or the expanded chat is open;
  * focus comes back to it when Linda closes or is minimized. After Minimize its
  * name says the conversation is still there. Nothing at all where Linda is off
- * or the user lacks `linda:use`.
+ * or the user lacks `linda:use` or `branches:view_all`.
  */
 export function LindaFab() {
   return (

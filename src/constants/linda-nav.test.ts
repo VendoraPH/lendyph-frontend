@@ -28,19 +28,20 @@ test("with the flag on, Linda sits in the menu right after the dashboards", () =
   assert.equal(nav.LINDA_NAV.children, undefined);
 });
 
-test("the Linda menu item needs linda:use, as its page and the server do", () => {
+test("the Linda menu item needs linda:use and branches:view_all, as its page and the server do", () => {
   assert.equal(nav.LINDA_NAV.permission, "linda:use");
   assert.equal(nav.navItemAllowed(nav.LINDA_NAV, holds()), false);
-  assert.equal(nav.navItemAllowed(nav.LINDA_NAV, holds("linda:settings")), false);
-  assert.equal(nav.navItemAllowed(nav.LINDA_NAV, holds("linda:use")), true);
+  assert.equal(nav.navItemAllowed(nav.LINDA_NAV, holds("linda:settings", "branches:view_all")), false);
+  assert.equal(nav.navItemAllowed(nav.LINDA_NAV, holds("linda:use")), false);
+  assert.equal(nav.navItemAllowed(nav.LINDA_NAV, holds("linda:use", "branches:view_all")), true);
 });
 
-test("/linda answers not found with the flag off and guards on linda:use", () => {
+test("/linda answers not found with the flag off and guards on linda:use and branches:view_all", () => {
   const layout = read("src/app/(app)/linda/layout.tsx");
   assert.match(layout, /if \(!env\.features\.linda\) notFound\(\);/);
   assert.doesNotMatch(layout, /"use client"/);
   const page = read("src/app/(app)/linda/page.tsx");
-  assert.match(page, /<RouteGuard permission="linda:use"/);
+  assert.match(page, /<RouteGuard permission="linda:use"[^>]*>\s*<RouteGuard permission="branches:view_all"/);
   assert.match(page, /<PageFill/);
   assert.match(page, /ScrollBox|LindaConversation/);
 });
