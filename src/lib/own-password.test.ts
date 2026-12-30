@@ -119,6 +119,18 @@ describe("the three void screens", () => {
 
   test("closing the window forgets the password", () => {
     assert.match(history, /if \(!v\) \{\s*setReason\(""\);\s*ownPassword\.clear\(\);/);
-    assert.match(receipt, /setVoidReason\(""\);\s*ownPassword\.clear\(\);/);
+    assert.match(receipt, /setShowVoidConfirm\(false\);\s*setVoidReason\(""\);\s*ownPassword\.clear\(\);\s*\}\}/);
+  });
+
+  // The field can be typed in while the void is on its way.
+  test("a finished void leaves no typed password for the next one", () => {
+    const dialog = source("components/common/reason-dialog.tsx");
+    assert.match(history, /if \(!close\) return;\s*setReason\(""\);\s*ownPassword\.clear\(\);\s*onOpenChange\(false\);/);
+    assert.match(receipt, /if \(!voided\) return;[\s\S]{0,120}?ownPassword\.clear\(\);\s*fetchReceipt\(\);/);
+    assert.match(dialog, /if \(done\) \{\s*succeeded\.current = true;\s*ownPassword\.clear\(\);\s*onOpenChange\(false\);/);
+  });
+
+  test("the payment history window no longer speaks of an admin", () => {
+    assert.doesNotMatch(history, /admin authorization/i);
   });
 });

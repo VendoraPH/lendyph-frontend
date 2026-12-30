@@ -215,6 +215,7 @@ function VoidPaymentDialog({
     );
     if (!close) return;
     setReason("");
+    ownPassword.clear();
     onOpenChange(false);
   };
 
@@ -302,8 +303,8 @@ function VoidPaymentDialog({
           <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
             <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
             <p>
-              This action requires admin authorization and cannot be undone. The
-              loan&apos;s principal balance will be restored to{" "}
+              This action cannot be undone. The loan&apos;s principal balance
+              will be restored to{" "}
               <strong>{formatPHP(payment.balance_before)}</strong>
               {payment.insurance_applied > 0 ? (
                 <>

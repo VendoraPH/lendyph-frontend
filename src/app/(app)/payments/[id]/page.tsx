@@ -78,6 +78,7 @@ function PaymentReceiptContent({
     toast.success("Payment voided");
     setShowVoidConfirm(false);
     setVoidReason("");
+    ownPassword.clear();
     fetchReceipt();
   }
 

@@ -133,6 +133,7 @@ export function ReasonDialog({
     setBusy(false);
     if (done) {
       succeeded.current = true;
+      ownPassword.clear();
       onOpenChange(false);
     }
   }

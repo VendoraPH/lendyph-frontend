@@ -53,5 +53,6 @@ test("the reason dialog asks for it only when told to, and forgets it on open an
   const dialog = read("components/common/reason-dialog.tsx");
   assert.match(dialog, /askPassword = false,/);
   assert.match(dialog, /\{askPassword && <OwnPasswordField \{\.\.\.ownPassword\.field\} \/>\}/);
-  assert.equal(dialog.match(/ownPassword\.clear\(\);/g)?.length, 2);
+  assert.match(dialog, /if \(useDialogOpening\(open, title\)\) \{[^}]*ownPassword\.clear\(\);/);
+  assert.match(dialog, /function close\(\) \{[^}]*ownPassword\.clear\(\);/);
 });
