@@ -4,7 +4,10 @@ import { use, useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { ArrowLeft, Printer, ReceiptText, Ban, Loader2 } from "lucide-react";
 import { usePrintables } from "@/hooks";
+import { useOwnPassword } from "@/hooks/use-own-password";
+import { useSubmitGuard } from "@/hooks/use-submit-guard";
 import { PermissionButton, RouteGuard } from "@/components/common";
+import { OwnPasswordField } from "@/components/common/own-password-field";
 import { PageFill, ScrollBox } from "@/components/common/page-fill";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -28,9 +31,10 @@ function PaymentReceiptContent({
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const [voiding, setVoiding] = useState(false);
+  const { submitting: voiding, run } = useSubmitGuard();
   const [showVoidConfirm, setShowVoidConfirm] = useState(false);
   const [voidReason, setVoidReason] = useState("");
+  const ownPassword = useOwnPassword();
   const cardRef = useRef<HTMLDivElement>(null);
   // The card below stays the on-screen view; what comes off the printer is the
   // catalog's Official Receipt — two copies, Borrower's and File.
@@ -57,21 +61,24 @@ function PaymentReceiptContent({
     fetchReceipt();
   }, [fetchReceipt]);
 
-  async function handleVoid() {
-    if (!receipt || !voidReason.trim()) return;
-    setVoiding(true);
-    try {
-      await repaymentService.void(receipt.id, { void_reason: voidReason.trim() });
-      toast.success("Payment voided");
-      setShowVoidConfirm(false);
-      setVoidReason("");
-      fetchReceipt();
-    } catch (err) {
-      // The server explains a refusal (e.g. a payment made before an extension).
-      notifyError(err, "We couldn't void the payment. Please try again.");
-    } finally {
-      setVoiding(false);
-    }
+  async function handleVoid(event: React.FormEvent) {
+    event.preventDefault();
+    if (!receipt || !voidReason.trim() || !ownPassword.entered) return;
+    // A refused password keeps the reason; its words show beside the field.
+    const voided = await run(() =>
+      ownPassword
+        .attempt((password) => repaymentService.void(receipt.id, { void_reason: voidReason.trim(), password }))
+        .catch((err: unknown) => {
+          // The server explains a refusal (e.g. a payment made before an extension).
+          notifyError(err, "We couldn't void the payment. Please try again.");
+          return false;
+        }),
+    );
+    if (!voided) return;
+    toast.success("Payment voided");
+    setShowVoidConfirm(false);
+    setVoidReason("");
+    fetchReceipt();
   }
 
   if (loading) {
@@ -161,7 +168,7 @@ function PaymentReceiptContent({
       {/* Void confirmation: outside the scroll box, so it shows under the
           header's Void button however far the receipt is scrolled. */}
       {showVoidConfirm && (
-        <div className="shrink-0 print:hidden">
+        <form onSubmit={handleVoid} className="shrink-0 print:hidden">
           <Card className="mx-auto max-w-md border-destructive/30">
             <CardContent className="p-4 space-y-3">
               <p className="text-sm font-semibold text-destructive">Void this payment?</p>
@@ -175,29 +182,33 @@ function PaymentReceiptContent({
                 value={voidReason}
                 onChange={(e) => setVoidReason(e.target.value)}
               />
+              <OwnPasswordField {...ownPassword.field} />
               <div className="flex justify-end gap-2">
                 <Button
+                  type="button"
                   variant="outline"
                   size="sm"
+                  disabled={voiding}
                   onClick={() => {
                     setShowVoidConfirm(false);
                     setVoidReason("");
+                    ownPassword.clear();
                   }}
                 >
                   Cancel
                 </Button>
                 <Button
+                  type="submit"
                   variant="destructive"
                   size="sm"
-                  disabled={voiding || !voidReason.trim()}
-                  onClick={handleVoid}
+                  disabled={voiding || !voidReason.trim() || !ownPassword.entered}
                 >
                   {voiding ? "Voiding..." : "Confirm Void"}
                 </Button>
               </div>
             </CardContent>
           </Card>
-        </div>
+        </form>
       )}
 
       {/* The receipt scrolls under the header. Print shows all of it (globals.css). */}

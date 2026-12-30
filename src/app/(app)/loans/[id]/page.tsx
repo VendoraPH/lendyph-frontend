@@ -2437,11 +2437,12 @@ function LoanDetail({ loanId }: { loanId: number }) {
     setVoidOpen(true);
   };
 
-  // The Void dialog's confirm, with the reason the server requires. A refusal
-  // (e.g. a payment made before an extension) rejects, so the dialog keeps it
-  // on screen in the server's words, beside the reason typed.
-  const voidPayment = async (repaymentId: number, reason: string) => {
-    await repaymentService.void(repaymentId, { void_reason: reason });
+  // The Void dialog's confirm, with the reason the server requires and the
+  // person's own password. A refusal (e.g. a payment made before an extension)
+  // rejects, so the dialog keeps it on screen in the server's words, beside
+  // the reason typed.
+  const voidPayment = async (repaymentId: number, reason: string, password: string) => {
+    await repaymentService.void(repaymentId, { void_reason: reason, password });
     setShareCapitalVersion((v) => v + 1);
     toast.success("Payment voided");
     // A void undoes a payment, so re-read what recording one re-reads.
@@ -6007,7 +6008,8 @@ function LoanDetail({ loanId }: { loanId: number }) {
         onOpenChange={setVoidOpen}
         {...voidPaymentDialog(voidTarget === null ? undefined : repaymentsById.get(voidTarget))}
         maxLength={LOAN_DECISION_NOTE_MAX}
-        onConfirm={(reason) => (voidTarget === null ? Promise.resolve() : voidPayment(voidTarget, reason))}
+        askPassword
+        onConfirm={(reason, password) => (voidTarget === null ? Promise.resolve() : voidPayment(voidTarget, reason, password))}
       />
 
       {/* Approve or reject a pending adjustment, with remarks */}

@@ -3,9 +3,11 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useDialogOpening } from "@/hooks/use-dialog-opening";
+import { useOwnPassword } from "@/hooks/use-own-password";
 import { getErrorMessage } from "@/lib/api-error";
 import { dialogFinalFocus } from "@/lib/dialog-focus";
 import { notifyValidation } from "@/lib/notify";
+import { OwnPasswordField } from "@/components/common/own-password-field";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -45,10 +47,15 @@ interface ReasonDialogProps {
   /** Names of the caller's own required fields still empty, checked on confirm. */
   missingFields?: string[];
   /**
+   * Asks for the signed-in person's own password under the reason and hands it
+   * to `onConfirm`. The server's refusal of it shows beside the field.
+   */
+  askPassword?: boolean;
+  /**
    * Resolve to close. Reject to keep the dialog, and the typed reason, open:
    * the server's refusal is shown inside it, in the server's words.
    */
-  onConfirm: (reason: string) => Promise<void>;
+  onConfirm: (reason: string, password: string) => Promise<void>;
 }
 
 /**
@@ -72,6 +79,7 @@ export function ReasonDialog({
   children,
   missingFields = [],
   fallbackFocus,
+  askPassword = false,
   onConfirm,
 }: ReasonDialogProps) {
   const fieldId = useId();
@@ -79,12 +87,14 @@ export function ReasonDialog({
   const [reason, setReason] = useState("");
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const ownPassword = useOwnPassword();
   const alertRef = useRef<HTMLParagraphElement>(null);
   // Set only in handlers: true once the action succeeded and closed the dialog.
   const succeeded = useRef(false);
   if (useDialogOpening(open, title)) {
     setReason("");
     setRefusal(null);
+    ownPassword.clear();
   }
 
   // A refusal takes focus, so it is read out and focus never falls to the page.
@@ -94,28 +104,37 @@ export function ReasonDialog({
 
   function close() {
     succeeded.current = false;
+    ownPassword.clear();
     onOpenChange(false);
   }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (busy) return;
-    const missing = [...missingFields, ...(reasonRequired && !reason.trim() ? [reasonLabel] : [])];
+    const missing = [
+      ...missingFields,
+      ...(reasonRequired && !reason.trim() ? [reasonLabel] : []),
+      ...(askPassword && !ownPassword.entered ? ["password"] : []),
+    ];
     if (missing.length > 0) {
       notifyValidation(missing);
       return;
     }
     setBusy(true);
     setRefusal(null);
-    const failure = await onConfirm(reason.trim()).then(
-      () => null,
-      (err: unknown) => getErrorMessage(err, `We couldn't ${confirmLabel.toLowerCase()}. Please try again.`),
+    const send = (password: string) => onConfirm(reason.trim(), password);
+    // False: the server refused the password, and the field says why.
+    const done = await (askPassword ? ownPassword.attempt(send) : send("").then(() => true)).catch(
+      (err: unknown) => {
+        setRefusal(getErrorMessage(err, `We couldn't ${confirmLabel.toLowerCase()}. Please try again.`));
+        return false;
+      },
     );
     setBusy(false);
-    if (failure === null) {
+    if (done) {
       succeeded.current = true;
       onOpenChange(false);
-    } else setRefusal(failure);
+    }
   }
 
   return (
@@ -147,6 +166,7 @@ export function ReasonDialog({
               className="min-h-24"
             />
           </div>
+          {askPassword && <OwnPasswordField {...ownPassword.field} />}
           {refusal && (
             <p
               ref={alertRef}

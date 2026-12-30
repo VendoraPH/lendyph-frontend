@@ -50,4 +50,6 @@ export interface CreateRepaymentData {
 
 export interface VoidRepaymentData {
   void_reason: string;
+  /** The signed-in person's own password. Never kept. */
+  password: string;
 }
