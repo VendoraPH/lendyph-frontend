@@ -1105,8 +1105,11 @@ Returns outstanding balance, overdue amounts, next due date, and payment totals
 | Field | Type | Required |
 |-------|------|----------|
 | `void_reason` | string | Yes |
+| `password` | string | While the site's `void_payment_password` switch is on |
 
-**Responses:** `200`, `422`
+`password` is the signed-in person's own password, checked whenever it is sent. A refused one answers `422` with `errors.password`. After five wrong tries in a minute the answer is `429`, with the wait in `message` and in `retry_after` (seconds).
+
+**Responses:** `200`, `403`, `404`, `422`, `429`
 
 ---
 

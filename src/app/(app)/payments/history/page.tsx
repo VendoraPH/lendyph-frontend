@@ -8,9 +8,12 @@ import { repaymentService } from "@/services";
 import { PermissionButton, RouteGuard, TablePagination } from "@/components/common";
 import { PageFill, ScrollBox } from "@/components/common/page-fill";
 import { hasIllustration, Illustration } from "@/components/common/illustration";
+import { OwnPasswordField } from "@/components/common/own-password-field";
 import { emptyArt } from "@/lib/illustrations";
 import { FIT_CLASSES } from "@/lib/page-fill";
+import { useOwnPassword } from "@/hooks/use-own-password";
 import { SEARCH_DEBOUNCE_MS } from "@/hooks/use-search-page";
+import { useSubmitGuard } from "@/hooks/use-submit-guard";
 import type { Repayment } from "@/types";
 import { Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -180,7 +183,8 @@ interface VoidDialogProps {
   payment: MockPayment | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onVoid: (id: number, reason: string) => void;
+  /** Rejects when the payment wasn't voided. */
+  onVoid: (id: number, reason: string, password: string) => Promise<void>;
 }
 
 function VoidPaymentDialog({
@@ -190,23 +194,36 @@ function VoidPaymentDialog({
   onVoid,
 }: VoidDialogProps) {
   const [reason, setReason] = useState("");
-  const [password, setPassword] = useState("");
+  const ownPassword = useOwnPassword();
+  const { submitting, run } = useSubmitGuard();
 
-  const canSubmit = reason.trim().length > 0 && password.trim().length > 0;
+  const canSubmit = reason.trim().length > 0 && ownPassword.entered && !submitting;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!payment || !canSubmit) return;
-    onVoid(payment.id, reason.trim());
+    // A refused password keeps the window and the reason; its words show
+    // beside the field. Any other failure closes the window with a message.
+    const close = await run(() =>
+      ownPassword
+        .attempt((password) => onVoid(payment.id, reason.trim(), password))
+        .catch((err: unknown) => {
+          // The server explains a refusal (e.g. a payment made before an extension).
+          notifyError(err, "We couldn't void the payment. Please try again.");
+          return true;
+        }),
+    );
+    if (!close) return;
     setReason("");
-    setPassword("");
+    ownPassword.clear();
     onOpenChange(false);
   };
 
   const handleClose = (v: boolean) => {
+    if (submitting) return;
     if (!v) {
       setReason("");
-      setPassword("");
+      ownPassword.clear();
     }
     onOpenChange(v);
   };
@@ -286,8 +303,8 @@ function VoidPaymentDialog({
           <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
             <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
             <p>
-              This action requires admin authorization and cannot be undone. The
-              loan&apos;s principal balance will be restored to{" "}
+              This action cannot be undone. The loan&apos;s principal balance
+              will be restored to{" "}
               <strong>{formatPHP(payment.balance_before)}</strong>
               {payment.insurance_applied > 0 ? (
                 <>
@@ -300,26 +317,13 @@ function VoidPaymentDialog({
             </p>
           </div>
 
-          {/* Password Confirmation */}
-          <div className="space-y-2">
-            <Label htmlFor="void-password">
-              Admin Password Confirmation{" "}
-              <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="void-password"
-              type="password"
-              placeholder="Enter your password to confirm"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </div>
+          <OwnPasswordField {...ownPassword.field} />
 
           <div className="flex justify-end gap-3 pt-1">
             <Button
               type="button"
               variant="outline"
+              disabled={submitting}
               onClick={() => handleClose(false)}
             >
               Cancel
@@ -329,8 +333,12 @@ function VoidPaymentDialog({
               disabled={!canSubmit}
               className="bg-destructive text-white hover:bg-destructive/90"
             >
-              <Ban className="h-4 w-4 mr-1" />
-              Void Payment
+              {submitting ? (
+                <Loader2 className="h-4 w-4 mr-1 animate-spin" aria-hidden="true" />
+              ) : (
+                <Ban className="h-4 w-4 mr-1" />
+              )}
+              {submitting ? "Voiding..." : "Void Payment"}
             </Button>
           </div>
         </form>
@@ -542,15 +550,10 @@ function PaymentHistoryContent() {
     setVoidDialogOpen(true);
   };
 
-  const handleVoid = async (id: number, reason: string) => {
-    try {
-      await repaymentService.void(id, { void_reason: reason });
-      toast.success("Payment voided");
-      setReload((n) => n + 1);
-    } catch (err) {
-      // The server explains a refusal (e.g. a payment made before an extension).
-      notifyError(err, "We couldn't void the payment. Please try again.");
-    }
+  const handleVoid = async (id: number, reason: string, password: string) => {
+    await repaymentService.void(id, { void_reason: reason, password });
+    toast.success("Payment voided");
+    setReload((n) => n + 1);
   };
 
   return (
