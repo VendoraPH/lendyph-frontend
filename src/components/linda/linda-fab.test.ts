@@ -7,7 +7,7 @@ import { LINDA_HEADER_BUTTONS, isLindaPage, lindaAvailable, lindaFabLabel, linda
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
 const holds = (...held: string[]) => (p: string) => held.includes(p);
 const shown = {
-  available: lindaAvailable(true, holds("linda:use")),
+  available: lindaAvailable(true, holds("linda:use", "branches:view_all")),
   pathname: "/dashboard",
   open: false,
   expanded: false,
@@ -18,10 +18,12 @@ test("the floating button shows on every page for a user who may ask Linda", () 
   assert.equal(lindaFabVisible({ ...shown, pathname: "/loans/12" }), true);
 });
 
-test("the floating button needs the build flag and linda:use", () => {
-  assert.equal(lindaFabVisible({ ...shown, available: lindaAvailable(false, holds("linda:use")) }), false);
-  assert.equal(lindaFabVisible({ ...shown, available: lindaAvailable(true, holds()) }), false);
-  assert.equal(lindaFabVisible({ ...shown, available: lindaAvailable(true, holds("linda:settings")) }), false);
+test("the floating button needs the build flag, linda:use and branches:view_all", () => {
+  const available = (enabled: boolean, ...held: string[]) => lindaAvailable(enabled, holds(...held));
+  assert.equal(lindaFabVisible({ ...shown, available: available(false, "linda:use", "branches:view_all") }), false);
+  assert.equal(lindaFabVisible({ ...shown, available: available(true) }), false);
+  assert.equal(lindaFabVisible({ ...shown, available: available(true, "linda:settings", "branches:view_all") }), false);
+  assert.equal(lindaFabVisible({ ...shown, available: available(true, "linda:use") }), false);
 });
 
 test("the floating button hides on /linda, which is Linda already", () => {

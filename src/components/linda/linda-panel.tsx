@@ -27,8 +27,8 @@ import { useLindaPanelFocus } from "./use-linda-panel-focus";
  * Close clears it.
  *
  * With `NEXT_PUBLIC_ENABLE_LINDA` off this renders nothing and runs no hooks,
- * so the app is exactly as it is without Linda. Without `linda:use` it renders
- * nothing either.
+ * so the app is exactly as it is without Linda. Without `linda:use` and
+ * `branches:view_all` it renders nothing either.
  */
 export function LindaPanel() {
   return (

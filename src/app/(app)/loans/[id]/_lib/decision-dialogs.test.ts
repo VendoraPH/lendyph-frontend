@@ -80,8 +80,11 @@ test("Void, Approve and Reject open their dialog, and Apply still applies at onc
   assert.match(page, /onClick=\{\(\) => handleApplyAdjustment\(adj\.id\)\}/);
 });
 
-test("the void reason goes to the server as typed, and a refusal stays in the dialog", () => {
-  assert.match(page, /await repaymentService\.void\(repaymentId, \{ void_reason: reason \}\);/);
+test("the void reason and password go to the server as typed, and a refusal stays in the dialog", () => {
+  assert.match(page, /await repaymentService\.void\(repaymentId, \{ void_reason: reason, password \}\);/);
   // onConfirm hands back the request's promise, so ReasonDialog shows a refusal.
-  assert.match(page, /onConfirm=\{\(reason\) => \(voidTarget === null \? Promise\.resolve\(\) : voidPayment\(voidTarget, reason\)\)\}/);
+  assert.match(
+    page,
+    /onConfirm=\{\(reason, password\) => \(voidTarget === null \? Promise\.resolve\(\) : voidPayment\(voidTarget, reason, password\)\)\}/,
+  );
 });
