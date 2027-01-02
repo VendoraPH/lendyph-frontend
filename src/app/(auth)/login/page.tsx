@@ -186,15 +186,7 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
-                <a
-                  href="/forgot-password"
-                  className="text-sm font-medium text-brand-orange hover:text-brand-orange-dark"
-                >
-                  Forgot password?
-                </a>
-              </div>
+              <Label htmlFor="password">Password</Label>
               <div className="relative">
                 <Input
                   id="password"
@@ -220,6 +212,9 @@ export default function LoginPage() {
                   )}
                 </button>
               </div>
+              <p className="text-sm text-muted-foreground">
+                Forgot your password? Ask your administrator to reset it.
+              </p>
             </div>
 
             <Button
